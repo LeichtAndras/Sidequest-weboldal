@@ -93,6 +93,17 @@ A push előtt meg kell mutatni:
       drop function if exists public.teszt_ajandek_visszaallitas();
       ```
 
+- [ ] Funnel (`supabase/funnel.sql`): élesítés előtt a teszt események
+      törlése, hogy a számok tiszták legyenek:
+      ```sql
+      truncate public.funnel_esemenyek;
+      ```
+- [ ] Adminok listája (`public.adminok`, a dashboardon felvéve, nem a
+      repóban): nézd át, ki van rajta.
+- [ ] Heti tippek: ha elindul a küldés, az e-mail küldő (pl. Resend)
+      adatfeldolgozóként kerüljön az adatkezelési tájékoztatóba, és minden
+      levél alján legyen leiratkozó link.
+
 ## 3. Valódi ajánlatok és kódok
 
 - [ ] Az alap ajánlatok kerete helykitöltő (100). Írd át a valódira

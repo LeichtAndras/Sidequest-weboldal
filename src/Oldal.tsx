@@ -4,6 +4,7 @@ import Fiokom from './Fiokom'
 import Adatkezeles from './Adatkezeles'
 import Ajandek from './Ajandek'
 import Drop from './Drop'
+import Admin from './Admin'
 import { useUjRendszer } from './fiok/kapcsolo'
 import { beallitas } from './mozi/beallitas'
 import { slugFromPath } from './site'
@@ -26,12 +27,13 @@ export default function Oldal({ utvonal }: Props) {
   // Az uj oldalak csak az uj rendszerben leteznek; kulonben a fooldal jon
   if (slug === 'ajandek') return <CsakUj><Ajandek /></CsakUj>
   if (slug === 'drop') return <CsakUj><Drop /></CsakUj>
+  if (slug === 'admin') return <CsakUj><Admin /></CsakUj>
   const mozi = beallitas.aktiv && slug === 'mozi'
   return mozi ? <Mozi /> : <App utvonal={utvonal} />
 }
 
 /**
- * Az uj rendszer oldalai (/ajandek/, /drop/). Ha az uj rendszer nincs
+ * Az uj rendszer oldalai (/ajandek/, /drop/, /admin/). Ha az uj rendszer nincs
  * bekapcsolva, a sima fooldalt kapja a latogato: semmi uj nem latszik, es
  * nem megy Supabase keres. Ezek az oldalak nincsenek eloreneneleve, a
  * 404.html (fooldal) szolgalja ki oket.

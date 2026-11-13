@@ -33,6 +33,20 @@ export type Fiok = {
    * popupbol jott (pl. "−50% vár rád"). Null: az altalanos SideQuest matrica.
    */
   ablakCimke: string | null
+  /**
+   * "regisztracio": egy hely beváltás gombjarol vagy az ajandek popupbol
+   * nyilt, ilyenkor a lap az ajandekkal kezd ("Regisztrálj 30 mp alatt").
+   */
+  ablakMod: 'belepes' | 'regisztracio'
+  /** A legnagyobb valaszthato ajandek %, a regisztracios szoveghez. */
+  ablakMax: number | null
+  /**
+   * Ennel a helynel nyiljon ki a beváltás ablak (regisztracio vagy belepes
+   * utan, vagy a ?bevaltas=1 cimrol). A hely kartyaja nullazza.
+   */
+  bevaltasKeres: string | null
+  /** Kert-e heti tippeket e-mailben (profiles.marketing_opt_in). */
+  marketing: boolean
 }
 
 /** Egy sor a claims tablabol, ahogy a user latja. */
@@ -82,9 +96,17 @@ export function aktivWelcome(igenylesek: Igenyles[] | null, slug: string): Igeny
   return w?.statusz === 'aktiv' && w.igenyles?.partner_slug === slug ? w.igenyles : null
 }
 
-const KINT = { email: null, keresztnev: null, igenylesek: null, igenylesHiba: false }
+const KINT = { email: null, keresztnev: null, igenylesek: null, igenylesHiba: false, marketing: false }
 
-const SZERVER: Fiok = { allapot: 'ismeretlen', ...KINT, ablak: false, ablakCimke: null }
+const SZERVER: Fiok = {
+  allapot: 'ismeretlen',
+  ...KINT,
+  ablak: false,
+  ablakCimke: null,
+  ablakMod: 'belepes',
+  ablakMax: null,
+  bevaltasKeres: null,
+}
 
 let allapot: Fiok = SZERVER
 const figyelok = new Set<() => void>()
@@ -155,9 +177,25 @@ export function useFiok(): Fiok {
   )
 }
 
-export const belepesNyitasa = () => beallit({ ablak: true, ablakCimke: null })
+export const belepesNyitasa = () => beallit({ ablak: true, ablakCimke: null, ablakMod: 'belepes', ablakMax: null })
 /** A welcome popupbol: a lap tetejen a valasztott ajandek matricaja. */
-export const belepesNyitasaAjandekkal = (cimke: string) => beallit({ ablak: true, ablakCimke: cimke })
+export const belepesNyitasaAjandekkal = (cimke: string, max: number | null = null) =>
+  beallit({ ablak: true, ablakCimke: cimke, ablakMod: 'regisztracio', ablakMax: max })
+
+/**
+ * Regisztracio egy hely beváltás gombjarol: a lap az ajandekkal kezd, a
+ * matrican a legnagyobb %. A visszautat a hivo menti (vissza.ts).
+ */
+export const regisztracioNyitasa = (max: number | null) =>
+  beallit({
+    ablak: true,
+    ablakCimke: max !== null ? `Akár −${max}% vár rád` : 'Ajándék vár rád',
+    ablakMod: 'regisztracio',
+    ablakMax: max,
+  })
+
+/** Ennel a helynel nyiljon ki a beváltás ablak; null: kesz. */
+export const bevaltasKerese = (slug: string | null) => beallit({ bevaltasKeres: slug })
 export const belepesBezarasa = () => beallit({ ablak: false })
 
 /** Felhasznalonak mutathato hiba, mindig magyarul. */
@@ -198,11 +236,13 @@ export async function profilBetoltese() {
     beallit({ allapot: 'kint', ...KINT })
     return
   }
-  const { data } = await sb.from('profiles').select('first_name').maybeSingle()
+  // Minden oszlop: igy az uj oszlopok (pl. marketing_opt_in) hianya sem rontja el
+  const { data } = await sb.from('profiles').select('*').maybeSingle()
   beallit({
     allapot: 'bent',
     email: felhasznalo.user.email ?? null,
     keresztnev: (data?.first_name as string | undefined) ?? null,
+    marketing: data?.marketing_opt_in === true,
   })
   await igenylesekBetoltese()
 }
@@ -378,17 +418,51 @@ const PROFIL_UZENET: Record<string, string> = {
 }
 
 /** Elmenti a keresztnevet es a ket elfogadast. A szabalyt a szerver ellenorzi. */
-export async function profilMentese(keresztnev: string, elmult16: boolean, elfogadja: boolean) {
+export async function profilMentese(keresztnev: string, elmult16: boolean, elfogadja: boolean, marketing?: boolean) {
   const sb = await sbKliens()
+  // A marketing hozzajarulas csak az uj rendszerben megy at (a regi hivas 3 parameteres)
   const { data, error } = await sb.rpc('profil_mentese', {
     p_keresztnev: keresztnev,
     p_elmult_16: elmult16,
     p_elfogadja: elfogadja,
+    ...(marketing === undefined ? {} : { p_marketing: marketing }),
   })
   if (error) throw forditas(error)
   const statusz = (data as { statusz?: string } | null)?.statusz
   if (statusz !== 'ok') throw new FiokHiba(PROFIL_UZENET[statusz ?? ''] ?? 'Nem sikerült menteni. Próbáld újra.')
   await profilBetoltese()
+}
+
+/** Heti tippek e-mailben: megadas vagy visszavonas. */
+export async function marketingBeallitasa(be: boolean) {
+  const sb = await sbKliens()
+  const { data, error } = await sb.rpc('marketing_beallitasa', { p_be: be })
+  if (error) throw forditas(error)
+  if ((data as { statusz?: string } | null)?.statusz !== 'ok') {
+    throw new FiokHiba('Nem sikerült menteni. Próbáld újra.')
+  }
+  beallit({ marketing: be })
+}
+
+/** A funnel lepesei, ahogy az admin oldal mutatja. */
+export const FUNNEL_LEPESEK = [
+  'popup_shown',
+  'registration_started',
+  'registration_completed',
+  'gift_chosen',
+  'first_redemption',
+] as const
+
+export type FunnelOsszesito =
+  | { statusz: 'nem_admin' }
+  | { statusz: 'ok'; lepesek: Record<(typeof FUNNEL_LEPESEK)[number], number>; hetek: string[] }
+
+/** Admin: lepesenkenti darabszam egy hetre (hetfo, "2026-11-09") vagy osszesen. */
+export async function funnelOsszesito(het: string | null): Promise<FunnelOsszesito> {
+  const sb = await sbKliens()
+  const { data, error } = await sb.rpc('funnel_osszesito', het ? { p_het: het } : {})
+  if (error) throw forditas(error)
+  return data as FunnelOsszesito
 }
 
 export async function kijelentkezes() {

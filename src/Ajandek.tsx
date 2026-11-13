@@ -14,6 +14,7 @@ import {
   type Igenyles,
 } from './fiok/fiok'
 import { hataridoNap, kinalatFrissitese, useKinalat, type Ajanlat } from './fiok/kinalat'
+import { visszaCim, visszaOlvasasa, visszaTorlese } from './fiok/vissza'
 
 /**
  * A welcome ajandek valasztasa. Regisztracio utan ide jon a user, es a
@@ -81,6 +82,13 @@ export default function Ajandek() {
   useEffect(() => {
     void kinalatFrissitese()
   }, [])
+
+  // Ha egy hely beváltás gombjarol jott regisztralni, oda visz vissza
+  const [vissza, setVissza] = useState<string | null>(null)
+  useEffect(() => {
+    setVissza(visszaOlvasasa())
+  }, [])
+  const visszaNev = vissza ? (partnerNev(kinalat?.ajanlatok ?? [], vissza) ?? null) : null
 
   useEffect(() => {
     if (!kerdes) return
@@ -216,10 +224,14 @@ export default function Ajandek() {
                     />
                   </div>
                   <p className="ap-szoveg">A hely kártyáján találod a beváltás gombját.</p>
-                  <a className="tn-kapszula mozi-gomb ap-cta" href={`/${sajat.partner_slug}/`}>
-                    <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Irány a beváltás</span>
-                    <Nyil />
-                  </a>
+                  {vissza ? (
+                    <VisszaGomb slug={vissza} nev={visszaNev} />
+                  ) : (
+                    <a className="tn-kapszula mozi-gomb ap-cta" href={`/${sajat.partner_slug}/`}>
+                      <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Irány a beváltás</span>
+                      <Nyil />
+                    </a>
+                  )}
                 </>
               ) : null}
 
@@ -284,6 +296,14 @@ export default function Ajandek() {
                   </ul>
 
                   {hiba && !kerdes ? <p className="mozi-hiba">{hiba}</p> : null}
+
+                  {vissza ? (
+                    <div className="fiok-masodlagos aj-kihagy">
+                      <a className="fiok-szoveggomb" href={visszaCim(vissza)} onClick={visszaTorlese}>
+                        Most nem választok, vissza a beváltáshoz
+                      </a>
+                    </div>
+                  ) : null}
                 </>
               ) : null}
             </div>
@@ -347,7 +367,7 @@ export default function Ajandek() {
                   </div>
 
                   {siker ? (
-                    <SikerGombok ajanlat={kerdes} igenyles={w?.igenyles ?? null} onBezar={lapBezarasa} />
+                    <SikerGombok ajanlat={kerdes} igenyles={w?.igenyles ?? null} onBezar={lapBezarasa} vissza={vissza} visszaNev={visszaNev} />
                   ) : (
                     <>
                       <div className="ap-pirulak">
@@ -438,15 +458,32 @@ function SikerTartalom({ ajanlat, igenyles }: { ajanlat: Ajanlat; igenyles: Igen
 }
 
 /** A lap "Megvan!" gombjai (a kartya alatt): online kodnal a kod is. */
-function SikerGombok({ ajanlat, igenyles, onBezar }: { ajanlat: Ajanlat; igenyles: Igenyles | null; onBezar: () => void }) {
+function SikerGombok({
+  ajanlat,
+  igenyles,
+  onBezar,
+  vissza,
+  visszaNev,
+}: {
+  ajanlat: Ajanlat
+  igenyles: Igenyles | null
+  onBezar: () => void
+  vissza: string | null
+  visszaNev: string | null
+}) {
   const online = ajanlat.mod === 'online_kod'
   return (
     <>
       {online && igenyles?.kod ? <CouponCode code={igenyles.kod} /> : null}
-      <a className="tn-kapszula mozi-gomb ap-cta" href={online ? '/fiokom/' : `/${ajanlat.partner_slug}/`}>
-        <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{online ? 'Irány a Fiókom' : 'Irány a beváltás'}</span>
-        <Nyil />
-      </a>
+      {/* Ha egy hely beváltás gombjarol jott: oda vissza, nyitott beváltással */}
+      {vissza ? (
+        <VisszaGomb slug={vissza} nev={visszaNev} />
+      ) : (
+        <a className="tn-kapszula mozi-gomb ap-cta" href={online ? '/fiokom/' : `/${ajanlat.partner_slug}/`}>
+          <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{online ? 'Irány a Fiókom' : 'Irány a beváltás'}</span>
+          <Nyil />
+        </a>
+      )}
       <div className="fiok-masodlagos ap-also">
         <button type="button" className="fiok-szoveggomb" onClick={onBezar}>
           Bezárás
@@ -457,6 +494,19 @@ function SikerGombok({ ajanlat, igenyles, onBezar }: { ajanlat: Ajanlat; igenyle
           </a>
         )}
       </div>
+    </>
+  )
+}
+
+/** Vissza a helyre, ahonnan a regisztracio indult, nyitott beváltással. */
+function VisszaGomb({ slug, nev }: { slug: string; nev: string | null }) {
+  return (
+    <>
+      <a className="tn-kapszula mozi-gomb ap-cta" href={visszaCim(slug)} onClick={visszaTorlese}>
+        <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Vissza a beváltáshoz</span>
+        <Nyil />
+      </a>
+      {nev ? <p className="aj-vissza-hely">{nev}</p> : null}
     </>
   )
 }

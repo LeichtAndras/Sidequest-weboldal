@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from 'react'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { belepesNyitasaAjandekkal, useFiok } from '../../fiok/fiok'
 import { alapAjanlat, useKinalat } from '../../fiok/kinalat'
+import { funnelEsemeny } from '../../fiok/funnel'
+import { visszaTorlese } from '../../fiok/vissza'
 import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
 
 const KULCS = 'sq-ajandek-popup'
@@ -72,6 +74,7 @@ function Ablak({ onBezar }: { onBezar: () => void }) {
 
   useEffect(() => {
     if (!nyitva) return
+    funnelEsemeny('popup_shown')
     const billentyu = (e: KeyboardEvent) => {
       if (e.key === 'Escape') mostNem()
     }
@@ -90,7 +93,9 @@ function Ablak({ onBezar }: { onBezar: () => void }) {
   // annak a szazaleka, a nagy gombbal a legnagyobb
   const regisztral = (cimke: string) => {
     onBezar()
-    belepesNyitasaAjandekkal(cimke)
+    // A popupbol nem egy helyrol jon: regisztracio utan nincs visszaut
+    visszaTorlese()
+    belepesNyitasaAjandekkal(cimke, max)
   }
   // Ha minden ajanlatnal ugyanannyi a bevaltasi ido, kiirjuk
   const napok = new Set(ajanlatok.map((a) => a.ervenyes_nap))

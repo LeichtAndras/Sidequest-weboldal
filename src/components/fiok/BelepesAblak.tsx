@@ -4,12 +4,15 @@ import Felirat from '../Felirat'
 import {
   FiokHiba,
   belepesBezarasa,
+  bevaltasKerese,
   kodEllenorzese,
   kodKuldese,
   profilMentese,
   useFiok,
 } from '../../fiok/fiok'
 import { useUjRendszer } from '../../fiok/kapcsolo'
+import { funnelEsemeny } from '../../fiok/funnel'
+import { visszaOlvasasa, visszaTorlese } from '../../fiok/vissza'
 
 type Lepes = 'email' | 'kod' | 'profil' | 'kesz'
 
@@ -44,6 +47,8 @@ export default function BelepesAblak() {
   const [nev, setNev] = useState('')
   const [elmult16, setElmult16] = useState(false)
   const [elfogadja, setElfogadja] = useState(false)
+  // Kulon, nem kotelezo hozzajarulas; alapbol nincs bepipalva
+  const [marketing, setMarketing] = useState(false)
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
   const [varakozas, setVarakozas] = useState(0)
@@ -63,6 +68,8 @@ export default function BelepesAblak() {
     if (!fiok.ablak) return
     setHiba(null)
     setLepes(fiok.allapot === 'bent' && fiok.keresztnev === null ? 'profil' : 'email')
+    // Funnel: a regisztracios lap megjelent egy kijelentkezett latogatonak
+    if (uj && fiok.allapot === 'kint') funnelEsemeny('popup_shown')
   }, [fiok.ablak]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Escape zar, es amig nyitva van, a lap nem gorog alatta
@@ -132,6 +139,7 @@ export default function BelepesAblak() {
     e?.preventDefault()
     void futtat(async () => {
       await kodKuldese(email)
+      if (uj) funnelEsemeny('registration_started')
       kodKuldveIdo.current = Date.now()
       utolsoRossz.current = null
       setKod('')
@@ -159,6 +167,14 @@ export default function BelepesAblak() {
     void (async () => {
       try {
         const { ujFiok } = await kodEllenorzese(email, beirt)
+        // Meglevo fiok, egy hely beváltás gombjarol: rogton a beváltás ablak
+        const hely = uj && !ujFiok ? visszaOlvasasa() : null
+        if (hely) {
+          visszaTorlese()
+          belepesBezarasa()
+          bevaltasKerese(hely)
+          return
+        }
         setLepes(ujFiok ? 'profil' : 'kesz')
       } catch (h) {
         if (h instanceof FiokHiba && h.ok === 'hibas_kod' && Date.now() - kodKuldveIdo.current < KOD_ERVENYES) {
@@ -196,7 +212,7 @@ export default function BelepesAblak() {
   const mentes = (e: FormEvent) => {
     e.preventDefault()
     void futtat(async () => {
-      await profilMentese(nev, elmult16, elfogadja)
+      await profilMentese(nev, elmult16, elfogadja, uj ? marketing : undefined)
       // Uj regisztracio: az uj rendszerben rogton az ajandek valasztasa jon,
       // kulonben (pl. az eles /fiokom/ oldalon) a regi "kesz" lepes
       if (!uj) {
@@ -238,13 +254,32 @@ export default function BelepesAblak() {
 
             {lepes === 'email' ? (
               <form onSubmit={kuldes} noValidate>
-                <h2 id={`${azon}-cim`} className="tn-panel-cim">
-                  <Felirat szoveg="Belépés" kicsi valtozat="sotet" className="mozi-fejlec" />
-                </h2>
-                <p className="mozi-jelzes">
-                  Írd be az e-mail-címed, és küldünk egy 6 jegyű kódot. Nincs jelszó, és ha még nincs fiókod,
-                  ezzel létre is hozod.
-                </p>
+                {uj && fiok.ablakMod === 'regisztracio' ? (
+                  <>
+                    <h2 id={`${azon}-cim`} className="tn-panel-cim">
+                      <Felirat szoveg="Regisztrálj 30 mp alatt" kicsi valtozat="sotet" className="mozi-fejlec" />
+                    </h2>
+                    <p className="bl-ajandek-szoveg">
+                      {fiok.ablakMax !== null
+                        ? <>és válassz egy ajándékot: <strong>akár {fiok.ablakMax}%</strong></>
+                        : 'és már válthatod is a kedvezményeket.'}
+                    </p>
+                    <p className="mozi-jelzes">
+                      Csak az e-mail-címed kell: küldünk egy 6 jegyű kódot, jelszó nincs. Ha már van fiókod, ugyanígy
+                      lépsz be.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h2 id={`${azon}-cim`} className="tn-panel-cim">
+                      <Felirat szoveg="Belépés" kicsi valtozat="sotet" className="mozi-fejlec" />
+                    </h2>
+                    <p className="mozi-jelzes">
+                      Írd be az e-mail-címed, és küldünk egy 6 jegyű kódot. Nincs jelszó, és ha még nincs fiókod,
+                      ezzel létre is hozod.
+                    </p>
+                  </>
+                )}
                 <label className="mozi-cimke" htmlFor={`${azon}-email`}>
                   E-mail-cím
                 </label>
@@ -395,6 +430,21 @@ export default function BelepesAblak() {
                     </a>
                   </span>
                 </label>
+
+                {uj ? (
+                  <label className="fiok-pipa bl-pipa-opcio">
+                    <input
+                      type="checkbox"
+                      checked={marketing}
+                      onChange={(e) => setMarketing(e.target.checked)}
+                      disabled={dolgozik}
+                    />
+                    <span>
+                      Kérek heti tippeket emailben
+                      <small>Nem kötelező. Bármikor leiratkozhatsz a Fiókom oldalon.</small>
+                    </span>
+                  </label>
+                ) : null}
 
                 {hiba ? <p className="mozi-hiba">{hiba}</p> : null}
                 <button

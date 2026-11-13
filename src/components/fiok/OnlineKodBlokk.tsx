@@ -4,15 +4,16 @@ import { createPortal } from 'react-dom'
 import type { Partner } from '../../types'
 import CouponCode from '../CouponCode'
 import { budapestiNap } from '../../ajanlat/valasztas'
-import { FiokHiba, alapBevaltasa, belepesNyitasa, useFiok } from '../../fiok/fiok'
-import { alapAjanlat, keretSzoveg, kijelentkezettFelirat, useKinalat } from '../../fiok/kinalat'
+import { FiokHiba, alapBevaltasa, bevaltasKerese, useFiok } from '../../fiok/fiok'
+import { alapAjanlat, keretSzoveg, useKinalat } from '../../fiok/kinalat'
+import { ajandekMax, kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
 
 const DATUM = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: 'long', day: 'numeric' })
 
 /**
  * Online partnereknel (Pixity, Rage Room) az alap kedvezmeny egy
- * szemelyes kod a kodbankbol, amit foglalaskor kell beirni. Ugyanaz a
- * keret es napi limit, mint a helyszinieknel; a kod kiadasa a beváltás.
+ * szemelyes kod a kodbankbol, amit foglalaskor kell beirni. Keret nincs,
+ * csak a kodbank fogyhat ki; a napi limit marad. A kod kiadasa a beváltás.
  * Hogy jar-e kod, azt a szerver donti el, ez a blokk csak kiirja.
  */
 export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
@@ -36,6 +37,30 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     }
   }, [kerdes])
 
+  useBevaltasCimbol(partner.slug)
+
+  const belepve = fiok.allapot === 'bent' && fiok.keresztnev !== null
+  const betolt =
+    !kinalat || (fiok.allapot === 'bent' && (fiok.email === null || (fiok.keresztnev !== null && fiok.igenylesek === null)))
+  const szoveg = alap?.szoveg ?? partner.discount
+  const elfogyott = alap !== null && alap.szabad < 1
+  const napiLimit = Boolean(alap?.napi_limit && maiDarab >= alap.napi_limit)
+
+  // Regisztracio vagy belepes utan: ha mar van itt ervenyes kodja (pl. most
+  // kapta az ajandekkal), csak odagorgetunk; kulonben a kodkeres ablak nyilik
+  const keres = fiok.bevaltasKeres === partner.slug
+  useEffect(() => {
+    if (!keres) return
+    if (fiok.allapot === 'kint') {
+      bevaltasKerese(null)
+      return
+    }
+    if (betolt || !belepve) return
+    bevaltasKerese(null)
+    kartyaMutatasa(partner.slug)
+    if (ervenyes.length === 0 && alap && !elfogyott && !napiLimit) setKerdes(true)
+  }, [keres, betolt, belepve, fiok.allapot]) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (kinalat && !alap && ervenyes.length === 0) return null
 
   const kerd = async () => {
@@ -52,13 +77,6 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     }
   }
 
-  const belepve = fiok.allapot === 'bent' && fiok.keresztnev !== null
-  const betolt =
-    !kinalat || (fiok.allapot === 'bent' && (fiok.email === null || (fiok.keresztnev !== null && fiok.igenylesek === null)))
-  const szoveg = alap?.szoveg ?? partner.discount
-  const elfogyott = alap !== null && alap.szabad < 1
-  const napiLimit = Boolean(alap?.napi_limit && maiDarab >= alap.napi_limit)
-
   let felirat = `Kódot kérek: ${szoveg}`
   let kattintas: () => void = () => {
     setHiba(null)
@@ -69,10 +87,17 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     felirat = 'Betöltés...'
     tiltva = true
   } else if (!belepve) {
-    felirat = kijelentkezettFelirat(kinalat, partner.slug, szoveg)
-    kattintas = belepesNyitasa
+    felirat = `Kódot kérek: ${szoveg}`
+    kattintas = () => regisztracioBevaltashoz(partner.slug, kinalat)
     tiltva = false
   }
+  const max = ajandekMax(kinalat)
+  const regisztracioSzoveg =
+    !betolt && !belepve
+      ? max !== null
+        ? `Regisztrálj 30 mp alatt, és válassz egy ajándékot: akár ${max}%`
+        : 'Regisztrálj 30 mp alatt, és már kérheted is.'
+      : null
 
   return (
     <div className="bev-blokk">
@@ -98,9 +123,10 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
         </button>
       ) : null}
 
-      {alap && kinalat ? (
+      {alap && kinalat && keretSzoveg(alap, kinalat) ? (
         <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
       ) : null}
+      {regisztracioSzoveg ? <p className="bev-hatarido">{regisztracioSzoveg}</p> : null}
       {belepve && napiLimit ? <p className="bev-hatarido">Ma már kértél kódot. Holnap kérhetsz újat.</p> : null}
 
       {belepve && partner.bookingUrl ? (

@@ -6,13 +6,14 @@ import {
   FiokHiba,
   aktivWelcome,
   alapBevaltasa,
-  belepesNyitasa,
+  bevaltasKerese,
   useFiok,
   igenylesBevaltasa,
   type AktivBevaltas,
 } from '../../fiok/fiok'
 import { budapestiNap } from '../../ajanlat/valasztas'
-import { alapAjanlat, hataridoNap, keretSzoveg, kijelentkezettFelirat, useKinalat } from '../../fiok/kinalat'
+import { alapAjanlat, hataridoNap, keretSzoveg, useKinalat } from '../../fiok/kinalat'
+import { ajandekMax, kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
 import BevaltasKepernyo from './BevaltasKepernyo'
 
 /** 1 = hetfo ... 7 = vasarnap, budapesti ido szerint. */
@@ -27,7 +28,8 @@ function maiNap(): number {
  * teljes kepernyo. Amint megnyomja, beváltottnak szamit, es levonodik a
  * keretbol.
  *
- *   kijelentkezve: a regisztraciot nyitja
+ *   kijelentkezve: a regisztracios lapot nyitja (az ajandekkal kezd), es
+ *                  utana ide jon vissza, nyitott megerosito ablakkal
  *   itt aktiv a welcome ajandeka: azt valtja be (ugyanaz a kepernyo)
  *   5 percen belul: az aktiv beváltás ujranyithato (nem von le ujra)
  *   ma mar bevaltotta (napi limit), ma nem ervenyes, elfogyott: tiltva
@@ -76,6 +78,34 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     }
   }, [kerdes])
 
+  useBevaltasCimbol(partner.slug)
+
+  const belepve = fiok.allapot === 'bent' && fiok.keresztnev !== null
+  const betolt =
+    !kinalat || (fiok.allapot === 'bent' && (fiok.email === null || (fiok.keresztnev !== null && fiok.igenylesek === null)))
+  const szoveg = alap?.szoveg ?? partner.discount
+  const elfogyott = alap !== null && alap.szabad < 1
+  const maNem = Boolean(alap?.napok && !alap.napok.includes(maiNap()))
+  const napiLimit = Boolean(alap?.napi_limit && maiDarab >= alap.napi_limit)
+
+  // Regisztracio vagy belepes utan (vagy a ?bevaltas=1 cimrol): kinyilik a
+  // megerosito ablak. Elobb a welcome ajandek, ha itt van; kulonben az alap,
+  // ha ma beváltható. Semmi nem valtodik be, amig a pultnal meg nem nyomja.
+  const keres = fiok.bevaltasKeres === partner.slug
+  useEffect(() => {
+    if (!keres) return
+    if (fiok.allapot === 'kint') {
+      bevaltasKerese(null)
+      return
+    }
+    if (betolt || !belepve) return
+    bevaltasKerese(null)
+    kartyaMutatasa(partner.slug)
+    if (aktivSor) return
+    if (welcome) setKerdes('welcome')
+    else if (alap && !elfogyott && !maNem && !napiLimit) setKerdes('alap')
+  }, [keres, betolt, belepve, fiok.allapot]) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (kinalat && !alap && !welcome && !aktivSor) return null
 
   const indit = async (mit: 'alap' | 'welcome', igenyles?: string) => {
@@ -94,14 +124,6 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     }
   }
 
-  const belepve = fiok.allapot === 'bent' && fiok.keresztnev !== null
-  const betolt =
-    !kinalat || (fiok.allapot === 'bent' && (fiok.email === null || (fiok.keresztnev !== null && fiok.igenylesek === null)))
-  const szoveg = alap?.szoveg ?? partner.discount
-  const elfogyott = alap !== null && alap.szabad < 1
-  const maNem = Boolean(alap?.napok && !alap.napok.includes(maiNap()))
-  const napiLimit = Boolean(alap?.napi_limit && maiDarab >= alap.napi_limit)
-
   let felirat: string
   let kattintas: () => void = () => {}
   let tiltva = false
@@ -110,8 +132,14 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     felirat = 'Betöltés...'
     tiltva = true
   } else if (!belepve) {
-    felirat = kijelentkezettFelirat(kinalat, partner.slug, szoveg)
-    kattintas = belepesNyitasa
+    // Ugyanaz a gomb, mint belepve; a regisztracio az ajandekkal kezd
+    felirat = `Beváltom: ${szoveg}`
+    kattintas = () => regisztracioBevaltashoz(partner.slug, kinalat)
+    const max = ajandekMax(kinalat)
+    megjegyzes =
+      max !== null
+        ? `Regisztrálj 30 mp alatt, és válassz egy ajándékot: akár ${max}%`
+        : 'Regisztrálj 30 mp alatt, és már válthatod is.'
   } else if (aktivSor) {
     felirat = 'Aktív beváltás megnyitása'
     kattintas = () => void indit(aktivSor.tipus === 'welcome' ? 'welcome' : 'alap', aktivSor.id)
@@ -145,7 +173,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
         <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">{felirat}</span>
       </button>
 
-      {alap && kinalat && !welcome ? (
+      {alap && kinalat && !welcome && keretSzoveg(alap, kinalat) ? (
         <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
       ) : null}
       {megjegyzes ? <p className="bev-hatarido">{megjegyzes}</p> : null}

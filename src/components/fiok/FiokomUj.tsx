@@ -11,6 +11,7 @@ import {
   fiokTorlese,
   igenylesekBetoltese,
   kijelentkezes,
+  marketingBeallitasa,
   useFiok,
   welcomeAllapot,
   type Igenyles,
@@ -102,6 +103,7 @@ export default function FiokomUj() {
                 </>
               )}
 
+              <HetiTippek />
               <FiokMuveletek />
             </>
           ) : null}
@@ -307,6 +309,56 @@ function Ajandek({
         <button type="button" className="fk-gomb-masod" onClick={() => onBevalt(c)} disabled={dolgozik}>
           Aktív beváltás megnyitása
         </button>
+      ) : null}
+    </section>
+  )
+}
+
+/**
+ * Heti tippek e-mailben: a regisztracional kulon, nem kotelezoen kert
+ * hozzajarulas. Itt barmikor be- es kikapcsolhato (GDPR: a visszavonas
+ * legyen olyan konnyu, mint a megadas).
+ */
+function HetiTippek() {
+  const fiok = useFiok()
+  const [dolgozik, setDolgozik] = useState(false)
+  const [hiba, setHiba] = useState<string | null>(null)
+
+  const valtas = async (be: boolean) => {
+    setDolgozik(true)
+    setHiba(null)
+    try {
+      await marketingBeallitasa(be)
+    } catch (h) {
+      setHiba(h instanceof FiokHiba ? h.message : 'Nem sikerült menteni. Próbáld újra.')
+    } finally {
+      setDolgozik(false)
+    }
+  }
+
+  return (
+    <section className="fk-kartya" aria-labelledby="tippek-cim">
+      <h2 id="tippek-cim" className="fk-szakasz-cim">
+        Heti tippek
+      </h2>
+      <label className="fk-kapcsolo">
+        <span className="fk-kapcsolo-szoveg">
+          Kérek heti tippeket emailben
+          <small>Programötletek és új kedvezmények, hetente egyszer. Bármikor kikapcsolhatod.</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={fiok.marketing}
+          onChange={(e) => void valtas(e.target.checked)}
+          disabled={dolgozik}
+        />
+        <span className="fk-kapcsolo-sin" aria-hidden="true" />
+      </label>
+      {hiba ? (
+        <p className="mozi-hiba" role="alert">
+          {hiba}
+        </p>
       ) : null}
     </section>
   )

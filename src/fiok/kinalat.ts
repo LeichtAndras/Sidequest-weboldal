@@ -18,6 +18,8 @@ export type Ajanlat = {
   mod: 'helyszini' | 'online_kod'
   keret: number
   szabad: number
+  /** Alap kedvezmeny: nincs keret, nem mutatunk darabszamot. */
+  korlatlan?: boolean
   napi_limit: number | null
   napok: number[] | null
   ervenyes_nap: number
@@ -93,31 +95,18 @@ export function welcomeAjanlat(k: Kinalat | null, slug: string): Ajanlat | null 
   return k?.ajanlatok.find((a) => a.tipus === 'welcome' && a.partner_slug === slug && a.szabad > 0) ?? null
 }
 
-/**
- * A kartya gombja kijelentkezett latogatonak: ha itt valaszthato welcome
- * ajanlat van, azt mutatja, kulonben az alap ajanlatot.
- */
-export function kijelentkezettFelirat(k: Kinalat | null, slug: string, alap: string): string {
-  const w = welcomeAjanlat(k, slug)
-  if (!w) return `Lépj be, és megkapod: ${alap}`
-  // "40% kedvezmény" -> "40% kedvezményt"; mas szabad szovegnel nem ragozunk
-  return /kedvezmény$/i.test(w.szoveg)
-    ? `Regisztrálj, és ${w.szoveg}t kaphatsz ajándékba (még ${w.szabad} db)`
-    : `Regisztrálj, és ajándékba kaphatod: ${w.szoveg} (még ${w.szabad} db)`
-}
-
 const HONAP = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: 'long' })
 
 /** "december 1-jén": a kovetkezo havi keret indulasa. */
 export const ujKeretNap = (k: Kinalat) => `${HONAP.format(new Date(`${k.uj_keret}T12:00:00Z`))} 1-jén`
 
 /**
- * A szamlalo szovege: 20 db felett "Elérhető" (welcome-nal nem), kulonben "Még X db",
- * 0-nal "Elfogyott · Új keret december 1-jén". Dropnal nincs uj keret.
+ * A szamlalo szovege a hely kartyajan. Az alap kedvezmeny korlatlan: nincs
+ * szamlalo (null). Csak online partnernel fogyhat ki, ha nincs szabad kod.
+ * Welcome-nal es dropnal a darabszam: "Még X db", 0-nal "Elfogyott".
  */
-export function keretSzoveg(a: Ajanlat, k: Kinalat): string {
-  // A welcome szamlaloja mindig a darabszamot mutatja
-  if (a.szabad > 20 && a.tipus !== 'welcome') return 'Elérhető'
+export function keretSzoveg(a: Ajanlat, k: Kinalat): string | null {
+  if (a.tipus === 'alap') return a.szabad > 0 ? null : 'Most nincs szabad kód, nézz vissza később'
   if (a.szabad > 0) return `Még ${a.szabad} db`
   return a.tipus === 'drop' ? 'Elfogyott' : `Elfogyott · Új keret ${ujKeretNap(k)}`
 }

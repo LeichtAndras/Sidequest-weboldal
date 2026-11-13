@@ -1,3 +1,4 @@
+import { useUjRendszer } from './fiok/kapcsolo'
 import type { ReactNode } from 'react'
 import Felirat from './components/Felirat'
 
@@ -63,6 +64,9 @@ const Jogalap = ({ children }: { children: ReactNode }) => (
 )
 
 export default function Adatkezeles() {
+  // Az uj rendszer reszei (heti tippek, funnel statisztika) csak tesztelonek
+  // latszanak, amig nincs elesites; az elo oldalon a mostani szoveg marad
+  const uj = useUjRendszer()
   return (
     <div className="relative min-h-dvh">
       <div className="oldal-hatter" />
@@ -159,6 +163,14 @@ export default function Adatkezeles() {
                     <strong>Látogatottsági statisztika:</strong> a Cloudflare Web Analytics szolgáltatást használjuk, ami
                     süti nélkül, név nélkül számolja a látogatásokat.
                   </li>
+                  {uj ? (
+                    <li>
+                      <strong>Regisztrációs statisztika:</strong> megszámoljuk, hányszor jelenik meg a regisztrációs
+                      ablak, hányan kezdik el és fejezik be a regisztrációt, választanak ajándékot és váltanak be
+                      először. Ehhez csak az esemény neve és ideje kerül tárolásra: név, e-mail-cím, azonosító és süti
+                      nélkül, így nem köthető hozzád.
+                    </li>
+                  ) : null}
                   <li>
                     <strong>Szervernaplók:</strong> a tárhely- és adatbázis-szolgáltatók biztonsági okból rövid ideig
                     naplózhatják az IP-címet és a böngésző típusát.
@@ -171,12 +183,34 @@ export default function Adatkezeles() {
                 <h3 className="adat-alcim">2.4. Amit nem csinálunk</h3>
                 <ul className="adat-lista">
                   <li>
-                    Nem küldünk reklám e-mailt. E-mailt csak a belépési kódhoz küldünk. Ha később hírlevelet indítunk,
-                    arra külön kérjük a hozzájárulásodat.
+                    {uj
+                      ? 'Nem küldünk kéretlen reklám e-mailt. A belépési kódon kívül csak akkor írunk, ha kérted a heti tippeket.'
+                      : 'Nem küldünk reklám e-mailt. E-mailt csak a belépési kódhoz küldünk. Ha később hírlevelet indítunk, arra külön kérjük a hozzájárulásodat.'}
                   </li>
                   <li>Nem adjuk el az adataidat, és nem adjuk át őket reklámcélra senkinek.</li>
                   <li>Nem kérünk jelszót, telefonszámot, címet vagy születési dátumot.</li>
                 </ul>
+
+                {uj ? (
+                  <>
+                    <h3 className="adat-alcim">2.5. Heti tippek e-mailben (csak ha kéred)</h3>
+                    <Tabla
+                      fejlec={['Adat', 'Mire kell']}
+                      sorok={[
+                        [
+                          'Kérsz-e heti tippeket e-mailben (igen vagy nem), és mikor állítottad be',
+                          'Hogy csak annak küldjünk programötleteket és új kedvezményeket, aki kérte, és igazolni tudjuk, mikor kérte.',
+                        ],
+                      ]}
+                    />
+                    <p>
+                      Ez külön, nem kötelező hozzájárulás: a regisztrációnál alapból nincs bepipálva, és nélküle is
+                      teljes értékű a fiókod. Bármikor visszavonhatod a Fiókom oldalon (Heti tippek kapcsoló), vagy ha
+                      írsz nekünk. A visszavonás nem érinti a korábbi küldések jogszerűségét.
+                    </p>
+                    <Jogalap>a hozzájárulásod (GDPR 6. cikk (1) a) pont).</Jogalap>
+                  </>
+                ) : null}
               </Fejezet>
 
               <Fejezet cim="3. Ki fér hozzá az adataidhoz?">

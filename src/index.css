@@ -3942,3 +3942,244 @@ body {
     transition: none;
   }
 }
+
+/* ===================================================================
+ * Funnel, 1. fazis (csak az uj rendszerben)
+ * =================================================================== */
+
+/* Regisztracios lap: az ajandek a cim alatt */
+.bl-ajandek-szoveg {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--sotetkek);
+}
+
+.bl-ajandek-szoveg strong {
+  color: #c8124f;
+}
+
+/* A nem kotelezo pipa: halvanyabb, kis magyarazattal */
+.bl-pipa-opcio {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed rgba(11, 27, 58, 0.2);
+  font-weight: 500;
+}
+
+.bl-pipa-opcio small {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: rgba(11, 27, 58, 0.72);
+}
+
+/* /ajandek/: vissza a beváltáshoz */
+.aj-kihagy {
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.aj-kihagy .fiok-szoveggomb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.aj-vissza-hely {
+  margin: 0.4rem 0 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+  color: rgba(11, 27, 58, 0.72);
+}
+
+/* Fiókom: be/ki kapcsolo (heti tippek) */
+.fk-kapcsolo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  margin-top: 0.7rem;
+  cursor: pointer;
+}
+
+.fk-kapcsolo-szoveg {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.fk-kapcsolo-szoveg small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: rgba(11, 27, 58, 0.75);
+}
+
+/* A valodi checkbox lathatatlan, de fokuszalhato es kattinthato */
+.fk-kapcsolo input {
+  position: absolute;
+  right: 0;
+  width: 3.2rem;
+  height: 1.9rem;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fk-kapcsolo-sin {
+  position: relative;
+  flex: none;
+  width: 3.2rem;
+  height: 1.9rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 99px;
+  background-color: #ffffff;
+  transition: background-color 160ms ease;
+}
+
+.fk-kapcsolo-sin::after {
+  content: "";
+  position: absolute;
+  top: 0.18rem;
+  left: 0.18rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background-color: var(--sotetkek);
+  transition: transform 160ms ease;
+}
+
+.fk-kapcsolo input:checked + .fk-kapcsolo-sin {
+  background-color: var(--color-accent);
+}
+
+.fk-kapcsolo input:checked + .fk-kapcsolo-sin::after {
+  transform: translateX(1.3rem);
+}
+
+.fk-kapcsolo input:focus-visible + .fk-kapcsolo-sin {
+  outline: 3px solid var(--sotetkek);
+  outline-offset: 3px;
+}
+
+.fk-kapcsolo input:disabled + .fk-kapcsolo-sin {
+  opacity: 0.55;
+}
+
+/* ---- Admin: funnel ---- */
+.ad-het select {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: var(--sotetkek);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ad-het select:focus-visible {
+  outline: 3px solid var(--sotetkek);
+  outline-offset: 2px;
+}
+
+.ad-lepesek {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ad-lepes {
+  padding: 0.8rem 0.85rem 0.75rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 16px;
+  background-color: #ffffff;
+  box-shadow: 0 3px 0 var(--sotetkek);
+}
+
+.ad-lepes-fej {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.ad-lepes-szam {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 50%;
+  background-color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+}
+
+.ad-lepes-nev {
+  flex: 1;
+  min-width: 0;
+}
+
+.ad-lepes-nev h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.ad-lepes-nev p {
+  margin: 0.05rem 0 0;
+  font-size: 0.78rem;
+  color: rgba(11, 27, 58, 0.72);
+}
+
+.ad-darab {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.ad-sav {
+  height: 0.6rem;
+  margin-top: 0.6rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background-color: rgba(11, 27, 58, 0.1);
+}
+
+.ad-sav span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background-color: var(--color-accent);
+}
+
+.ad-atvaltas {
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+  color: rgba(11, 27, 58, 0.78);
+}
+
+.ad-osszesen {
+  margin: 1rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fk-kapcsolo-sin,
+  .fk-kapcsolo-sin::after {
+    transition: none;
+  }
+}
