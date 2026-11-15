@@ -14,6 +14,8 @@ import {
 import { budapestiNap } from '../../ajanlat/valasztas'
 import { alapAjanlat, hataridoNap, keretSzoveg, useKinalat } from '../../fiok/kinalat'
 import { ajandekMax, kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
+import { maiQuestSzoveg, useKiemeles } from '../../fiok/kiemeles'
+import { tesztKiemeles } from '../../fiok/teszt'
 import BevaltasKepernyo from './BevaltasKepernyo'
 
 /** 1 = hetfo ... 7 = vasarnap, budapesti ido szerint. */
@@ -39,6 +41,7 @@ function maiNap(): number {
 export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   const fiok = useFiok()
   const kinalat = useKinalat()
+  const kiemeles = tesztKiemeles(useKiemeles())
   const [kerdes, setKerdes] = useState<'alap' | 'welcome' | null>(null)
   const [aktiv, setAktiv] = useState<AktivBevaltas | null>(null)
   const [dolgozik, setDolgozik] = useState(false)
@@ -83,7 +86,8 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   const belepve = fiok.allapot === 'bent' && fiok.keresztnev !== null
   const betolt =
     !kinalat || (fiok.allapot === 'bent' && (fiok.email === null || (fiok.keresztnev !== null && fiok.igenylesek === null)))
-  const szoveg = alap?.szoveg ?? partner.discount
+  // Ha ez a hely a mai Mai Quest, a mai kedvezmeny (a szerver is ezt rogziti)
+  const szoveg = maiQuestSzoveg(kiemeles, partner.slug, alap?.szoveg ?? partner.discount) ?? alap?.szoveg ?? partner.discount
   const elfogyott = alap !== null && alap.szabad < 1
   const maNem = Boolean(alap?.napok && !alap.napok.includes(maiNap()))
   const napiLimit = Boolean(alap?.napi_limit && maiDarab >= alap.napi_limit)

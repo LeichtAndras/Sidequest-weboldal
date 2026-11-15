@@ -1,4 +1,7 @@
 import type { Kiemeles } from './kiemeles'
+import partnersData from '../data/partners.json'
+import type { Partner } from '../types'
+import { ajanlatRa, budapestiNap } from '../ajanlat/valasztas'
 import type { Ajanlat, Kinalat } from './kinalat'
 
 /**
@@ -69,6 +72,12 @@ export function tesztKiemeles(k: Kiemeles | null): Kiemeles | null {
     uj = { ...uj, extrak: [{ slug: 'sugar-bowling', szazalek: 15, szoveg: null }] }
   } else if (extra === '0') {
     uj = { ...uj, extrak: [] }
+  }
+  // A szerver valasztasat utanozzuk: a mai a kitalalt extrasok kozul
+  if (extra === '1' || extra === 'szazalek' || extra === '0') {
+    const jeloltek = (partnersData as Partner[]).filter((p) => uj.extrak.some((e) => e.slug === p.slug))
+    const mai = jeloltek.length > 0 ? ajanlatRa(jeloltek, budapestiNap()) : null
+    uj = { ...uj, mai_quest: mai ? (uj.extrak.find((e) => e.slug === mai.slug) ?? null) : null }
   }
   return uj
 }

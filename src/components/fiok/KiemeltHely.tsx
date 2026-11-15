@@ -7,7 +7,7 @@ import { ajanlatRa, budapestiNap, kovetkezoEjfel } from '../../ajanlat/valasztas
 import { KATTINTAS, MEGJELENT, kovet } from '../../ajanlat/esemeny'
 import { bevaltasKerese, useFiok } from '../../fiok/fiok'
 import { regisztracioBevaltashoz } from '../../fiok/bevaltasKeres'
-import { useKiemeles, type MaiExtra } from '../../fiok/kiemeles'
+import { kiemelesFrissitese, useKiemeles, type MaiExtra } from '../../fiok/kiemeles'
 import { alapAjanlat, dropAllapot, useKinalat, useSzerverIdo, type Ajanlat } from '../../fiok/kinalat'
 import { tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
 import { szazalek } from './AjandekKartya'
@@ -119,13 +119,24 @@ export default function KiemeltHely() {
     // b) elo drop
     const elo = dropok.find((a) => dropAllapot(a, most) === 'elo')
     if (elo) return { fajta: 'drop', drop: elo, allapot: 'elo', kiemelt: false }
-    // c) Mai Quest: csak az extrasok kozul; ha senkinel nincs extra, a regi forgatas
-    const extrak = new Map(kiemeles.extrak.map((e) => [e.slug, e]))
-    const jeloltek = partnerek.filter((p) => extrak.has(p.slug))
-    const mai = ajanlatRa(jeloltek.length > 0 ? jeloltek : partnerek, nap, felulirasok)
-    return mai ? { fajta: 'quest', partner: mai, extra: extrak.get(mai.slug) ?? null } : null
+    // c) Mai Quest: ha a szerver mondja meg a mait (extraval), az; a szerver
+    //    is ezt valtja be. Kulonben a regi forgatas, extra nelkul.
+    const mq = kiemeles.mai_quest
+    const szerveri = mq ? partnerSlug.get(mq.slug) : undefined
+    if (mq && szerveri) return { fajta: 'quest', partner: szerveri, extra: mq }
+    const mai = ajanlatRa(partnerek, nap, felulirasok)
+    return mai ? { fajta: 'quest', partner: mai, extra: null } : null
     // A "most" percenkent eleg, de az allapotvaltasnal (indulas, vege) pontos kell
   }, [kinalat, kiemeles, nap, Math.floor(most / 1000)]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Uj budapesti nap: a szerver uj Mai Questet valaszt, ujratoltjuk
+  const elsoNap = useRef(nap)
+  useEffect(() => {
+    if (nap !== elsoNap.current) {
+      elsoNap.current = nap
+      kiemelesFrissitese()
+    }
+  }, [nap])
 
   // Megjelenes esemeny a Mai Questnel, ugyanugy, mint a regi kartyanal
   const questSlug = tartalom?.fajta === 'quest' ? tartalom.partner.slug : null

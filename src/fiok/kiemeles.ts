@@ -19,13 +19,24 @@ export type MaiExtra = {
 export type Kiemeles = {
   dropok: { id: number; featured_from: string; featured_until: string }[]
   extrak: MaiExtra[]
+  /**
+   * A mai (budapesti nap) Mai Quest extraval, a szerver dontese
+   * (supabase/mai_quest.sql). Ezt valtja be a szerver is, ezert a kartya
+   * csak ezt mutatja. Hianyzik vagy null: nincs extras Mai Quest ma.
+   */
+  mai_quest?: MaiExtra | null
 }
 
-const URES: Kiemeles = { dropok: [], extrak: [] }
+const URES: Kiemeles = { dropok: [], extrak: [], mai_quest: null }
 
 let adat: Kiemeles | null = null
 let fut = false
 const figyelok = new Set<() => void>()
+
+/** Ujratoltes, pl. ejfelkor, amikor uj nap es uj Mai Quest jon. */
+export function kiemelesFrissitese() {
+  betoltes()
+}
 
 function betoltes() {
   if (fut) return
@@ -59,4 +70,16 @@ export function useKiemeles(): Kiemeles | null {
     () => adat,
     () => null,
   )
+}
+
+/**
+ * A mai Mai Quest szovege egy helyre, ha ez a hely az, kulonben null.
+ * Ugyanaz a forma, amit a szerver rogzit: "15% kedvezmény · Mai Quest ·
+ * +1 ingyen ital". Ha csak szoveges az extra, az alap szoveg marad elol.
+ */
+export function maiQuestSzoveg(k: Kiemeles | null, slug: string, alapSzoveg: string): string | null {
+  const mq = k?.mai_quest
+  if (!mq || mq.slug !== slug) return null
+  const fo = mq.szazalek ? `${mq.szazalek}% kedvezmény` : alapSzoveg
+  return `${fo} · Mai Quest${mq.szoveg ? ` · ${mq.szoveg}` : ''}`
 }
