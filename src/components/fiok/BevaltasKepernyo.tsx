@@ -1,7 +1,13 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { createPortal } from 'react-dom'
+import partnersData from '../../data/partners.json'
+import type { Partner } from '../../types'
 import type { AktivBevaltas } from '../../fiok/fiok'
+import { alapAjanlat, useKinalat } from '../../fiok/kinalat'
+import { TagIcon } from '../Icons'
+
+const partnerek = partnersData as Partner[]
 
 const ORA_FORMA = new Intl.DateTimeFormat('hu-HU', {
   timeZone: 'Europe/Budapest',
@@ -11,17 +17,13 @@ const ORA_FORMA = new Intl.DateTimeFormat('hu-HU', {
   hour12: false,
 })
 
-const ORA_PERC = new Intl.DateTimeFormat('hu-HU', {
-  timeZone: 'Europe/Budapest',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-})
-
 const ket = (n: number) => String(n).padStart(2, '0')
 
-/** A helyszini kepernyo ennyi ideig el; a lejaratbol visszaszamolva kapjuk a beváltás idejet. */
-const KEPERNYO_IDO = 5 * 60 * 1000
+/** "20%" -> "−20%", mint a kartya matricajan; mas jelveny (pl. "2=1") marad. */
+function matricaSzoveg(jelveny: string): string {
+  const szam = jelveny.trim().match(/^(\d+)\s?%$/)
+  return szam ? `−${szam[1]}%` : jelveny
+}
 
 /**
  * A szerver szovegebol: "15% kedvezmény · Mai Quest · +1 ingyen ital".
@@ -37,35 +39,27 @@ function szovegReszek(szoveg: string) {
   }
 }
 
-/** Sotetkek -> rozsa az utolso percben (a szoveg szine, a kremen is olvashato). */
-function szin(mpHatra: number): string | undefined {
-  if (mpHatra > 60) return undefined
-  const t = Math.min(1, Math.max(0, (60 - mpHatra) / 60))
-  const ab = (a: number, b: number) => Math.round(a + (b - a) * t)
-  return `rgb(${ab(11, 200)}, ${ab(27, 18)}, ${ab(58, 79)})`
-}
-
 type Props = {
   bevaltas: AktivBevaltas
   onBezar: () => void
 }
 
 /**
- * A kasszanal felmutatott kepernyo: SideQuest jegy. A logika valtozatlan
- * (ugyanaz az adat, ora, azonosito, ervenyesseg, a szerver %-a); csak a
- * kinezet es a mozgas uj.
+ * A kasszanal felmutatott kepernyo, a hely kartyajabol epitve: felul a hely
+ * fotoja (ugyanaz a sotetites, kategoria cimke, kedvezmeny matrica es nev,
+ * mint a kartyan), alatta a krem reszen nagyban a nev, az elo ora, az
+ * ervenyesseg, az azonosito es az "1 kód / foglalás" chip.
  *
- * Egy kepernyokep ellen ket dolog ved: az ora masodpercre pontosan jar, es
- * a jegyen atfuto szalag ("SIDEQUEST · ÉLŐ") folyamatosan halad. Egy kepen
- * mindketto megall. Megnyitaskor egyszer rakerul a pecset ("ÉRVÉNYES" a
- * beváltás idejevel), es ott marad.
+ * Kepernyokep ellen: az ora masodpercre pontosan jar (ez a fo jel), es a
+ * foto lassan, folyamatosan mozog. Egy kepen mindketto megall.
  *
  * Az orat a szerver idejehez igazitjuk, igy akkor is pontos, ha a telefon
  * oraja el van allitva. 5 perc utan "Lejárt" allapotba valt.
  */
 export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
-  const azon = useId()
   const [most, setMost] = useState(() => Date.now() + bevaltas.eltolas)
+  const kinalat = useKinalat()
+  const [kepHiba, setKepHiba] = useState(false)
 
   useEffect(() => {
     const ido = window.setInterval(() => setMost(Date.now() + bevaltas.eltolas), 250)
@@ -98,99 +92,63 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
   const maradek = Math.max(0, bevaltas.lejarat - most)
   const lejart = maradek <= 0
   const mp = Math.ceil(maradek / 1000)
+
+  // A hely adatai a nevbol (a szerver a hely nevet kuldi)
+  const partner = partnerek.find((p) => p.name === bevaltas.partner)
+  const kep = partner?.venue && !kepHiba ? `/venues/${partner.venue}` : null
   const { fo, maiQuest, extra } = szovegReszek(bevaltas.szoveg)
-  const tipus = bevaltas.tipus === 'welcome' ? 'Üdvözlő ajándék' : bevaltas.tipus === 'drop' ? 'Drop' : maiQuest ? 'Mai Quest' : 'Kedvezmény'
-  // A pecseten a beváltás ideje: a lejaratbol 5 percet visszaszamolva, igy
-  // ujranyitaskor is ugyanaz
-  const pecsetIdo = ORA_PERC.format(bevaltas.lejarat - KEPERNYO_IDO)
-  // A szalag szovege elegszer, hogy a ket masolat egymas utan folyamatos legyen
-  const szalag = Array.from({ length: 6 }, () => (lejart ? 'SIDEQUEST · LEJÁRT · ' : 'SIDEQUEST · ÉLŐ · ')).join('')
+  // Mai Questnel athuzva a sima kedvezmeny, mint a kiemelt helyen
+  const sima = partner ? (alapAjanlat(kinalat, partner.slug)?.jelveny ?? partner.discount) : null
+  const athuzott = maiQuest && sima && bevaltas.jelveny && sima !== bevaltas.jelveny ? matricaSzoveg(sima) : null
 
   return createPortal(
-    <div
-      className={`jegy-kepernyo${lejart ? ' jegy-lejart' : ''}`}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={`${azon}-partner`}
-    >
-      {/* Pecset tinta: egyenetlen, foltos szelek, elmosas nelkul */}
-      <svg className="jegy-defs" aria-hidden="true" focusable="false">
-        <filter id="jegy-tinta" x="-5%" y="-5%" width="110%" height="110%">
-          {/* Ritka, apro kihagyasok: a betuk olvashatok maradnak, de nem egyenletes a tinta */}
-          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="7" result="zaj" />
-          <feColorMatrix in="zaj" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -6 4.1" result="lyukak" />
-          <feComposite in="SourceGraphic" in2="lyukak" operator="in" />
-        </filter>
-      </svg>
-
-      <button type="button" className="fiok-zaro jegy-zaro" onClick={onBezar} aria-label="Bezárás">
+    <div className={`bk-kepernyo${lejart ? ' bk-lejart' : ''}`} role="dialog" aria-modal="true" aria-label="Kedvezmény beváltása">
+      <button type="button" className="fiok-zaro bk-zaro" onClick={onBezar} aria-label="Bezárás">
         <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
           <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
         </svg>
       </button>
 
-      <div className="jegy">
-        <div className="jegy-fo">
-          <p className="jegy-cimke">
-            SideQuest <span aria-hidden="true">·</span> {tipus}
-          </p>
-          <h2 id={`${azon}-partner`} className="jegy-partner">
-            {bevaltas.partner}
-          </h2>
+      <div className="hk-kartya bk-lap">
+        <div className="hk-lap bk-foto-resz">
+          {kep ? <img className="hk-foto bk-foto" src={kep} alt="" decoding="async" onError={() => setKepHiba(true)} /> : null}
+          <div className="hk-arnyek" />
 
-          {/* Egyetlen nagy szam: a szerver %-a (Mai Quest extraval egyutt). Jelveny nelkul a szoveg. */}
-          {bevaltas.jelveny ? (
-            <p className="jegy-szam">
-              <span aria-hidden="true">{bevaltas.jelveny}</span>
-              <span className="sr-only">{fo}</span>
-            </p>
-          ) : (
-            <p className="jegy-szam jegy-szam-szoveg">{fo}</p>
-          )}
+          {partner ? <span className="hk-kategoria">{partner.category}</span> : null}
+
           {maiQuest ? (
-            <p className="jegy-extra">
-              Csak ma{extra ? <> · {extra}</> : null}
-            </p>
+            <span className="kh-matrica kh-matrica-harsany bk-mq-matrica">
+              {athuzott ? <s className="kh-matrica-regi">{athuzott}</s> : null}
+              <span className="kh-matrica-szam">{bevaltas.jelveny ? matricaSzoveg(bevaltas.jelveny) : fo}</span>
+              <span className="kh-matrica-alatta">{extra ? `${extra} · csak ma` : 'Csak ma'}</span>
+            </span>
+          ) : bevaltas.jelveny ? (
+            <span className="hk-matrica bk-matrica">{matricaSzoveg(bevaltas.jelveny)}</span>
           ) : null}
 
-          <div className="jegy-elo">
-            <div>
-              <p className="jegy-nev">{bevaltas.keresztnev}</p>
-              <p className="jegy-ora" role="timer" aria-live="off">
-                {ORA_FORMA.format(most)}
-              </p>
-            </div>
-            <span className="jegy-pecset">
-              {lejart ? 'Lejárt' : 'Érvényes'}
-              <small>{pecsetIdo}</small>
-            </span>
+          <div className="hk-also">
+            <h2 className="hk-nev bk-nev">{bevaltas.partner}</h2>
+            {/* Jelveny nelkul (pl. drop "2 fő 1 áráért") a szoveg a nev alatt */}
+            {!bevaltas.jelveny ? <p className="bk-ajanlat">{fo}</p> : null}
           </div>
+        </div>
 
-          <p className="jegy-ervenyes" style={lejart ? undefined : { color: szin(mp) }}>
+        <div className="bk-alja">
+          <p className="bk-keresztnev">{bevaltas.keresztnev}</p>
+          <p className="bk-ora" role="timer" aria-live="off">
+            {ORA_FORMA.format(most)}
+          </p>
+          <p className="bk-ervenyes">
             {lejart ? 'Lejárt, fel van használva' : `Még ${Math.floor(mp / 60)}:${ket(mp % 60)} érvényes`}
           </p>
-        </div>
-
-        {/* Mozgo szalag: az elo kepernyo jele. A szam, nev, ora es azonosito koze esik. */}
-        <div className="jegy-szalag" aria-hidden="true">
-          <div className="jegy-szalag-sav">
-            <span>{szalag}</span>
-            <span>{szalag}</span>
-          </div>
-        </div>
-
-        <div className="jegy-perforacio" aria-hidden="true" />
-
-        <div className="jegy-csonk">
-          <p className="jegy-kod-cimke">Azonosító</p>
-          <p className="jegy-kod">{bevaltas.rovidKod}</p>
-          <p className="jegy-egy-kod">1 kód / foglalás</p>
+          <p className="bk-azonosito">
+            Azonosító: <strong>{bevaltas.rovidKod}</strong>
+          </p>
+          <span className="hk-chip bk-chip">
+            <TagIcon className="hk-chip-ikon" />1 kód / foglalás
+          </span>
         </div>
       </div>
-
-      <p className="jegy-tipp">
-        {lejart ? 'Ez a beváltás lejárt.' : 'Mutasd meg a pultnál. A ketyegő óra és a mozgó szalag jelzi, hogy élő a képernyő.'}
-      </p>
     </div>,
     document.body,
   )
