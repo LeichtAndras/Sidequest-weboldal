@@ -5,6 +5,7 @@ import MoziKartya from './components/MoziKartya'
 import MaiAjanlat from './components/MaiAjanlat'
 import BelepesAblak from './components/fiok/BelepesAblak'
 import AjandekPopup from './components/fiok/AjandekPopup'
+import FejlecSav from './components/fiok/FejlecSav'
 import DropKartya from './components/fiok/DropKartya'
 import { useUjRendszer } from './fiok/kapcsolo'
 import { beallitas } from './mozi/beallitas'
@@ -150,6 +151,8 @@ export default function App({ utvonal }: Props = {}) {
   return (
     <div className="relative min-h-dvh">
       <div className="oldal-hatter" />
+      {/* Drop es fiok sav a hero folott, rogzitve (csak az uj rendszerben) */}
+      {uj ? <FejlecSav /> : null}
       <Header />
 
       {/* A kartyas resz. Nincs sajat z-index, hogy a hero csoppjei rala loghassanak. */}

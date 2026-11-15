@@ -1754,28 +1754,6 @@ body {
  */
 
 /* Belepes / Fiokom a hero jobb felso sarkaban */
-.fiok-pirula-hely {
-  position: absolute;
-  z-index: 30;
-  top: 0;
-  right: 1rem;
-  /* "Drop" es "Belépés" egymas mellett */
-  display: flex;
-  gap: 0.4rem;
-}
-
-.fiok-pirula {
-  gap: 0.3rem;
-  padding: 0.32rem 0.85rem;
-  border-width: 2px;
-  box-shadow: 0 2px 0 var(--sotetkek);
-  text-decoration: none;
-}
-
-.fiok-pirula .tn-gomb-felirat {
-  font-size: 0.82rem;
-}
-
 /*
  * Az ablak: telefonon alulrol jon fel, asztalon kozepen all. A hatter az
  * oldal sajat ink szine, attetszoen.
@@ -4180,6 +4158,228 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .fk-kapcsolo-sin,
   .fk-kapcsolo-sin::after {
+    transition: none;
+  }
+}
+
+/* ===================================================================
+ * Fejlec sav: drop es fiok, a hero folott, rogzitve (csak uj rendszer)
+ * =================================================================== */
+.fs-sav {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: calc(0.45rem + env(safe-area-inset-top)) 0.75rem 0.45rem;
+  background-color: rgba(5, 25, 40, 0.86);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 2px solid var(--sotetkek);
+  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.8);
+}
+
+/* Ugyanannyi hely a sav alatt, hogy a hero ne csusszon ala */
+.fs-hely {
+  height: calc(3.9rem + env(safe-area-inset-top));
+}
+
+html.fs-van {
+  scroll-padding-top: calc(4.4rem + env(safe-area-inset-top));
+}
+
+.fs-belso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* Kozos gomb: vastag sotet keret, kemeny arnyek, ket sor (kicsi + nagy) */
+.fs-gomb {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0.25rem 0.85rem;
+  border: 2.5px solid var(--sotetkek);
+  border-radius: 16px;
+  box-shadow: 0 3px 0 var(--sotetkek);
+  color: var(--sotetkek);
+  font-family: var(--font-display);
+  line-height: 1.05;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.fs-gomb:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--sotetkek);
+}
+
+.fs-gomb:focus-visible {
+  outline: 3px solid var(--color-cream);
+  outline-offset: 3px;
+}
+
+.fs-kicsi {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.fs-nagy {
+  font-size: 1.08rem;
+  text-transform: uppercase;
+}
+
+.fs-egysoros {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+}
+
+.fs-szamok {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Drop: elo. A legfeltunobb elem: pink, feher betu, pulzalo pont */
+.fs-drop-elo {
+  background-color: var(--pink);
+  color: #ffffff;
+  text-shadow: 0 1.5px 0 var(--sotetkek);
+  transform: rotate(-2deg);
+}
+
+.fs-drop-elo:active {
+  transform: rotate(-2deg) translateY(2px);
+}
+
+.fs-drop-elo .fs-kicsi {
+  text-shadow: none;
+}
+
+.fs-pont {
+  position: relative;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 1.5px var(--sotetkek);
+}
+
+.fs-pont::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: #ffffff;
+  animation: fs-pulzal 1.4s ease-out infinite;
+}
+
+/* Drop: kozelgo. Vilagoskek, visszaszamlalo */
+.fs-drop-kozelgo {
+  background-color: var(--color-accent);
+}
+
+/* Drop: nincs. Visszafogott: atlatszo, vilagos keret */
+.fs-drop-nincs {
+  border-color: rgba(255, 252, 243, 0.55);
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--color-cream);
+}
+
+.fs-drop-nincs .fs-egysoros {
+  font-size: 0.82rem;
+}
+
+/* Fiok */
+.fs-fiok {
+  flex: none;
+  background-color: var(--color-cream);
+}
+
+.fs-regisztracio .fs-nagy em {
+  color: #c8124f;
+  font-style: normal;
+}
+
+.fs-belepve {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.85rem 0.25rem 0.3rem;
+  border-radius: 99px;
+}
+
+.fs-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 50%;
+  background-color: var(--color-accent);
+  font-size: 1.05rem;
+}
+
+/* Jelveny: a teendok szama, a gomb sarkaban */
+.fs-jelveny {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.45rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 99px;
+  background-color: var(--pink);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* Betoltes: ures helykitolto a vegleges meretben */
+.fs-betolt {
+  opacity: 0.5;
+}
+
+.fs-fiok.fs-betolt {
+  width: 7.5rem;
+}
+
+@media (min-width: 768px) {
+  .fs-sav {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@keyframes fs-pulzal {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-pont::after {
+    animation: none;
+  }
+
+  .fs-gomb {
     transition: none;
   }
 }
