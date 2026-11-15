@@ -4685,3 +4685,341 @@ html.fs-van {
   height: 25rem;
   opacity: 0.35;
 }
+
+/* ===================================================================
+ * Beváltás kepernyo: SideQuest jegy (a kasszanal). Kek hatter, krem
+ * jegy perforacioval es kivagasokkal, vastag sotetkek keret, kemeny
+ * arnyek. Nincs szinatmenet, ragyogas, elmosas.
+ * =================================================================== */
+.jegy-kepernyo {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  height: 100dvh;
+  padding: calc(3.4rem + env(safe-area-inset-top)) 1rem calc(0.9rem + env(safe-area-inset-bottom));
+  overflow: hidden;
+  background-color: var(--color-accent);
+  color: var(--sotetkek);
+}
+
+.jegy-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.jegy-zaro {
+  position: absolute;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  right: 0.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.jegy {
+  position: relative;
+  width: min(100%, 380px);
+  border: 3px solid var(--sotetkek);
+  border-radius: 18px;
+  background-color: var(--color-cream);
+  box-shadow: 8px 8px 0 var(--sotetkek);
+}
+
+.jegy-fo {
+  padding: clamp(0.8rem, 2.2vh, 1.15rem) 1.2rem clamp(0.35rem, 1.2vh, 0.6rem);
+}
+
+.jegy-cimke {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(11, 27, 58, 0.72);
+}
+
+.jegy-partner {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 4.2vh, 2rem);
+  font-weight: 400;
+  line-height: 1.02;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* Egyetlen nagy szam, nyomott matrica hatassal: pink, sotetkek korvonal, kemeny arnyek */
+.jegy-szam {
+  margin: clamp(0.15rem, 0.8vh, 0.4rem) 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(3.8rem, 13vh, 6.6rem);
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+  color: var(--pink);
+  -webkit-text-stroke: 2.5px var(--sotetkek);
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--sotetkek);
+}
+
+.jegy-szam-szoveg {
+  font-size: clamp(1.6rem, 5vh, 2.3rem);
+  line-height: 1.05;
+  -webkit-text-stroke-width: 1.5px;
+  text-shadow: 3px 3px 0 var(--sotetkek);
+}
+
+.jegy-extra {
+  display: inline-block;
+  margin: clamp(0.3rem, 1vh, 0.55rem) 0 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background-color: var(--sotetkek);
+  color: var(--color-cream);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+/* Nev es ora balra, a pecset jobbra */
+.jegy-elo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: clamp(0.4rem, 1.6vh, 0.9rem);
+}
+
+.jegy-elo > div {
+  min-width: 0;
+}
+
+.jegy-nev {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 3.4vh, 1.5rem);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.jegy-ora {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 6.2vh, 2.7rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Gumibelyegzo: dupla keret, egyenetlen tinta (SVG zaj szuro, elmosas nelkul) */
+.jegy-pecset {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 0.3rem;
+  padding: 0.35rem 0.55rem 0.3rem;
+  border: 3px solid #c8124f;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px var(--color-cream), inset 0 0 0 4px #c8124f;
+  color: #c8124f;
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 2.6vh, 1.1rem);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  filter: url(#jegy-tinta);
+  transform: rotate(-12deg);
+  animation: jegy-pecset 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) 0.3s both;
+}
+
+.jegy-pecset small {
+  margin-top: 0.15rem;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.jegy-ervenyes {
+  margin: clamp(0.3rem, 1vh, 0.5rem) 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: color 1s linear;
+}
+
+/* Mozgo szalag: atlosan, a jegy szelein tul, a fo resz es a perforacio kozott */
+.jegy-szalag {
+  position: relative;
+  z-index: 2;
+  height: clamp(2.4rem, 6vh, 2.9rem);
+  margin: 0 -1.6rem;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.jegy-szalag-sav {
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+  border-block: 2.5px solid var(--sotetkek);
+  background-color: var(--pink);
+  box-shadow: 0 3px 0 var(--sotetkek);
+  transform: rotate(-4deg);
+}
+
+.jegy-szalag-sav span {
+  flex: none;
+  padding: 0.28rem 0;
+  color: var(--sotetkek);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  white-space: pre;
+  animation: jegy-szalag 18s linear infinite;
+}
+
+/* Perforacio szaggatott vonallal, ket oldalt felkor kivagassal */
+.jegy-perforacio {
+  position: relative;
+  margin: 0 1rem;
+  border-top: 3px dashed var(--sotetkek);
+}
+
+.jegy-perforacio::before,
+.jegy-perforacio::after {
+  content: "";
+  position: absolute;
+  top: -15.5px;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--sotetkek);
+  border-radius: 50%;
+  background-color: var(--color-accent);
+}
+
+.jegy-perforacio::before {
+  left: calc(-1rem - 15.5px);
+  clip-path: inset(-4px -4px -4px 50%);
+}
+
+.jegy-perforacio::after {
+  right: calc(-1rem - 15.5px);
+  clip-path: inset(-4px 50% -4px -4px);
+}
+
+/* Csonk: azonosito nagyban, ritkitva; mellette a pecsetszeru "1 kód / foglalás" */
+.jegy-csonk {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  padding: clamp(0.6rem, 1.8vh, 0.95rem) 1.2rem clamp(0.7rem, 2vh, 1.05rem);
+}
+
+.jegy-kod-cimke {
+  grid-column: 1;
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(11, 27, 58, 0.72);
+}
+
+.jegy-kod {
+  grid-column: 1;
+  margin: 0.05rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5.6vh, 2.5rem);
+  letter-spacing: 0.32em;
+  line-height: 1;
+}
+
+.jegy-egy-kod {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+  padding: 0.25rem 0.45rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--color-cream), inset 0 0 0 3px var(--sotetkek);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  text-align: center;
+  text-transform: uppercase;
+  filter: url(#jegy-tinta);
+  transform: rotate(-6deg);
+}
+
+.jegy-tipp {
+  max-width: 360px;
+  margin: clamp(0.7rem, 2vh, 1.1rem) 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Lejart: halvany szam, megallt szalag, sotet pecset */
+.jegy-lejart .jegy-szam {
+  color: rgba(11, 27, 58, 0.18);
+  text-shadow: none;
+}
+
+.jegy-lejart .jegy-szalag-sav {
+  background-color: rgba(11, 27, 58, 0.15);
+}
+
+.jegy-lejart .jegy-szalag-sav span {
+  animation-play-state: paused;
+}
+
+.jegy-lejart .jegy-pecset {
+  border-color: var(--sotetkek);
+  box-shadow: inset 0 0 0 2px var(--color-cream), inset 0 0 0 4px var(--sotetkek);
+  color: var(--sotetkek);
+}
+
+.jegy-lejart .jegy-ervenyes {
+  color: #c8124f;
+}
+
+@keyframes jegy-pecset {
+  0% { opacity: 0; transform: scale(2.4) rotate(-28deg); }
+  55% { opacity: 1; transform: scale(0.92) rotate(-10deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-12deg); }
+}
+
+@keyframes jegy-szalag {
+  to { transform: translateX(-100%); }
+}
+
+/* Csokkentett mozgas: nincs pecset animacio; a szalag nagyon lassan halad,
+   mert az az elo kepernyo jele */
+@media (prefers-reduced-motion: reduce) {
+  .jegy-pecset {
+    animation: none;
+  }
+
+  /* Az oldal altalanos szabalya minden animaciot leallit; a szalag az elo
+     kepernyo bizonyitéka, ezert kivetel: nagyon lassan, de halad */
+  .jegy-szalag-sav span {
+    animation-duration: 90s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .jegy-lejart .jegy-szalag-sav span {
+    animation-play-state: paused;
+  }
+
+  .jegy-ervenyes {
+    transition: none;
+  }
+}

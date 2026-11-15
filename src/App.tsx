@@ -7,6 +7,7 @@ import BelepesAblak from './components/fiok/BelepesAblak'
 import AjandekPopup from './components/fiok/AjandekPopup'
 import FejlecSav from './components/fiok/FejlecSav'
 import KiemeltHely from './components/fiok/KiemeltHely'
+import TesztKepernyo from './components/fiok/TesztKepernyo'
 import { useUjRendszer } from './fiok/kapcsolo'
 import { beallitas } from './mozi/beallitas'
 import CategoryFilter, { ALL } from './components/CategoryFilter'
@@ -239,6 +240,8 @@ export default function App({ utvonal }: Props = {}) {
       </div>
       {uj ? <BelepesAblak /> : null}
       {uj ? <AjandekPopup /> : null}
+      {/* Csak a fejlesztoi szerveren: a kasszai kepernyo kitalalt adattal (?kepernyo=...) */}
+      {import.meta.env.DEV && uj ? <TesztKepernyo /> : null}
     </div>
   )
 }
