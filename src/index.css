@@ -4804,18 +4804,33 @@ html.fs-van {
   text-shadow: 0 0.3cqw 1.4cqw rgba(0, 0, 0, 0.6);
 }
 
-/* Krem resz: minden nagy, hogy a pultnal egy meterrol is olvashato legyen */
+/* Krem resz: minden nagy, hogy a pultnal egy meterrol is olvashato legyen.
+   A tartalom a krem resz kozepen, alul egy halvany tipp. */
 .bk-alja {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 4cqw 5.5cqw;
+  padding: 4cqw 5.5cqw 3.4cqw;
   background-color: var(--color-cream);
   color: var(--sotetkek);
   text-align: center;
+}
+
+/* Fuggolegesen kozepen a tipp feletti helyen; a csoportok kozt egyforma koz */
+.bk-tartalom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4.4cqw;
+  margin-block: auto;
+}
+
+.bk-csoport {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .bk-keresztnev {
@@ -4827,7 +4842,7 @@ html.fs-van {
 }
 
 .bk-ora {
-  margin: 0.5cqw 0 0;
+  margin: 0.4cqw 0 0;
   font-family: var(--font-display);
   font-size: 17cqw;
   font-variant-numeric: tabular-nums;
@@ -4835,36 +4850,91 @@ html.fs-van {
 }
 
 .bk-ervenyes {
-  margin: 1.5cqw 0 0;
+  margin: 0;
   font-size: 5cqw;
   font-weight: 700;
+  line-height: 1.2;
 }
 
-.bk-azonosito {
-  margin: 3cqw 0 0;
-  font-size: 4.6cqw;
-  font-weight: 700;
+/* Az utolso percben es lejarat utan rozsa (a kremen is olvashato arnyalat) */
+.bk-ervenyes-vege {
+  color: #c8124f;
 }
 
-.bk-azonosito strong {
-  margin-left: 0.3em;
+/* Azonosito: kis nagybetus cimke felette, alatta a kod nagyban, ritkitva */
+.bk-kod-cimke {
+  margin: 0;
+  font-size: 3.4cqw;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(11, 27, 58, 0.72);
+}
+
+.bk-kod {
+  margin: 0.6cqw 0 0;
+  /* a ritkitas a jobb szelen is hozzaad, ezt egyenlitjuk ki, hogy kozepen legyen */
+  padding-left: 0.22em;
   font-family: var(--font-display);
-  font-size: 9cqw;
-  font-weight: 400;
+  font-size: 10cqw;
   letter-spacing: 0.22em;
+  line-height: 1;
 }
 
-/* Ugyanaz a chip, mint a kartyan ("Beváltás a kasszánál"); a kremen keret kell */
-.hk-chip.bk-chip {
-  margin-top: 3.4cqw;
-  padding: 1.2cqw 3cqw;
-  border: 0.55cqw solid var(--sotetkek);
-  font-size: 4.2cqw;
+/* "1 kód / foglalás": sima felirat, nem gomb (nincs keret, nincs hatter) */
+.bk-egy-kod {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2cqw;
+  margin: 2.2cqw 0 0;
+  font-size: 3.8cqw;
+  font-weight: 600;
+  color: rgba(11, 27, 58, 0.72);
 }
 
-.bk-chip .hk-chip-ikon {
-  width: 4.6cqw;
-  height: 4.6cqw;
+.bk-egy-kod-ikon {
+  flex: none;
+  width: 4cqw;
+  height: 4cqw;
+}
+
+.bk-tipp {
+  margin: 0;
+  font-size: 3.6cqw;
+  font-weight: 500;
+  color: rgba(11, 27, 58, 0.72);
+}
+
+/* Alacsony kepernyon (pl. 360x640) kisebb betuk a krem reszen, hogy legyen levego */
+@media (max-height: 700px) {
+  .bk-alja {
+    padding-top: 3cqw;
+    padding-bottom: 2.6cqw;
+  }
+
+  .bk-tartalom {
+    gap: 3.4cqw;
+  }
+
+  .bk-keresztnev {
+    font-size: 7.4cqw;
+  }
+
+  .bk-ora {
+    font-size: 15cqw;
+  }
+
+  .bk-ervenyes {
+    font-size: 4.6cqw;
+  }
+
+  .bk-kod {
+    font-size: 8.6cqw;
+  }
+
+  .bk-egy-kod {
+    margin-top: 1.6cqw;
+  }
 }
 
 /* Lejart: a foto megall es szurke, az ervenyesseg piros */
@@ -4873,9 +4943,7 @@ html.fs-van {
   filter: grayscale(1);
 }
 
-.bk-lejart .bk-ervenyes {
-  color: #c8124f;
-}
+
 
 @keyframes bk-uszas {
   0%,

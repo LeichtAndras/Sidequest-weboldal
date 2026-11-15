@@ -134,19 +134,30 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
         </div>
 
         <div className="bk-alja">
-          <p className="bk-keresztnev">{bevaltas.keresztnev}</p>
-          <p className="bk-ora" role="timer" aria-live="off">
-            {ORA_FORMA.format(most)}
-          </p>
-          <p className="bk-ervenyes">
-            {lejart ? 'Lejárt, fel van használva' : `Még ${Math.floor(mp / 60)}:${ket(mp % 60)} érvényes`}
-          </p>
-          <p className="bk-azonosito">
-            Azonosító: <strong>{bevaltas.rovidKod}</strong>
-          </p>
-          <span className="hk-chip bk-chip">
-            <TagIcon className="hk-chip-ikon" />1 kód / foglalás
-          </span>
+          {/* Harom csoport egyenletes kozzel: nev + ora, ervenyesseg, azonosito */}
+          <div className="bk-tartalom">
+            <div className="bk-csoport">
+              <p className="bk-keresztnev">{bevaltas.keresztnev}</p>
+              {/* Lejarat utan az ora megall a lejarat pillanatan */}
+              <p className="bk-ora" role="timer" aria-live="off">
+                {ORA_FORMA.format(lejart ? bevaltas.lejarat : most)}
+              </p>
+            </div>
+
+            <p className={`bk-ervenyes${lejart || mp <= 60 ? ' bk-ervenyes-vege' : ''}`}>
+              {lejart ? 'Lejárt' : `Még ${Math.floor(mp / 60)}:${ket(mp % 60)} érvényes`}
+            </p>
+
+            <div className="bk-csoport">
+              <p className="bk-kod-cimke">Azonosító</p>
+              <p className="bk-kod">{bevaltas.rovidKod}</p>
+              <p className="bk-egy-kod">
+                <TagIcon className="bk-egy-kod-ikon" />1 kód / foglalás
+              </p>
+            </div>
+          </div>
+
+          <p className="bk-tipp">Mutasd meg a pultnál.</p>
         </div>
       </div>
     </div>,
