@@ -11,27 +11,20 @@ import { kiemelesFrissitese, useKiemeles, type MaiExtra } from '../../fiok/kieme
 import { alapAjanlat, dropAllapot, useKinalat, useSzerverIdo, type Ajanlat } from '../../fiok/kinalat'
 import { tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
 import { szazalek } from './AjandekKartya'
+import { honapNap, napPecset, napSzam } from '../../fiok/datum'
 
 const partnerek = partnersData as Partner[]
 const partnerSlug = new Map(partnerek.map((p) => [p.slug, p]))
 
-const HONAP = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: 'short' })
-const NAP = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', day: 'numeric' })
-const HET_NAPJA = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', weekday: 'long' })
 const ORA = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })
 
-/** "nov. 15." (a honap roviditese ponttal, a nap ponttal). */
-const honapNap = (ido: number) => `${HONAP.format(ido).replace(/\.?$/, '.')} ${NAP.format(ido).replace(/\.?$/, '.')}`
-
-/** Pecset a Mai Questhez: "NOV. 15. · VASÁRNAP" (a CSS nagybetusit). */
-const maiPecset = (ido: number) => `${honapNap(ido)} · ${HET_NAPJA.format(ido)}`
 
 /** Pecset a drophoz: egy napon "nov. 20. · 18:00-20:00", tobb napon "nov. 20.-22.". */
 function dropPecset(a: Ajanlat): string {
   const k = Date.parse(a.drop_kezdes!)
   const v = Date.parse(a.drop_vege!)
   if (budapestiNap(k) === budapestiNap(v)) return `${honapNap(k)} · ${ORA.format(k)}-${ORA.format(v)}`
-  return `${honapNap(k)}-${NAP.format(v).replace(/\.?$/, '.')}`
+  return `${honapNap(k)}-${napSzam(v)}`
 }
 
 /** "1n 4ó", "6ó 12p", "12p 30mp": a visszaszamlalo matrica szovege. */
@@ -197,7 +190,7 @@ export default function KiemeltHely() {
     slug = p.slug
     nev = p.name
     leiras = egySor(p.description)
-    pecset = maiPecset(most)
+    pecset = napPecset(most)
     ido = `Holnap új quest · ${hatra(kovetkezoEjfel(most) - most)}`
     if (e?.szazalek) {
       fo = {

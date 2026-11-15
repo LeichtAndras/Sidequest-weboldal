@@ -1,6 +1,151 @@
 import { useEffect, useState } from 'react'
+import partnersData from './data/partners.json'
+import type { Partner } from './types'
 import BelepesAblak from './components/fiok/BelepesAblak'
-import { FUNNEL_LEPESEK, FiokHiba, belepesNyitasa, funnelOsszesito, useFiok, type FunnelOsszesito } from './fiok/fiok'
+import {
+  FUNNEL_LEPESEK,
+  FiokHiba,
+  adminBevaltasok,
+  belepesNyitasa,
+  funnelOsszesito,
+  useFiok,
+  type AdminBevaltas,
+  type FunnelOsszesito,
+} from './fiok/fiok'
+
+const PARTNEREK = [...(partnersData as Partner[])].sort((a, b) => a.name.localeCompare(b.name, 'hu'))
+const TIPUS: Record<AdminBevaltas['tipus'], string> = { alap: 'Kedvezmény', welcome: 'Üdvözlő ajándék', drop: 'Drop' }
+const HONAP_NEV = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long', timeZone: 'UTC' })
+
+/** Az aktualis es az elozo 11 honap elso napja, "2026-11-01" alakban (budapesti ido). */
+function honapok(): string[] {
+  const [ev, ho] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit' })
+    .format(Date.now())
+    .split('-')
+    .map(Number)
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(ev, ho - 1 - i, 1))
+    return d.toISOString().slice(0, 10)
+  })
+}
+
+/** CSV a partnernek: pontosvesszo (a magyar Excel ezt varja), UTF-8 BOM-mal. */
+function csvLetoltes(partner: Partner, honap: string, sorok: AdminBevaltas[]) {
+  const mezo = (x: string) => `"${x.replace(/"/g, '""')}"`
+  const fej = ['Kód', 'Dátum', 'Idő', 'Kedvezmény', 'Típus', 'Keresztnév']
+  const tartalom = [fej, ...sorok.map((r) => [r.kod, r.datum, r.ido, r.szoveg, TIPUS[r.tipus], r.keresztnev ?? ''])]
+    .map((sor) => sor.map(mezo).join(';'))
+    .join('\r\n')
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + tartalom], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `sidequest-${partner.slug}-${honap.slice(0, 7)}.csv`
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/**
+ * Egy hely havi beváltásai (kod, datum, ido, kedvezmeny, keresztnev), CSV
+ * exporttal, hogy a partnernek el lehessen kuldeni osszevetesre.
+ */
+function HaviLista() {
+  const [slug, setSlug] = useState(PARTNEREK[0]?.slug ?? '')
+  const [honap, setHonap] = useState(() => honapok()[0])
+  const [sorok, setSorok] = useState<AdminBevaltas[] | null>(null)
+  const [hiba, setHiba] = useState<string | null>(null)
+  const partner = PARTNEREK.find((p) => p.slug === slug)
+
+  useEffect(() => {
+    let el = true
+    setSorok(null)
+    setHiba(null)
+    adminBevaltasok(slug, honap)
+      .then((v) => {
+        if (!el) return
+        if (v.statusz === 'ok') setSorok(v.sorok)
+        else setHiba('Ehhez nincs jogosultságod.')
+      })
+      .catch((e) => el && setHiba(e instanceof FiokHiba ? e.message : 'Nem sikerült betölteni. Próbáld újra.'))
+    return () => {
+      el = false
+    }
+  }, [slug, honap])
+
+  return (
+    <section className="fk-kartya" aria-labelledby="havi-cim">
+      <h2 id="havi-cim" className="fk-szakasz-cim">
+        Beváltások helyenként
+      </h2>
+      <div className="ad-szurok">
+        <label className="ad-het">
+          <span className="ad-cimke">Hely</span>
+          <select value={slug} onChange={(e) => setSlug(e.target.value)}>
+            {PARTNEREK.map((p) => (
+              <option key={p.slug} value={p.slug}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="ad-het">
+          <span className="ad-cimke">Hónap</span>
+          <select value={honap} onChange={(e) => setHonap(e.target.value)}>
+            {honapok().map((h) => (
+              <option key={h} value={h}>
+                {HONAP_NEV.format(new Date(`${h}T00:00:00Z`))}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {hiba ? (
+        <p className="mozi-hiba" role="alert">
+          {hiba}
+        </p>
+      ) : null}
+      {!hiba && sorok === null ? <p className="fk-halvany-szoveg">Betöltés...</p> : null}
+      {sorok && sorok.length === 0 ? <p className="fk-halvany-szoveg">Ebben a hónapban nincs beváltás ennél a helynél.</p> : null}
+
+      {sorok && sorok.length > 0 ? (
+        <>
+          <p className="ad-osszesen">
+            Összesen: <strong>{sorok.length} beváltás</strong>
+          </p>
+          <div className="ad-tabla-doboz">
+            <table className="ad-tabla">
+              <thead>
+                <tr>
+                  <th>Kód</th>
+                  <th>Dátum</th>
+                  <th>Idő</th>
+                  <th>Kedvezmény</th>
+                  <th>Név</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sorok.map((r, i) => (
+                  <tr key={`${r.kod}-${i}`}>
+                    <td className="ad-kod">{r.kod}</td>
+                    <td>{r.datum.slice(5).replace('-', '.')}.</td>
+                    <td>{r.ido}</td>
+                    <td>{r.szoveg}</td>
+                    <td>{r.keresztnev ?? '(törölt fiók)'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {partner ? (
+            <button type="button" className="fk-gomb-masod ad-csv" onClick={() => csvLetoltes(partner, honap, sorok)}>
+              CSV letöltése
+            </button>
+          ) : null}
+        </>
+      ) : null}
+    </section>
+  )
+}
 
 const NEV: Record<(typeof FUNNEL_LEPESEK)[number], { cim: string; leiras: string }> = {
   popup_shown: { cim: 'Regisztrációs ablak', leiras: 'Megjelent a popup vagy a regisztrációs lap' },
@@ -167,6 +312,8 @@ export default function Admin() {
               </p>
             </section>
           ) : null}
+
+          {ok ? <HaviLista /> : null}
         </main>
       </div>
 

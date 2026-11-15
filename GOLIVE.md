@@ -104,6 +104,13 @@ A push előtt meg kell mutatni:
       adatfeldolgozóként kerüljön az adatkezelési tájékoztatóba, és minden
       levél alján legyen leiratkozó link.
 
+- [ ] Beváltási kódok (`supabase/bevaltasi_kod.sql`): a teszt beváltások
+      elhasználják a sorszámokat. Élesítéskor, a teszt igénylések törlése
+      után a számlálók nullázhatók, hogy minden hely 001-ről induljon:
+      ```sql
+      truncate public.bevaltas_szamlalo;
+      ```
+
 ## 3. Valódi ajánlatok és kódok
 
 - [ ] Az alap ajánlatok kerete helykitöltő (100). Írd át a valódira
@@ -142,6 +149,11 @@ A push előtt meg kell mutatni:
       kell igazítani. A drop és a „Kódjaim” adatai is kerüljenek bele.
 - [ ] A hatálybalépés dátuma (`HATALYOS` a `src/Adatkezeles.tsx`-ben) az
       élesítés napja legyen.
+
+- [ ] Adatkezelési tájékoztató: ha a havi beváltási listát (CSV) a
+      keresztnévvel együtt küldjük a partnernek, ezt a 2.2 pontba be kell
+      írni (most az áll benne, hogy a partner csak darabszámot kap, név
+      nélkül). Különben a keresztnév oszlopot hagyd ki a küldött fájlból.
 
 ## 5b. E-mailek
 

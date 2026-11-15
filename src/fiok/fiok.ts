@@ -469,6 +469,28 @@ export async function funnelOsszesito(het: string | null): Promise<FunnelOsszesi
   return data as FunnelOsszesito
 }
 
+export type AdminBevaltas = {
+  kod: string
+  /** "2026-11-15", budapesti ido */
+  datum: string
+  /** "18:07" */
+  ido: string
+  szoveg: string
+  tipus: 'alap' | 'welcome' | 'drop'
+  keresztnev: string | null
+}
+
+/** Admin: egy hely beváltásai egy honapban (a honap barmelyik napja jo). */
+export async function adminBevaltasok(
+  partner: string,
+  honap: string,
+): Promise<{ statusz: 'nem_admin' } | { statusz: 'ok'; sorok: AdminBevaltas[] }> {
+  const sb = await sbKliens()
+  const { data, error } = await sb.rpc('admin_bevaltasok', { p_partner: partner, p_honap: honap })
+  if (error) throw forditas(error)
+  return data as { statusz: 'nem_admin' } | { statusz: 'ok'; sorok: AdminBevaltas[] }
+}
+
 export async function kijelentkezes() {
   const sb = await sbKliens()
   await sb.auth.signOut()

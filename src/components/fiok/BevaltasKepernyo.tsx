@@ -6,6 +6,7 @@ import type { Partner } from '../../types'
 import type { AktivBevaltas } from '../../fiok/fiok'
 import { alapAjanlat, useKinalat } from '../../fiok/kinalat'
 import { TagIcon } from '../Icons'
+import { napPecset } from '../../fiok/datum'
 
 const partnerek = partnersData as Partner[]
 
@@ -93,6 +94,8 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
   const lejart = maradek <= 0
   const mp = Math.ceil(maradek / 1000)
 
+  const kodReszek = bevaltas.rovidKod.match(/^([A-Z]{2,3})-(\d{3,})$/)
+
   // A hely adatai a nevbol (a szerver a hely nevet kuldi)
   const partner = partnerek.find((p) => p.name === bevaltas.partner)
   const kep = partner?.venue && !kepHiba ? `/venues/${partner.venue}` : null
@@ -137,6 +140,8 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
           {/* Harom csoport egyenletes kozzel: nev + ora, ervenyesseg, azonosito */}
           <div className="bk-tartalom">
             <div className="bk-csoport">
+              {/* A mai datum, a kiemelt hely pecsetjenek stilusaban (a szerver ideje szerint) */}
+              <p className="kh-pecset bk-datum">{napPecset(lejart ? bevaltas.lejarat : most)}</p>
               <p className="bk-keresztnev">{bevaltas.keresztnev}</p>
               {/* Lejarat utan az ora megall a lejarat pillanatan */}
               <p className="bk-ora" role="timer" aria-live="off">
@@ -150,7 +155,14 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
 
             <div className="bk-csoport">
               <p className="bk-kod-cimke">Azonosító</p>
-              <p className="bk-kod">{bevaltas.rovidKod}</p>
+              {/* "SB-047": az elotag rozsaszin, a szam sotetkek. A regi, 4 betus kod valtozatlanul. */}
+              {kodReszek ? (
+                <p className="bk-kod bk-kod-uj">
+                  <span className="bk-kod-elotag">{kodReszek[1]}</span>-{kodReszek[2]}
+                </p>
+              ) : (
+                <p className="bk-kod">{bevaltas.rovidKod}</p>
+              )}
               <p className="bk-egy-kod">
                 <TagIcon className="bk-egy-kod-ikon" />1 kód / foglalás
               </p>

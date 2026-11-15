@@ -4881,6 +4881,24 @@ html.fs-van {
   line-height: 1;
 }
 
+/* "SB-047": kevesebb ritkitas, az elotag rozsaszin */
+.bk-kod.bk-kod-uj {
+  padding-left: 0;
+  letter-spacing: 0.04em;
+}
+
+.bk-kod-elotag {
+  color: var(--pink);
+}
+
+/* A mai datum a nev felett: a kiemelt hely pecsetje, kicsiben, a sorban */
+.kh-pecset.bk-datum {
+  position: static;
+  margin: 0 0 2.2cqw;
+  font-size: 3.4cqw;
+  transform: rotate(-3deg);
+}
+
 /* "1 kód / foglalás": sima felirat, nem gomb (nincs keret, nincs hatter) */
 .bk-egy-kod {
   display: inline-flex;
@@ -4954,4 +4972,70 @@ html.fs-van {
   50% {
     transform: scale(1.12) translate(-2.5%, -1.5%);
   }
+}
+
+/* ---- Admin: havi lista helyenkent ---- */
+.ad-szurok {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+.ad-szurok .ad-het {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ad-cimke {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(11, 27, 58, 0.72);
+}
+
+.ad-tabla-doboz {
+  margin-top: 0.6rem;
+  overflow-x: auto;
+  border: 2px solid var(--sotetkek);
+  border-radius: 12px;
+  background-color: #ffffff;
+}
+
+.ad-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.ad-tabla th,
+.ad-tabla td {
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid rgba(11, 27, 58, 0.12);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ad-tabla th {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(11, 27, 58, 0.72);
+}
+
+.ad-tabla tr:last-child td {
+  border-bottom: 0;
+}
+
+.ad-kod {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.fk-kartya > .ad-csv {
+  margin-top: 0.9rem;
 }
