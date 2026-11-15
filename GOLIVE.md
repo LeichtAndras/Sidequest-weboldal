@@ -110,6 +110,9 @@ A push előtt meg kell mutatni:
       ```sql
       truncate public.bevaltas_szamlalo;
       ```
+      2026-11-15: egy valódi teszt beváltás a PROBA Helyszínin (PH-001, a
+      user fiókjával, ideiglenes 60%-os Mai Quest extrával; az extra utána
+      levéve). A claims ürítésével együtt törlődik.
 
 ## 3. Valódi ajánlatok és kódok
 
@@ -149,11 +152,6 @@ A push előtt meg kell mutatni:
       kell igazítani. A drop és a „Kódjaim” adatai is kerüljenek bele.
 - [ ] A hatálybalépés dátuma (`HATALYOS` a `src/Adatkezeles.tsx`-ben) az
       élesítés napja legyen.
-
-- [ ] Adatkezelési tájékoztató: ha a havi beváltási listát (CSV) a
-      keresztnévvel együtt küldjük a partnernek, ezt a 2.2 pontba be kell
-      írni (most az áll benne, hogy a partner csak darabszámot kap, név
-      nélkül). Különben a keresztnév oszlopot hagyd ki a küldött fájlból.
 
 ## 5b. E-mailek
 

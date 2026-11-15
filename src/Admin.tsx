@@ -12,9 +12,11 @@ import {
   type AdminBevaltas,
   type FunnelOsszesito,
 } from './fiok/fiok'
+import { useKinalat } from './fiok/kinalat'
 
-const PARTNEREK = [...(partnersData as Partner[])].sort((a, b) => a.name.localeCompare(b.name, 'hu'))
-const TIPUS: Record<AdminBevaltas['tipus'], string> = { alap: 'Kedvezmény', welcome: 'Üdvözlő ajándék', drop: 'Drop' }
+type ListaHely = { slug: string; name: string }
+
+const PARTNEREK: ListaHely[] = [...(partnersData as Partner[])].sort((a, b) => a.name.localeCompare(b.name, 'hu'))
 const HONAP_NEV = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long', timeZone: 'UTC' })
 
 /** Az aktualis es az elozo 11 honap elso napja, "2026-11-01" alakban (budapesti ido). */
@@ -29,11 +31,16 @@ function honapok(): string[] {
   })
 }
 
-/** CSV a partnernek: pontosvesszo (a magyar Excel ezt varja), UTF-8 BOM-mal. */
-function csvLetoltes(partner: Partner, honap: string, sorok: AdminBevaltas[]) {
+/**
+ * CSV a partnernek: pontosvesszo (a magyar Excel ezt varja), UTF-8 BOM-mal.
+ * Nev nelkul (kod, datum, ido, kedvezmeny): az adatkezelesi tajekoztato
+ * szerint a partner nem kap szemelyes adatot. A nev csak az admin tablaban
+ * latszik.
+ */
+function csvLetoltes(partner: ListaHely, honap: string, sorok: AdminBevaltas[]) {
   const mezo = (x: string) => `"${x.replace(/"/g, '""')}"`
-  const fej = ['Kód', 'Dátum', 'Idő', 'Kedvezmény', 'Típus', 'Keresztnév']
-  const tartalom = [fej, ...sorok.map((r) => [r.kod, r.datum, r.ido, r.szoveg, TIPUS[r.tipus], r.keresztnev ?? ''])]
+  const fej = ['Kód', 'Dátum', 'Idő', 'Kedvezmény']
+  const tartalom = [fej, ...sorok.map((r) => [r.kod, r.datum, r.ido, r.szoveg])]
     .map((sor) => sor.map(mezo).join(';'))
     .join('\r\n')
   const url = URL.createObjectURL(new Blob(['\uFEFF' + tartalom], { type: 'text/csv;charset=utf-8' }))
@@ -49,11 +56,21 @@ function csvLetoltes(partner: Partner, honap: string, sorok: AdminBevaltas[]) {
  * exporttal, hogy a partnernek el lehessen kuldeni osszevetesre.
  */
 function HaviLista() {
+  // A valodi helyek mellett a teszt helyek (pl. PROBA) is, a kinalatbol, "(teszt)" jelzessel
+  const kinalat = useKinalat()
+  const tesztHelyek: ListaHely[] = [
+    ...new Map(
+      (kinalat?.ajanlatok ?? [])
+        .filter((a) => !PARTNEREK.some((p) => p.slug === a.partner_slug))
+        .map((a) => [a.partner_slug, { slug: a.partner_slug, name: `${a.partner} (teszt)` }]),
+    ).values(),
+  ]
+  const helyek = [...PARTNEREK, ...tesztHelyek]
   const [slug, setSlug] = useState(PARTNEREK[0]?.slug ?? '')
   const [honap, setHonap] = useState(() => honapok()[0])
   const [sorok, setSorok] = useState<AdminBevaltas[] | null>(null)
   const [hiba, setHiba] = useState<string | null>(null)
-  const partner = PARTNEREK.find((p) => p.slug === slug)
+  const partner = helyek.find((p) => p.slug === slug)
 
   useEffect(() => {
     let el = true
@@ -80,7 +97,7 @@ function HaviLista() {
         <label className="ad-het">
           <span className="ad-cimke">Hely</span>
           <select value={slug} onChange={(e) => setSlug(e.target.value)}>
-            {PARTNEREK.map((p) => (
+            {helyek.map((p) => (
               <option key={p.slug} value={p.slug}>
                 {p.name}
               </option>
@@ -138,7 +155,7 @@ function HaviLista() {
           </div>
           {partner ? (
             <button type="button" className="fk-gomb-masod ad-csv" onClick={() => csvLetoltes(partner, honap, sorok)}>
-              CSV letöltése
+              CSV letöltése (név nélkül)
             </button>
           ) : null}
         </>
