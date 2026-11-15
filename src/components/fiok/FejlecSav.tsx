@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { legnagyobbSzazalek } from './AjandekKartya'
 import { csoport, kepernyoEl } from './BevaltasFolyamat'
 import { regisztracioNyitasa, useFiok, valaszthat, welcomeAllapot, type Igenyles } from '../../fiok/fiok'
@@ -16,12 +16,29 @@ import {
 
 const ket = (n: number) => String(n).padStart(2, '0')
 
-/** "1n 04:12" egy napnal tobbnel, alatta "04:12:09". */
+/** "05:11:49": a 24 oranal kozelebbi drop visszaszamlalasa. */
 function hatraIdo(mp: number): string {
-  const nap = Math.floor(mp / 86400)
-  const ora = Math.floor((mp % 86400) / 3600)
-  const perc = Math.floor((mp % 3600) / 60)
-  return nap > 0 ? `${nap}n ${ket(ora)}:${ket(perc)}` : `${ket(ora)}:${ket(perc)}:${ket(mp % 60)}`
+  return `${ket(Math.floor(mp / 3600))}:${ket(Math.floor((mp % 3600) / 60))}:${ket(mp % 60)}`
+}
+
+const NAP_ES_ORA = new Intl.DateTimeFormat('hu-HU', {
+  timeZone: 'Europe/Budapest',
+  weekday: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+const DATUM = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: 'short', day: 'numeric' })
+
+/** A hosszu napnevek szokasos roviditese, hogy a gomb elferjen 393 px-en. */
+const ROVID_NAP: Record<string, string> = { csütörtök: 'csüt.', szombat: 'szomb.', vasárnap: 'vas.' }
+
+/** Egy heten belul "péntek 18:00" (vagy "csüt. 18:00"), kesobb "nov. 28.". */
+function indulasRovid(ido: number, most: number): string {
+  if (ido - most < 6 * 86400e3) {
+    const r = Object.fromEntries(NAP_ES_ORA.formatToParts(new Date(ido)).map((p) => [p.type, p.value]))
+    return `${ROVID_NAP[r.weekday] ?? r.weekday} ${r.hour}:${r.minute}`
+  }
+  return DATUM.format(new Date(ido))
 }
 
 /**
@@ -31,42 +48,71 @@ function hatraIdo(mp: number): string {
  */
 const nyitott = (c: Igenyles) => !c.kod && c.bevaltva === null && csoport(c) === 'aktiv' && !kepernyoEl(c)
 
+/** Lathato-e az elem a sav alatt (IntersectionObserver). */
+function useLathato(szelektor: string): boolean {
+  const [lathato, setLathato] = useState(true)
+  useEffect(() => {
+    const elem = document.querySelector(szelektor)
+    if (!elem) return
+    const figyelo = new IntersectionObserver(([e]) => setLathato(e.isIntersecting), {
+      // A sav magassaga: ami alatta van, az mar nem latszik
+      rootMargin: '-56px 0px 0px 0px',
+    })
+    figyelo.observe(elem)
+    return () => figyelo.disconnect()
+  }, [szelektor])
+  return lathato
+}
+
 /**
- * Vekony, rogzitett sav a hero folott (csak az uj rendszerben): balra a
- * drop allapota, jobbra a fiok. Gorgeteskor is a kepernyo tetejen marad, es
- * nem takarja a logot meg a kollazst, mert nem rajta, hanem felette all.
+ * Vekony, rogzitett sav (csak az uj rendszerben): balra a drop, kozepen a
+ * logo, jobbra a fiok. A hero tetejen atlatszo, a gombok a kollazs folott
+ * lebegnek (a hero lejjebb kezdodik, hogy ne takarjak). Ha a hero elfogy,
+ * attetszo sotet hatter jon elmosassal; ha a nagy logo kiment a kepbol, a
+ * kis logo jelenik meg kozepen.
  */
 export default function FejlecSav() {
-  // Amig a sav latszik, a horgonyos gorgetes (pl. kartya) ne csusszon ala
   useEffect(() => {
     document.documentElement.classList.add('fs-van')
     return () => document.documentElement.classList.remove('fs-van')
   }, [])
+  const heroLathato = useLathato('.hero')
+  const logoLathato = useLathato('.hero-logo')
 
   return (
-    <>
-      <nav className="fs-sav" aria-label="Drop és fiók">
-        <div className="fs-belso">
-          <DropGomb />
-          <FiokGomb />
+    <nav className={`fs-sav${heroLathato ? '' : ' fs-sav-teli'}`} aria-label="Drop és fiók">
+      <div className="fs-belso">
+        <DropGomb />
+        {/* A logo a ket gomb kozti helyen all; ha nincs eleg hely, nem latszik */}
+        <div className="fs-kozep">
+          <a
+            href="/"
+            className={`fs-logo${logoLathato ? '' : ' fs-logo-lathato'}`}
+            aria-label="SideQuest főoldal"
+            tabIndex={logoLathato ? -1 : 0}
+            aria-hidden={logoLathato}
+          >
+            <img src="/sidequest-logo-kicsi.png" alt="" width={33} height={28} />
+          </a>
         </div>
-      </nav>
-      <div className="fs-hely" aria-hidden="true" />
-    </>
+        <FiokGomb />
+      </div>
+    </nav>
   )
 }
 
 /**
- * Csak a fejlesztoi szerveren (npm run dev): ?drop=elo | kozelgo | nincs
+ * Csak a fejlesztoi szerveren (npm run dev): ?drop=elo | ma | kozelgo | nincs
  * kitalalt dropot tesz a kinalatba, hogy a sav minden allapota
  * kiprobalhato legyen adatbazis nelkul. Az eles buildbol kimarad.
  */
 function tesztDrop(k: Kinalat | null): Kinalat | null {
   if (!import.meta.env.DEV || !k) return k
   const mod = new URLSearchParams(window.location.search).get('drop')
-  if (mod !== 'elo' && mod !== 'kozelgo' && mod !== 'nincs') return k
+  if (mod !== 'elo' && mod !== 'kozelgo' && mod !== 'ma' && mod !== 'nincs') return k
   const most = Date.now()
-  const kezd = mod === 'elo' ? most - 10 * 60e3 : most + 26 * 3600e3 + 12 * 60e3
+  const kezd =
+    mod === 'elo' ? most - 10 * 60e3 : mod === 'ma' ? most + 5 * 3600e3 + 12 * 60e3 : most + 3 * 86400e3 + 2 * 3600e3
   const drop: Ajanlat = {
     id: -1,
     tipus: 'drop',
@@ -111,30 +157,38 @@ function DropGomb() {
   if (allapot === 'elo' && drop) {
     return (
       <a href="/drop/" className="fs-gomb fs-drop-elo" aria-label={`Drop élő, még ${drop.szabad} darab`}>
-        <span className="fs-kicsi">
-          <span className="fs-pont" aria-hidden="true" />
-          Drop élő
-        </span>
-        <span className="fs-nagy">még {drop.szabad} db</span>
+        <span className="fs-pont" aria-hidden="true" />
+        <span>Drop élő · {drop.szabad} db</span>
       </a>
     )
   }
 
   if (allapot === 'kozelgo' && drop && indulas !== null) {
-    const ido = hatraIdo(Math.max(0, Math.floor((indulas - most) / 1000)))
+    const hatra = indulas - most
+    const mikor = hatra < 86400e3 ? hatraIdo(Math.max(0, Math.floor(hatra / 1000))) : indulasRovid(indulas, most)
     return (
-      <a href="/drop/" className="fs-gomb fs-drop-kozelgo" aria-label={`Következő drop ${ido} múlva`}>
-        <span className="fs-kicsi">Következő drop</span>
-        <span className="fs-nagy fs-szamok" aria-hidden="true">
-          {ido}
+      <a href="/drop/" className="fs-gomb" aria-label={`Következő drop: ${mikor}`}>
+        <span>
+          Drop · <span className="fs-szamok">{mikor}</span>
         </span>
       </a>
     )
   }
 
+  // Nincs utemezett drop: harangos gomb, a /drop/ oldal elmondja, hogy megy
   return (
-    <a href="/drop/" className={`fs-gomb fs-drop-nincs${allapot === 'betolt' ? ' fs-betolt' : ''}`}>
-      <span className="fs-egysoros">Drop hamarosan</span>
+    <a href="/drop/" className={`fs-gomb fs-drop-nincs${allapot === 'betolt' ? ' fs-betolt' : ''}`} aria-label="Drop: hogyan működik">
+      <svg className="fs-ikon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      Drop
     </a>
   )
 }
@@ -144,7 +198,7 @@ function FiokGomb() {
   const kinalat = useKinalat()
 
   if (fiok.allapot === 'ismeretlen') {
-    return <span className="fs-gomb fs-fiok fs-betolt" aria-hidden="true" />
+    return <span className="fs-gomb fs-fiok-hely fs-betolt" aria-hidden="true" />
   }
 
   if (fiok.allapot === 'kint') {
@@ -152,7 +206,7 @@ function FiokGomb() {
     return (
       <button
         type="button"
-        className="fs-gomb fs-fiok fs-regisztracio"
+        className="fs-gomb"
         onClick={() => {
           // A savbol nem egy helyrol jon: regisztracio utan nincs visszaut
           visszaTorlese()
@@ -160,13 +214,20 @@ function FiokGomb() {
           regisztracioNyitasa(max)
         }}
       >
-        <span className="fs-kicsi">Regisztrálj</span>
-        <span className="fs-nagy">{max !== null ? <>akár <em>−{max}%</em></> : 'ajándékért'}</span>
+        <span>
+          Regisztrálj
+          {max !== null ? (
+            <>
+              {' · akár '}
+              <em className="fs-szazalek">−{max}%</em>
+            </>
+          ) : null}
+        </span>
       </button>
     )
   }
 
-  // Belepve: monogram es "Fiókom"; a jelveny a teendok szama
+  // Belepve: monogram es "Fiókom"; ajandek jelveny, ha valami var ra
   const w = welcomeAllapot(fiok.igenylesek)
   const vanAjandek = (kinalat?.ajanlatok ?? []).some((a) => a.tipus === 'welcome' && a.szabad > 0)
   const teendo = (valaszthat(w) && vanAjandek ? 1 : 0) + (fiok.igenylesek ?? []).filter(nyitott).length
@@ -175,18 +236,59 @@ function FiokGomb() {
   return (
     <a
       href="/fiokom/"
-      className="fs-gomb fs-fiok fs-belepve"
-      aria-label={teendo > 0 ? `Fiókom, ${teendo} teendő` : 'Fiókom'}
+      className="fs-gomb fs-belepve"
+      aria-label={teendo > 0 ? `Fiókom, ${teendo} ajándék vár rád` : 'Fiókom'}
     >
       <span className="fs-avatar" aria-hidden="true">
         {kezdo}
       </span>
-      <span className="fs-egysoros">Fiókom</span>
-      {teendo > 0 ? (
-        <span className="fs-jelveny" aria-hidden="true">
-          {teendo}
+      Fiókom
+      {teendo > 0 ? <AjandekJelveny db={teendo} /> : null}
+    </a>
+  )
+}
+
+const TIPP_KULCS = 'sq-ajandek-tipp'
+
+/**
+ * Ajandek ikon a Fiókom gomb sarkaban; szam csak 1 felett. Elso
+ * alkalommal egy kis buborek is megjelenik alatta ("1 ajándék vár rád"),
+ * ami 4 mp utan eltunik, es tobbet nem jon elo.
+ */
+function AjandekJelveny({ db }: { db: number }) {
+  const [tipp, setTipp] = useState(false)
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(TIPP_KULCS)) return
+      localStorage.setItem(TIPP_KULCS, '1')
+    } catch {
+      return
+    }
+    setTipp(true)
+    const ido = window.setTimeout(() => setTipp(false), 4000)
+    return () => window.clearTimeout(ido)
+  }, [])
+
+  return (
+    <>
+      <span className="fs-jelveny" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3.5-6-3.5-5 0M12 7c1.5-3.5 6-3.5 5 0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        {db > 1 ? <span className="fs-jelveny-szam">{db}</span> : null}
+      </span>
+      {tipp ? (
+        <span className="fs-tipp" role="status">
+          {db} ajándék vár rád
         </span>
       ) : null}
-    </a>
+    </>
   )
 }
