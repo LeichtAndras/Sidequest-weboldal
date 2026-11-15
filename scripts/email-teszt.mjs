@@ -7,7 +7,9 @@
  *
  *   read -s "K?Resend API kulcs: "; echo; RESEND_API_KEY=$K node scripts/email-teszt.mjs; unset K
  *
- * Cimzett: az elso argumentum, alapbol leicht.andras@gmail.com.
+ * Cimzett: az elso argumentum, vagy a TESZT_EMAIL kornyezeti valtozo:
+ *
+ *   TESZT_EMAIL=valaki@pelda.hu RESEND_API_KEY=$K node scripts/email-teszt.mjs
  */
 import { readFileSync } from 'node:fs'
 
@@ -17,7 +19,11 @@ if (!KULCS) {
   process.exit(1)
 }
 
-const cimzett = process.argv[2] ?? 'leicht.andras@gmail.com'
+const cimzett = process.argv[2] ?? process.env.TESZT_EMAIL
+if (!cimzett) {
+  console.error('Hianyzik a cimzett: add meg elso argumentumkent, vagy a TESZT_EMAIL valtozoban.')
+  process.exit(1)
+}
 const FELADO = 'SideQuest <noreply@sidequestbp.hu>'
 
 const levelek = [

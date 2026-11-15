@@ -57,7 +57,7 @@ A push előtt meg kell mutatni:
       ```
 - [x] A párhuzamos teszt dropja (`PROBA-drop-parhuzamos`, 2026-11-09) és az
       igénylései: a teszt után azonnal törölve.
-- [ ] Teszt felhasználók. Most egy fiók van: leicht.andras@gmail.com
+- [ ] Teszt felhasználók. Most egy fiók van: a user saját tesztfiókja
       (tesztelő, megmarad). A 4. fázis párhuzamos tesztje 30 anonim
       felhasználót hozott létre; 2026-11-09-én a teszt után törölve
       (ellenőrizve: 0 maradt). Élesítés előtt újra ellenőrizd:
