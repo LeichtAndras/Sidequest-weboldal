@@ -45,6 +45,8 @@ export type Fiok = {
    * utan, vagy a ?bevaltas=1 cimrol). A hely kartyaja nullazza.
    */
   bevaltasKeres: string | null
+  /** A kartyahoz gorgessunk-e (a kiemelt helyrol nem: ott nyilik az ablak). */
+  bevaltasGorget: boolean
   /** Kert-e heti tippeket e-mailben (profiles.marketing_opt_in). */
   marketing: boolean
 }
@@ -106,6 +108,7 @@ const SZERVER: Fiok = {
   ablakMod: 'belepes',
   ablakMax: null,
   bevaltasKeres: null,
+  bevaltasGorget: true,
 }
 
 let allapot: Fiok = SZERVER
@@ -195,7 +198,8 @@ export const regisztracioNyitasa = (max: number | null) =>
   })
 
 /** Ennel a helynel nyiljon ki a beváltás ablak; null: kesz. */
-export const bevaltasKerese = (slug: string | null) => beallit({ bevaltasKeres: slug })
+export const bevaltasKerese = (slug: string | null, gorget = true) =>
+  beallit({ bevaltasKeres: slug, bevaltasGorget: gorget })
 export const belepesBezarasa = () => beallit({ ablak: false })
 
 /** Felhasznalonak mutathato hiba, mindig magyarul. */

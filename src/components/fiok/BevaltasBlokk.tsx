@@ -100,7 +100,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     }
     if (betolt || !belepve) return
     bevaltasKerese(null)
-    kartyaMutatasa(partner.slug)
+    if (fiok.bevaltasGorget) kartyaMutatasa(partner.slug)
     if (aktivSor) return
     if (welcome) setKerdes('welcome')
     else if (alap && !elfogyott && !maNem && !napiLimit) setKerdes('alap')

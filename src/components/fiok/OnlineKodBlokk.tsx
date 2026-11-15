@@ -57,7 +57,7 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     }
     if (betolt || !belepve) return
     bevaltasKerese(null)
-    kartyaMutatasa(partner.slug)
+    if (fiok.bevaltasGorget) kartyaMutatasa(partner.slug)
     if (ervenyes.length === 0 && alap && !elfogyott && !napiLimit) setKerdes(true)
   }, [keres, betolt, belepve, fiok.allapot]) // eslint-disable-line react-hooks/exhaustive-deps
 

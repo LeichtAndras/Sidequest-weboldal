@@ -4469,3 +4469,219 @@ html.fs-van {
     transition: none;
   }
 }
+
+/* ===================================================================
+ * Kiemelt hely (a Mai Quest helyen, csak az uj rendszerben): kitűzött
+ * polaroid a hero kollazs stilusaban. Kemeny arnyek, vastag keret;
+ * nincs ragyogas, szinatmenet vagy elmosas.
+ * =================================================================== */
+.kh-polaroid {
+  position: relative;
+  max-width: 560px;
+  margin: 1.4rem -0.4rem 0;
+  padding: 0.6rem 0.6rem 0.95rem;
+  border: 3px solid var(--sotetkek);
+  border-radius: 6px;
+  background-color: var(--color-cream);
+  box-shadow: 6px 7px 0 var(--sotetkek);
+  color: var(--sotetkek);
+  transform: rotate(-1.4deg);
+}
+
+.kh-polaroid-drop {
+  transform: rotate(1.2deg);
+}
+
+@media (min-width: 768px) {
+  .kh-polaroid {
+    margin: 1.6rem auto 0;
+  }
+}
+
+/* Cellux a tetejen, mint a hero fotokon, csak nagyobb */
+.kh-szalag {
+  z-index: 3;
+  top: -14px;
+  left: 50%;
+  width: 104px;
+  height: 28px;
+  background: rgba(255, 252, 243, 0.82);
+  transform: translateX(-50%) rotate(-4deg);
+}
+
+.kh-foto {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 2.5px solid var(--sotetkek);
+  background-color: var(--sotetkek);
+}
+
+.kh-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kh-foto-ures {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 1rem;
+  background-color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--sotetkek);
+}
+
+/* Datum pecset: gumibelyegzo, dupla vonallal */
+.kh-pecset {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.6rem;
+  padding: 0.3rem 0.55rem;
+  border: 2.5px solid #c8124f;
+  border-radius: 6px;
+  background-color: rgba(255, 252, 243, 0.94);
+  box-shadow: inset 0 0 0 2px rgba(255, 252, 243, 0.94), inset 0 0 0 3.5px #c8124f;
+  color: #c8124f;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+
+/* Kedvezmeny matrica: harsany (extra vagy drop) pink, kulonben krem */
+.kh-matrica {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 9.5rem;
+  padding: 0.4rem 0.65rem 0.45rem;
+  border: 3px solid var(--sotetkek);
+  border-radius: 14px;
+  background-color: var(--color-cream);
+  box-shadow: 0 4px 0 var(--sotetkek);
+  color: var(--sotetkek);
+  text-align: center;
+  transform: rotate(5deg);
+}
+
+.kh-matrica-harsany {
+  background-color: var(--pink);
+  color: #ffffff;
+  text-shadow: 0 2px 0 var(--sotetkek);
+}
+
+.kh-matrica-szam {
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  line-height: 1;
+}
+
+.kh-matrica-alatta {
+  margin-top: 0.2rem;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.kh-matrica-regi {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  line-height: 1;
+  opacity: 0.9;
+  text-decoration-thickness: 2.5px;
+  text-shadow: none;
+}
+
+/* Visszaszamlalo matrica a foto aljan */
+.kh-ido {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0.6rem;
+  border: 2.5px solid var(--sotetkek);
+  border-radius: 10px;
+  background-color: var(--color-accent);
+  box-shadow: 0 3px 0 var(--sotetkek);
+  color: var(--sotetkek);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+.kh-ido strong {
+  font-weight: 400;
+  color: #c8124f;
+}
+
+.kh-alja {
+  padding: 0.8rem 0.25rem 0;
+}
+
+.kh-nev {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 400;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+/* Leiras: legfeljebb egy rovid sor */
+.kh-leiras {
+  margin: 0.3rem 0 0;
+  overflow: hidden;
+  font-size: 0.92rem;
+  color: rgba(11, 27, 58, 0.8);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-polaroid .kh-gomb {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.85rem;
+  padding: 0.7rem 1rem;
+  justify-content: center;
+  border-width: 2.5px;
+  box-shadow: 0 3px 0 var(--sotetkek);
+  text-decoration: none;
+}
+
+.kh-polaroid .kh-gomb:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--sotetkek);
+}
+
+.kh-polaroid .kh-gomb .tn-gomb-felirat {
+  font-size: 1.1rem;
+}
+
+.kh-polaroid .kh-gomb:focus-visible {
+  outline: 3px solid var(--sotetkek);
+  outline-offset: 3px;
+}
+
+/* Betoltes: ures polaroid a vegleges magassagban */
+.kh-vaz {
+  height: 25rem;
+  opacity: 0.35;
+}

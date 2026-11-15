@@ -6,7 +6,7 @@ import MaiAjanlat from './components/MaiAjanlat'
 import BelepesAblak from './components/fiok/BelepesAblak'
 import AjandekPopup from './components/fiok/AjandekPopup'
 import FejlecSav from './components/fiok/FejlecSav'
-import DropKartya from './components/fiok/DropKartya'
+import KiemeltHely from './components/fiok/KiemeltHely'
 import { useUjRendszer } from './fiok/kapcsolo'
 import { beallitas } from './mozi/beallitas'
 import CategoryFilter, { ALL } from './components/CategoryFilter'
@@ -162,10 +162,9 @@ export default function App({ utvonal }: Props = {}) {
           {/* A vetites a movie-vote.json "aktiv" kapcsolojan mulik */}
           {beallitas.aktiv ? <MoziKartya /> : null}
 
-          {/* A drop csak az uj rendszerben, es csak kozelgo vagy elo dropnal latszik */}
-          {uj ? <DropKartya /> : null}
-
-          <MaiAjanlat />
+          {/* Az uj rendszerben kiemelt hely (kiemelt drop, elo drop vagy Mai Quest extraval),
+              a regiben a Mai Quest kartya */}
+          {uj ? <KiemeltHely /> : <MaiAjanlat />}
 
           <nav aria-label="Kategóriák" className="relative z-20 mt-10">
             <CategoryFilter categories={categories} active={category} onSelect={selectCategory} />

@@ -10,9 +10,8 @@ import {
   kinalatFrissitese,
   useKinalat,
   useSzerverIdo,
-  type Ajanlat,
-  type Kinalat,
 } from '../../fiok/kinalat'
+import { tesztKinalat } from '../../fiok/teszt'
 
 const ket = (n: number) => String(n).padStart(2, '0')
 
@@ -101,41 +100,8 @@ export default function FejlecSav() {
   )
 }
 
-/**
- * Csak a fejlesztoi szerveren (npm run dev): ?drop=elo | ma | kozelgo | nincs
- * kitalalt dropot tesz a kinalatba, hogy a sav minden allapota
- * kiprobalhato legyen adatbazis nelkul. Az eles buildbol kimarad.
- */
-function tesztDrop(k: Kinalat | null): Kinalat | null {
-  if (!import.meta.env.DEV || !k) return k
-  const mod = new URLSearchParams(window.location.search).get('drop')
-  if (mod !== 'elo' && mod !== 'kozelgo' && mod !== 'ma' && mod !== 'nincs') return k
-  const most = Date.now()
-  const kezd =
-    mod === 'elo' ? most - 10 * 60e3 : mod === 'ma' ? most + 5 * 3600e3 + 12 * 60e3 : most + 3 * 86400e3 + 2 * 3600e3
-  const drop: Ajanlat = {
-    id: -1,
-    tipus: 'drop',
-    partner_slug: 'proba-hely',
-    partner: 'PROBA Helyszíni',
-    szoveg: '2 fő 1 áráért',
-    jelveny: null,
-    mod: 'helyszini',
-    keret: 15,
-    szabad: mod === 'elo' ? 8 : 15,
-    napi_limit: null,
-    napok: null,
-    ervenyes_nap: 7,
-    drop_kezdes: new Date(kezd).toISOString(),
-    drop_vege: new Date(kezd + 2 * 3600e3).toISOString(),
-    utolso_igenyles: null,
-  }
-  const tobbi = k.ajanlatok.filter((a) => a.tipus !== 'drop')
-  return { ...k, ajanlatok: mod === 'nincs' ? tobbi : [...tobbi, drop] }
-}
-
 function DropGomb() {
-  const kinalat = tesztDrop(useKinalat())
+  const kinalat = tesztKinalat(useKinalat())
   const most = useSzerverIdo(kinalat?.eltolas ?? 0)
   const drop = kiemeltDrop(kinalat, most)
   const allapot = !kinalat ? 'betolt' : !drop ? 'nincs' : dropAllapot(drop, most)
