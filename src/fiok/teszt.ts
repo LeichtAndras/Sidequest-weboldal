@@ -12,6 +12,8 @@ import type { Ajanlat, Kinalat } from './kinalat'
  *   ?drop=elo | ma | kozelgo | nincs   egy kitalalt PROBA drop allapota
  *   ?kiemel=1                          a kitalalt drop kiemelve (teaser)
  *   ?extra=1 | szazalek | 0            Mai Quest extra harom helynel / csak %-os extra egy helynel / sehol
+ *   ?mqhely=rage-room-budapest         ez a hely legyen a mai Mai Quest
+ *     &mqextra=szoveg | szazalek | mind   ... ezzel az extraval (kulonben extra nelkul)
  */
 const param = (nev: string) =>
   typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(nev)
@@ -79,5 +81,27 @@ export function tesztKiemeles(k: Kiemeles | null): Kiemeles | null {
     const mai = jeloltek.length > 0 ? ajanlatRa(jeloltek, budapestiNap()) : null
     uj = { ...uj, mai_quest: mai ? (uj.extrak.find((e) => e.slug === mai.slug) ?? null) : null }
   }
+  // Egy adott hely legyen a mai Mai Quest (hosszu nev, kep nelkuli hely probaja)
+  const mqhely = param('mqhely')
+  if (mqhely) {
+    const mx = param('mqextra')
+    uj = {
+      ...uj,
+      mai_quest: {
+        slug: mqhely,
+        szazalek: mx === 'szazalek' || mx === 'mind' ? 15 : null,
+        szoveg: mx === 'szoveg' || mx === 'mind' ? '+ ingyen kitűző' : null,
+      },
+    }
+  }
   return uj
+}
+
+/** Csak fejlesztoi szerveren: ?mqkep=nincs, a kiemelt hely kep nelkul (a tartalek hatter probaja). */
+export const tesztKepNelkul = () => import.meta.env.DEV && param('mqkep') === 'nincs'
+
+/** A kiemelt hely valtozata: ?mq=a (plakat) | ?mq=b (matrica). Ures: a mostani. */
+export function kiemeltValtozat(): 'a' | 'b' | null {
+  const v = param('mq')
+  return v === 'a' || v === 'b' ? v : null
 }

@@ -53,6 +53,17 @@ export type Partner = {
    * hely sosem kerul fel mai vagy holnapi ajanlatkent.
    */
   dailyPick?: boolean
+  /**
+   * Rovid, ket soros bemutatas a kiemelt helyre (Mai Quest). Hianyzik: a
+   * leiras elso mondata. Akkor kell, ha az elso mondat csak felvezetes.
+   */
+  pitch?: string
+  /**
+   * Kep a kiemelt helyre a /public mappabol, pl. "/partnerkepek/yoaron.webp".
+   * Hianyzik: a helyszinkep (venue), aztan az image; ha egyik sincs vagy nem
+   * tolt be, mintas papir hatter a hely monogramjaval.
+   */
+  heroImage?: string
   /** Lenyilo resz. Ami ures, az nem jelenik meg. */
   description?: string
   address?: string
