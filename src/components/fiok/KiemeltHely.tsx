@@ -9,7 +9,7 @@ import { bevaltasKerese, useFiok } from '../../fiok/fiok'
 import { regisztracioBevaltashoz } from '../../fiok/bevaltasKeres'
 import { kiemelesFrissitese, useKiemeles, type MaiExtra } from '../../fiok/kiemeles'
 import { alapAjanlat, dropAllapot, useKinalat, useSzerverIdo, type Ajanlat } from '../../fiok/kinalat'
-import { kiemeltValtozat, tesztKepNelkul, tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
+import { tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
 import { szazalek } from './AjandekKartya'
 import { honapNap, napPecset, napSzam } from '../../fiok/datum'
 
@@ -36,29 +36,6 @@ function hatra(ms: number): string {
   if (n > 0) return `${n}n ${o}ó`
   if (o > 0) return `${o}ó ${p}p`
   return `${p}p ${mp % 60}mp`
-}
-
-const ket = (n: number) => String(n).padStart(2, '0')
-
-/** "05:11:42", egy napnal tobbnel "1 nap 04:12". Csak szamok, igy minden betuvel tisztan olvashato. */
-function oraPerc(ms: number): string {
-  const mp = Math.max(0, Math.floor(ms / 1000))
-  const n = Math.floor(mp / 86400)
-  const o = Math.floor((mp % 86400) / 3600)
-  const p = Math.floor((mp % 3600) / 60)
-  return n > 0 ? `${n} nap ${ket(o)}:${ket(p)}` : `${ket(o)}:${ket(p)}:${ket(mp % 60)}`
-}
-
-/**
- * A hely monogramja a tartalek hatterhez: tobb szonal a kezdobetuk
- * ("Rage Room Budapest" -> "RR"), egy szonal a nagybetuk ("TimeHeist" ->
- * "TH"), vagy az elso ket betu ("Yoáron" -> "YO").
- */
-function monogram(nev: string): string {
-  const szavak = nev.split(/\s+/).filter(Boolean)
-  if (szavak.length > 1) return szavak.slice(0, 2).map((sz) => sz.charAt(0)).join('').toLocaleUpperCase('hu-HU')
-  const nagy = szavak[0]?.match(/\p{Lu}/gu) ?? []
-  return (nagy.length >= 2 ? nagy.slice(0, 2).join('') : (szavak[0] ?? '').slice(0, 2)).toLocaleUpperCase('hu-HU')
 }
 
 /** A leiras elso mondata, egy sorba. */
@@ -122,9 +99,6 @@ export default function KiemeltHely() {
   const nap = budapestiNap(most)
   const doboz = useRef<HTMLElement>(null)
   const [kepHiba, setKepHiba] = useState(false)
-  // A kiemelt hely kepei sorban; ha egy nem tolt be, jon a kovetkezo
-  const [kepIndex, setKepIndex] = useState(0)
-  const valtozat = kiemeltValtozat()
 
   const tartalom: Tartalom | null = useMemo(() => {
     if (!kinalat || !kiemeles) return null
@@ -191,9 +165,6 @@ export default function KiemeltHely() {
   let pecset: string
   let ido: string
   let darab: string | null = null
-  let idoCimke: string
-  let idoErtek: string
-  let extra: string | null = null
   let fo: { szam: string; alatta: string | null; athuzott: string | null; harsany: boolean }
   let gomb: { szoveg: string; katt?: () => void; href?: string }
 
@@ -206,8 +177,6 @@ export default function KiemeltHely() {
     leiras = d.szoveg
     pecset = dropPecset(d)
     ido = elo ? `Vége · ${hatra(Date.parse(d.drop_vege!) - most)}` : `Indul · ${hatra(Date.parse(d.drop_kezdes!) - most)}`
-    idoCimke = elo ? 'Vége' : 'Indul'
-    idoErtek = oraPerc((elo ? Date.parse(d.drop_vege!) : Date.parse(d.drop_kezdes!)) - most)
     darab = `még ${d.szabad} db`
     const sz = szazalek(d)
     fo = { szam: sz !== null ? `−${sz}%` : (d.jelveny ?? 'Drop'), alatta: 'Drop', athuzott: null, harsany: true }
@@ -220,12 +189,9 @@ export default function KiemeltHely() {
     cimke = 'Mai Quest'
     slug = p.slug
     nev = p.name
-    leiras = valtozat ? (p.pitch ?? egySor(p.description)) : egySor(p.description)
+    leiras = egySor(p.description)
     pecset = napPecset(most)
     ido = `Holnap új quest · ${hatra(kovetkezoEjfel(most) - most)}`
-    idoCimke = 'Holnap új quest'
-    idoErtek = oraPerc(kovetkezoEjfel(most) - most)
-    extra = e?.szoveg ?? null
     if (e?.szazalek) {
       fo = {
         szam: `−${e.szazalek}%`,
@@ -257,113 +223,6 @@ export default function KiemeltHely() {
 
   const partner = partnerSlug.get(slug)
   const kep = partner?.venue && !kepHiba ? `/venues/${partner.venue.replace(/(\.\w+)$/, '-640$1')}` : null
-
-  if (valtozat) {
-    // Kepek sorban: heroImage, helyszinkep, a nyers foto; a vegen a mintas papir
-    const kepek = tesztKepNelkul()
-      ? []
-      : [
-          partner?.heroImage,
-          partner?.venue ? `/venues/${partner.venue.replace(/(\.\w+)$/, '-640$1')}` : undefined,
-          partner?.image,
-        ].filter((x): x is string => Boolean(x))
-    const forras = kepek[kepIndex] ?? null
-    const kepElem = forras ? (
-      <img src={forras} alt="" decoding="async" onError={() => setKepIndex((i) => i + 1)} />
-    ) : (
-      <span className="mq-papir" aria-hidden="true">
-        <span>{monogram(nev)}</span>
-      </span>
-    )
-    const gombElem = gomb.href ? (
-      <a className="tn-kapszula mq-gomb" href={gomb.href}>
-        <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{gomb.szoveg}</span>
-        <Nyil />
-      </a>
-    ) : (
-      <button type="button" className="tn-kapszula mq-gomb" onClick={gomb.katt}>
-        <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{gomb.szoveg}</span>
-        <Nyil />
-      </button>
-    )
-    const szamElem = (
-      <>
-        {fo.athuzott ? <s className="mq-regi">{fo.athuzott}</s> : null}
-        <span className="mq-szam">{fo.szam}</span>
-      </>
-    )
-
-    if (valtozat === 'a') {
-      return (
-        <section className="ma-szekcio mq-szekcio" aria-labelledby="kiemelt-cim">
-          <article ref={doboz} className="mqa">
-            <div className="mqa-kep">
-              {kepElem}
-              <div className="mqa-arnyek" />
-              <h2 id="kiemelt-cim" className="mqa-ful">
-                {cimke}
-              </h2>
-              <span className="mqa-matrica">{szamElem}</span>
-              <div className="mqa-also">
-                <h3 className="mqa-nev">{nev}</h3>
-                {leiras ? <p className="mqa-pitch">{leiras}</p> : null}
-              </div>
-            </div>
-            <div className="mqa-alja">
-              {extra ? (
-                <p className="mqa-extra">
-                  <Csillag />
-                  <span>
-                    {extra} <small>csak ma</small>
-                  </span>
-                </p>
-              ) : null}
-              {gombElem}
-              <p className="mqa-ido" role="timer" aria-live="off">
-                {idoCimke}: <strong>{idoErtek}</strong>
-                {darab ? ` · ${darab}` : ''}
-              </p>
-            </div>
-          </article>
-        </section>
-      )
-    }
-
-    return (
-      <section className="ma-szekcio mq-szekcio" aria-labelledby="kiemelt-cim">
-        <div className="mqb-fej">
-          <h2 id="kiemelt-cim" className="mqb-cim">
-            {cimke}
-          </h2>
-          <p className="mqb-ido" role="timer" aria-live="off">
-            {idoCimke} <strong>{idoErtek}</strong>
-          </p>
-        </div>
-        <article ref={doboz} className="mqb">
-          <span className="szalag mqb-szalag" aria-hidden="true" />
-          <div className="mqb-fo">
-            <div className="mqb-kep">{kepElem}</div>
-            <h3 className="mqb-nev">{nev}</h3>
-          </div>
-          {/* A pitch teljes szelessegben, hogy ket sorba elferjen */}
-          {leiras ? <p className="mqb-pitch">{leiras}</p> : null}
-          <div className="mqb-ajanlat">
-            <span className="mqb-kedvezmeny">{szamElem}</span>
-            {extra ? (
-              <span className="mqb-extra">
-                {extra}
-                <small>csak ma</small>
-              </span>
-            ) : (
-              <span className="mqb-extra mqb-extra-sima">{darab ?? 'kedvezmény'}</span>
-            )}
-          </div>
-          {gombElem}
-          {extra && darab ? <p className="mqb-darab">{darab}</p> : null}
-        </article>
-      </section>
-    )
-  }
 
   return (
     <section className="ma-szekcio" aria-labelledby="kiemelt-cim">
@@ -416,29 +275,5 @@ export default function KiemeltHely() {
         </div>
       </article>
     </section>
-  )
-}
-
-/** A gomb nyila, mint a site tobbi fo gombjan. */
-function Nyil() {
-  return (
-    <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true">
-      <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-/** Kis csillag az extra elott. */
-function Csillag() {
-  return (
-    <svg viewBox="0 0 24 24" width="1.05em" height="1.05em" aria-hidden="true">
-      <path
-        d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"
-        fill="currentColor"
-        stroke="#0B1B3A"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
   )
 }
