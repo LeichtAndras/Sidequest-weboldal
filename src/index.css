@@ -5039,3 +5039,79 @@ html.fs-van {
 .fk-kartya > .ad-csv {
   margin-top: 0.9rem;
 }
+
+/* ===================================================================
+ * Kiemelt hely, ha nincs valodi foto: a graffiti fal egy darabja, a hely
+ * szinere szinezve, papir szemcsevel. Rajta a logo matricakent (kicsit
+ * elforgatva, kivagott papir szellel), vagy logo nelkul a hely neve
+ * spray-vel. Lapos, egyszinu doboz soha.
+ * =================================================================== */
+.kh-fal {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background-color: var(--sotetkek);
+}
+
+/* A fal fotojanak egy kinagyitott darabja, szurke, hogy a szinezes uljon rajta */
+.kh-fal-kep {
+  position: absolute;
+  inset: -4%;
+  background-image: url("/images/hatter/sidequest-fal-900.webp");
+  background-position: 22% 62%;
+  background-size: 300%;
+  filter: grayscale(1) contrast(1.15) brightness(0.95);
+}
+
+/* A hely szine a falon (szorzo keveres: a fal mintaja atlatszik) */
+.kh-fal-szin {
+  position: absolute;
+  inset: 0;
+  background-color: var(--fal-szin);
+  mix-blend-mode: multiply;
+  opacity: 0.78;
+}
+
+.kh-fal-szin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.18 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: multiply;
+}
+
+/* Logo matricakent: ~40% szeles, enyhen elforgatva, kivagott papir szel,
+   puha (nem kemeny) arnyekkal, mintha a falra ragasztottak volna */
+.kh-logo-matrica {
+  position: absolute;
+  top: 54%;
+  left: 47%;
+  width: 40%;
+  filter: drop-shadow(0 6px 9px rgba(0, 0, 0, 0.45));
+  transform: translate(-50%, -50%) rotate(-6deg);
+}
+
+.kh-logo-matrica img {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 6%;
+  background-color: var(--color-cream);
+  clip-path: polygon(1% 2%, 22% 0, 48% 1.5%, 74% 0, 99% 1%, 100% 28%, 98.5% 55%, 100% 82%, 98% 99%, 70% 100%, 46% 98.5%, 20% 100%, 1% 98%, 0 72%, 1.5% 44%, 0 18%);
+}
+
+/* Logo nelkul: a hely neve a falra fujva */
+.kh-spray {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 50%;
+  font-family: "Rubik Spray Paint", var(--font-display);
+  font-size: clamp(2.3rem, 12vw, 3.6rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--color-cream);
+  overflow-wrap: anywhere;
+  transform: translateY(-50%) rotate(-5deg);
+}

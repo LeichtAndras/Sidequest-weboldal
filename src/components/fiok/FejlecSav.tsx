@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
-import { legnagyobbSzazalek } from './AjandekKartya'
 import { csoport, kepernyoEl } from './BevaltasFolyamat'
-import { regisztracioNyitasa, useFiok, valaszthat, welcomeAllapot, type Igenyles } from '../../fiok/fiok'
-import { funnelEsemeny } from '../../fiok/funnel'
-import { visszaTorlese } from '../../fiok/vissza'
+import { useFiok, valaszthat, welcomeAllapot, type Igenyles } from '../../fiok/fiok'
 import {
   dropAllapot,
   kiemeltDrop,
@@ -167,31 +164,9 @@ function FiokGomb() {
     return <span className="fs-gomb fs-fiok-hely fs-betolt" aria-hidden="true" />
   }
 
-  if (fiok.allapot === 'kint') {
-    const max = legnagyobbSzazalek((kinalat?.ajanlatok ?? []).filter((a) => a.tipus === 'welcome'))
-    return (
-      <button
-        type="button"
-        className="fs-gomb"
-        onClick={() => {
-          // A savbol nem egy helyrol jon: regisztracio utan nincs visszaut
-          visszaTorlese()
-          funnelEsemeny('popup_shown')
-          regisztracioNyitasa(max)
-        }}
-      >
-        <span>
-          Regisztrálj
-          {max !== null ? (
-            <>
-              {' · akár '}
-              <em className="fs-szazalek">−{max}%</em>
-            </>
-          ) : null}
-        </span>
-      </button>
-    )
-  }
+  // Kijelentkezve egyelore nincs gomb itt (a kiemelt hely ne kapjon versenytarsat);
+  // a regisztracio a hely kartyajarol es a popupbol indul
+  if (fiok.allapot === 'kint') return null
 
   // Belepve: monogram es "Fiókom"; ajandek jelveny, ha valami var ra
   const w = welcomeAllapot(fiok.igenylesek)

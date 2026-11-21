@@ -9,6 +9,7 @@
     "category": "Bowling",
     "redeem": "QR kód a helyszínen",
     "image": "/images/sugar-bowling.jpg",
+    "heroImage": "/venues/sugar-bowling.webp",
     "description": "Bowling, biliárd és darts egy helyen, a Sugár üzletközpontban. Jó választás, ha többen vagytok és nem akartok sokat tervezni. Pályát érdemes előre foglalni, hétvégén gyorsan betelik.",
     "address": "Sugár Bowling, Budapest, Örs vezér tere 24, 1148",
     "steps": [
@@ -36,6 +37,7 @@
     ],
     "redeem": "Add meg foglaláskor a kódot",
     "image": "/images/magicrooms.jpg",
+    "heroImage": "/venues/magic-rooms.webp",
     "description": "Szabadulószobák egész sorozata, a Harry Potter hangulatútól a Jumanjiig. Az egyik legjobbra értékelt hely a városban, kezdőknek is működik.",
     "address": "",
     "steps": [
@@ -56,6 +58,7 @@
     "category": "Mozi",
     "redeem": "QR kód a helyszínen",
     "image": "/images/sugarmozi.jpg",
+    "heroImage": "/venues/sugarmozi.webp",
     "description": "Sokkal nyugodtabb, mint a belvárosi multiplexek, és a jegy is olcsóbb. Ha csak le akartok ülni egy filmre kapkodás nélkül, ez jó választás.",
     "address": "Sugár Mozi, Budapest, Örs vezér tere 24, 1148",
     "steps": [
@@ -77,7 +80,8 @@
     "redeem": "QR kód a helyszínen",
     "image": "/images/timeheist.jpg",
     "imagePosition": "center 20%",
-    "description": "Szabadulószobák a Ferencvárosban, látványos díszletekkel. Csapatban működik a legjobban, mert sok múlik azon, hogy beszéltek-e egymással.",
+    "heroImage": "/venues/timeheist.webp",
+    "description": "Láttad a Nagy pénzrablást? Most te rabolsz. Hét tematikus szabadulószoba a IX. kerületben, a Squid Game-től a Stranger Thingsig.",
     "address": "Budapest, Liliom u. 5, 1094",
     "steps": [
       "Menj el a helyszínre",
@@ -98,6 +102,7 @@
     "dailyPick": false,
     "redeem": "Mondd a pénztárnál: \"SideQuest\"",
     "image": "/images/szelfimuzeum.jpg",
+    "heroImage": "/venues/szelfimuzeum.webp",
     "description": "Színes termek egymás után, mindegyik fotózásra kitalálva. Gyorsan végigmegy az ember rajta, viszont tele lesz a galéria.",
     "address": "Budapest, Paulay Ede u. 43, 1061",
     "steps": [
@@ -118,6 +123,7 @@
     "category": "Élmény",
     "redeem": "QR kód a helyszínen",
     "image": "/images/baltadobalas.jpg",
+    "heroImage": "/venues/baltadobalas.webp",
     "description": "Pont az, amit a neve mond, oktatással és biztonsági felügyelettel. Meglepően addiktív, és tökéletes, ha valami szokatlanra vágytok.",
     "address": "Budapest, Dohány u. 30/A, 1074",
     "steps": [
@@ -138,6 +144,7 @@
     "category": "Kvíz",
     "redeem": "Mondd a pénztárnál: \"SideQuest\"",
     "image": "/images/leonoria.jpg",
+    "heroImage": "/venues/leonoria-kvizbox.webp",
     "description": "A TV-showszerű stratégiai kvízjáték, ahol nem a tudás, hanem a szórakozás a legfontosabb! Válasszatok 30 témakör közül és legyetek Ti a show sztárjai!",
     "address": "Budapest, Jókai u. 18, 1066",
     "steps": [
@@ -158,6 +165,7 @@
     "category": "Bár",
     "redeem": "Mondd a pultnál: \"SideQuest\"",
     "image": "/images/basebar.jpg",
+    "heroImage": "/venues/base-bar.webp",
     "description": "Kis belvárosi bár a Paulay Ede utcában, nyugodt hangulattal. Nem bulihely, inkább az a fajta, ahol le lehet ülni beszélgetni.",
     "address": "Budapest, Paulay Ede u. 2, 1061",
     "steps": [
@@ -179,6 +187,7 @@
     "redeem": "Online kuponkód",
     "code": "SIDEQUEST10",
     "image": "/images/pixity.jpg",
+    "heroImage": "/venues/pixity.webp",
     "description": "Felejtsd el a kondit! Szuper csapatjáték és észrevétlen kardió: fuss, ugrálj a kockák közt, és nevess nagyokat edzőruhába bújva!",
     "address": "Budapest, Lomb u. 27, 1139",
     "steps": [
@@ -199,6 +208,7 @@
     "category": "Secondhand",
     "redeem": "QR kód a helyszínen",
     "image": "/images/yoaron.jpg",
+    "heroImage": "/venues/yoaron.webp",
     "description": "Eredeti, márkás secondhand ruhák a bolti ár töredékéért.\n\nStreetwear, vintage, y2k és old money darabok, folyamatosan frissülő kínálattal.\n\nRalph Lauren, Lacoste, Tommy Hilfiger, Carhartt, Ed Hardy, Levi's, Nike, Adidas és további 50 márka.\n\nTöbb mint 7000 darabos készlettel vár a YOÁRON RUHABOLT az 1067 Budapest, Csengery utca 59. szám alatt.\n\nMárkás ruhák? YOÁRON!",
     "address": "Budapest, Csengery u. 59, 1067",
     "steps": [
@@ -223,6 +233,8 @@
     "redeem": "Online kuponkód",
     "code": "SIDEQUEST10",
     "image": "/images/rage-room-budapest.jpg",
+    "logo": "/venues/rage-room-budapest.webp",
+    "brandColor": "#d6334a",
     "description": "Dolgozat, ex, hétfő? Mindegyiknek jár egy ütés. Kapsz egy baseballütőt és egy szobát tele törnivalóval, a többi rajtad múlik.",
     "address": "Budapest, Kozma u. 7, Kozma Depó 8/2, 1108",
     "steps": [

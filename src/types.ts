@@ -53,6 +53,19 @@ export type Partner = {
    * hely sosem kerul fel mai vagy holnapi ajanlatkent.
    */
   dailyPick?: boolean
+  /**
+   * A kiemelt hely (Mai Quest) kepe: valodi foto a helyrol vagy a termekrol,
+   * a /public mappabol, pl. "/venues/sugar-bowling.webp". Ha van -640-es
+   * valtozata, azt is hasznaljuk.
+   */
+  heroImage?: string
+  /**
+   * A hely logoja, ha nincs valodi foto. A kiemelt helyen ilyenkor kicsiben,
+   * matricakent a falra ragasztva latszik.
+   */
+  logo?: string
+  /** A hely szine (pl. "#d6334a"): erre szinezzuk a fal hatteret logo vagy kep nelkul. */
+  brandColor?: string
   /** Lenyilo resz. Ami ures, az nem jelenik meg. */
   description?: string
   address?: string

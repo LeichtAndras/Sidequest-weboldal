@@ -9,7 +9,7 @@ import { bevaltasKerese, useFiok } from '../../fiok/fiok'
 import { regisztracioBevaltashoz } from '../../fiok/bevaltasKeres'
 import { kiemelesFrissitese, useKiemeles, type MaiExtra } from '../../fiok/kiemeles'
 import { alapAjanlat, dropAllapot, useKinalat, useSzerverIdo, type Ajanlat } from '../../fiok/kinalat'
-import { tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
+import { tesztKepNelkul, tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
 import { szazalek } from './AjandekKartya'
 import { honapNap, napPecset, napSzam } from '../../fiok/datum'
 
@@ -27,15 +27,20 @@ function dropPecset(a: Ajanlat): string {
   return `${honapNap(k)}-${napSzam(v)}`
 }
 
-/** "1n 4ó", "6ó 12p", "12p 30mp": a visszaszamlalo matrica szovege. */
+/**
+ * A visszaszamlalo matrica szovege szavakkal: "1 nap 4 óra", "4 óra 55
+ * perc", "12 perc", az utolso percben "40 mp". (A rovid "4ó 55p" a nagy
+ * betus matricán furcsan olvasodott.)
+ */
 function hatra(ms: number): string {
   const mp = Math.max(0, Math.floor(ms / 1000))
   const n = Math.floor(mp / 86400)
   const o = Math.floor((mp % 86400) / 3600)
   const p = Math.floor((mp % 3600) / 60)
-  if (n > 0) return `${n}n ${o}ó`
-  if (o > 0) return `${o}ó ${p}p`
-  return `${p}p ${mp % 60}mp`
+  if (n > 0) return `${n} nap ${o} óra`
+  if (o > 0) return `${o} óra ${p} perc`
+  if (p > 0) return `${p} perc`
+  return `${mp % 60} mp`
 }
 
 /** A leiras elso mondata, egy sorba. */
@@ -99,6 +104,7 @@ export default function KiemeltHely() {
   const nap = budapestiNap(most)
   const doboz = useRef<HTMLElement>(null)
   const [kepHiba, setKepHiba] = useState(false)
+  const [logoHiba, setLogoHiba] = useState(false)
 
   const tartalom: Tartalom | null = useMemo(() => {
     if (!kinalat || !kiemeles) return null
@@ -222,7 +228,12 @@ export default function KiemeltHely() {
   }
 
   const partner = partnerSlug.get(slug)
-  const kep = partner?.venue && !kepHiba ? `/venues/${partner.venue.replace(/(\.\w+)$/, '-640$1')}` : null
+  // Kep sorrend: valodi foto (heroImage) -> logo a falon -> a hely neve a falra fujva
+  const nincsKep = tesztKepNelkul()
+  const hero = !nincsKep && !kepHiba ? partner?.heroImage : undefined
+  const kep = hero ? (hero.startsWith('/venues/') ? hero.replace(/(\.\w+)$/, '-640$1') : hero) : null
+  const logo = !kep && !nincsKep && !logoHiba ? (partner?.logo ?? null) : null
+  const falSzin = { '--fal-szin': partner?.brandColor ?? '#0B1B3A' } as React.CSSProperties
 
   return (
     <section className="ma-szekcio" aria-labelledby="kiemelt-cim">
@@ -237,8 +248,18 @@ export default function KiemeltHely() {
           {kep ? (
             <img src={kep} alt={`${nev}, Budapest`} decoding="async" onError={() => setKepHiba(true)} />
           ) : (
-            <span className="kh-foto-ures" aria-hidden="true">
-              {nev}
+            // Nincs foto: a graffiti fal egy darabja a hely szinere szinezve, rajta
+            // a logo matricakent, vagy ha az sincs, a hely neve a falra fujva
+            <span className="kh-fal" style={falSzin}>
+              <span className="kh-fal-kep" aria-hidden="true" />
+              <span className="kh-fal-szin" aria-hidden="true" />
+              {logo ? (
+                <span className="kh-logo-matrica">
+                  <img src={logo} alt={`${nev} logó`} decoding="async" onError={() => setLogoHiba(true)} />
+                </span>
+              ) : (
+                <SprayFelirat szoveg={nev} />
+              )}
             </span>
           )}
 
@@ -275,5 +296,25 @@ export default function KiemeltHely() {
         </div>
       </article>
     </section>
+  )
+}
+
+/**
+ * A hely neve a falra fujva, ha se foto, se logo nincs. A spray betu csak
+ * ilyenkor toltodik be (Google Fonts, Rubik Spray Paint: magyar ekezetekkel).
+ */
+function SprayFelirat({ szoveg }: { szoveg: string }) {
+  useEffect(() => {
+    if (document.getElementById('spray-betu')) return
+    const link = document.createElement('link')
+    link.id = 'spray-betu'
+    link.rel = 'stylesheet'
+    link.href = 'https://fonts.googleapis.com/css2?family=Rubik+Spray+Paint&display=swap'
+    document.head.appendChild(link)
+  }, [])
+  return (
+    <span className="kh-spray" aria-hidden="true">
+      {szoveg}
+    </span>
   )
 }
