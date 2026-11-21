@@ -64,6 +64,8 @@ export type Igenyles = {
   /** Online partnernel a kiosztott kod, kulonben null. */
   kod: string | null
   rovid_kod: string
+  /** Visszaadott drop ("Mégsem kell"): a hely visszakerult a keretbe. */
+  visszaadva?: string | null
 }
 
 /**
@@ -81,7 +83,8 @@ export type WelcomeAllapot = {
 /** Null, amig az igenylesek nincsenek betoltve. */
 export function welcomeAllapot(igenylesek: Igenyles[] | null): WelcomeAllapot | null {
   if (igenylesek === null) return null
-  const sajat = igenylesek.filter((c) => c.tipus === 'welcome')
+  // A visszaadott ("Mégsem kell") nem szamit: helyette valaszthat masikat
+  const sajat = igenylesek.filter((c) => c.tipus === 'welcome' && !c.visszaadva)
   const bevaltott = sajat.find((c) => c.bevaltva !== null)
   if (bevaltott) return { statusz: 'bevaltott', igenyles: bevaltott }
   const utolso = sajat[0] ?? null
@@ -256,7 +259,8 @@ export async function igenylesekBetoltese() {
   const sb = await sbKliens()
   const { data, error } = await sb
     .from('claims')
-    .select('id, offer_id, partner_slug, tipus, szoveg, igenyelve, bevaltva, lejarat, kod, rovid_kod')
+    // Minden oszlop: igy az uj oszlopok (pl. visszaadva) hianya sem rontja el
+    .select('*')
     .order('igenyelve', { ascending: false })
   beallit({ igenylesek: error ? [] : ((data ?? []) as Igenyles[]), igenylesHiba: Boolean(error) })
 }
@@ -336,8 +340,10 @@ const WELCOME_UZENET: Record<string, string> = {
   nincs_ajandek: 'Nincs aktív üdvözlő ajándékod.',
   online_partner: 'Ennél a helynél a kódodat foglaláskor kell beírni.',
   mar_felhasznalt: 'Az üdvözlő ajándékodat már beváltottad.',
-  lejart: 'Az üdvözlő ajándékod lejárt. Válassz újat.',
+  lejart: 'Ez az ajándék már lejárt. Válassz egy másikat.',
   ma_nem_ervenyes: 'Ez az ajándék ma nem érvényes. Nézd meg a feltételeket.',
+  meg_nem_indult: 'Ez az ajándék még nem választható.',
+  mar_visszaadtad: 'Ezt az ajándékot visszaadtad, újra nem választhatod. Válassz egy másikat.',
 }
 
 /** Welcome ajandek valasztasa. Hogy jar-e meg darab, azt a szerver donti el. */
@@ -369,6 +375,9 @@ export async function igenylesBevaltasa(igenyles: string): Promise<AktivBevaltas
 
 const BEVALTAS2_UZENET: Record<string, string> = {
   ...WELCOME_UZENET,
+  meg_nem_bevalthato: 'Ez a kód még nem váltható be. Nézd meg, mikortól érvényes.',
+  ma_nem_ervenyes: 'Ez a kód ma nem váltható be. Nézd meg, melyik napokon érvényes.',
+  visszaadva: 'Ezt a kódot visszaadtad.',
   nincs_igenyles: 'Ezt a kódot nem találjuk a fiókodban.',
   mar_felhasznalt: 'Ezt a kódot már beváltottad.',
   lejart: 'Ez a kód lejárt.',
@@ -394,6 +403,29 @@ export async function dropIgenyles(ajanlat: number) {
   void kinalatFrissitese()
   await igenylesekBetoltese()
   if (statusz !== 'ok') throw new FiokHiba(DROP_UZENET[statusz] ?? 'Nem sikerült az igénylés. Próbáld újra.')
+}
+
+const VISSZAADAS_UZENET: Record<string, string> = {
+  nincs_belepve: 'Lejárt a belépésed. Lépj be újra.',
+  nincs_igenyles: 'Ezt a kódot nem találjuk a fiókodban.',
+  mar_visszaadva: 'Ezt már visszaadtad.',
+  lejart: 'Ez a kód már lejárt, nem adható vissza.',
+  mar_bevaltva: 'Beváltott vagy már megkapott kódot nem lehet visszaadni.',
+}
+
+/**
+ * Drop vagy welcome ajandek visszaadasa ("Mégsem kell"): a hely azonnal
+ * visszakerul a keretbe, ugyanazt utana nem igenyelheti ujra. Welcome-nal
+ * helyette masik ajandekot valaszthat. A szabalyokat a szerver ellenorzi.
+ */
+export async function visszaadas(igenyles: string) {
+  const sb = await sbKliens()
+  const { data, error } = await sb.rpc('visszaadas', { p_igenyles: igenyles })
+  if (error) throw forditas(error)
+  const statusz = String((data as { statusz?: string } | null)?.statusz ?? '')
+  void kinalatFrissitese()
+  await igenylesekBetoltese()
+  if (statusz !== 'ok') throw new FiokHiba(VISSZAADAS_UZENET[statusz] ?? 'Nem sikerült visszaadni. Próbáld újra.')
 }
 
 /** 6 jegyu kodot kuld e-mailben. Uj cimnel a fiokot is letrehozza. */

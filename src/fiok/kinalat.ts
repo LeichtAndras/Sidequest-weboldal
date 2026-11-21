@@ -20,6 +20,17 @@ export type Ajanlat = {
   szabad: number
   /** Alap kedvezmeny: nincs keret, nem mutatunk darabszamot. */
   korlatlan?: boolean
+  /** Ha most akcio van (pl. Baltadobalas 25%): az utolso napja, "2026-12-06". */
+  akcio_ig?: string | null
+  /** Feltetel a kartyan, pl. "Legfeljebb 6 fő foglalásonként." */
+  feltetel?: string | null
+  /** Beváltási ablak az igenyelt kodra (dropnal): ettol ... eddig. */
+  bevalthato_tol?: string | null
+  bevalthato_ig?: string | null
+  /** Welcome: eddig valaszthato; utana "Lejárt"-kent szurke a listaban. */
+  igenyelheto_ig?: string | null
+  /** A keret osszesen ertendo (nem indul ujra a honap elejen). */
+  keret_osszesen?: boolean
   napi_limit: number | null
   napok: number[] | null
   ervenyes_nap: number
@@ -172,4 +183,31 @@ export function kiemeltDrop(k: Kinalat | null, most: number): Ajanlat | null {
       .filter((a) => dropAllapot(a, most) === 'kozelgo')
       .sort((x, y) => Date.parse(x.drop_kezdes!) - Date.parse(y.drop_kezdes!))[0] ?? null
   )
+}
+
+/**
+ * Idoszakos akcio az alap kedvezmenyen (pl. Baltadobalas 25% dec. 6-ig):
+ * "25% a hét bármelyik napján, december 6-ig." Csak amig tart; a szerver
+ * mar az aktualis szoveget es jelvenyt kuldi, ez csak a hatarido.
+ */
+export function akcioSzoveg(a: Pick<Ajanlat, 'akcio_ig' | 'jelveny' | 'napok'>): string | null {
+  if (!a.akcio_ig || !a.jelveny) return null
+  const minden = !a.napok || a.napok.length === 0 || a.napok.length >= 7
+  return `${a.jelveny}${minden ? ' a hét bármelyik napján' : ''}, ${hataridoNap(`${a.akcio_ig}T12:00:00Z`)}-ig.`
+}
+
+/**
+ * Egy udvozlo ajandek allapota a listaban. Az ajandek sosem tunik el:
+ * elfogyva vagy lejarva szurken marad.
+ *   szabad:    valaszthato
+ *   elfogyott: nincs tobb darab
+ *   lejart:    vege a valaszthato idoszaknak (de maradt darab)
+ */
+export function ajandekAllapot(
+  a: Pick<Ajanlat, 'szabad' | 'igenyelheto_ig'>,
+  most: number,
+): 'szabad' | 'elfogyott' | 'lejart' {
+  if (a.szabad < 1) return 'elfogyott'
+  if (a.igenyelheto_ig && Date.parse(a.igenyelheto_ig) < most) return 'lejart'
+  return 'szabad'
 }
