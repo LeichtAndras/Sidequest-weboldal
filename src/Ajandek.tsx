@@ -13,7 +13,10 @@ import {
   welcomeValasztasa,
   type Igenyles,
 } from './fiok/fiok'
-import { hataridoNap, kinalatFrissitese, useKinalat, type Ajanlat } from './fiok/kinalat'
+import { ajandekAllapot, hataridoNap, kinalatFrissitese, useKinalat, type Ajanlat } from './fiok/kinalat'
+import { korlatMondat, pipaSzoveg, vanKorlat } from './fiok/napkorlat'
+import { Visszaadas } from './components/fiok/Kodjaim'
+import { partnerek } from './components/fiok/BevaltasFolyamat'
 import { visszaCim, visszaOlvasasa, visszaTorlese } from './fiok/vissza'
 
 /**
@@ -69,6 +72,8 @@ export default function Ajandek() {
   const [hiba, setHiba] = useState<string | null>(null)
   // A megerosito lapon a sikeres valasztas utan ugyanott jon a "Megvan!"
   const [siker, setSiker] = useState(false)
+  // Napkorlatos ajandeknal (Baltadobalas: csak hetfotol csutortokig) kotelezo pipa
+  const [erti, setErti] = useState(false)
   // A konfetti a lapon levo kartyabol robban ki: annak a kozepet merjuk meg
   const lapKartya = useRef<HTMLDivElement>(null)
   const [konfettiHely, setKonfettiHely] = useState<{ x: number; y: number } | null>(null)
@@ -137,10 +142,16 @@ export default function Ajandek() {
   })
 
   const w = welcomeAllapot(fiok.igenylesek)
-  // Az elfogyott ajanlatok a lista vegere kerulnek (a sorrend kulonben marad)
+  // A visszaadott ajandekok: ezeket ugyanaz a user ujra nem valaszthatja
+  const visszaadott = new Set(
+    (fiok.igenylesek ?? []).filter((c) => c.tipus === 'welcome' && c.visszaadva).map((c) => c.offer_id),
+  )
+  const most = Date.now()
+  const allapotA = (a: Ajanlat) => (visszaadott.has(a.id) ? 'visszaadtad' : ajandekAllapot(a, most))
+  // Az ajandek sosem tunik el: a nem valaszthatok szurken a lista vegere kerulnek
   const ajanlatok = (kinalat?.ajanlatok ?? [])
     .filter((a) => a.tipus === 'welcome')
-    .sort((x, y) => Number(x.szabad < 1) - Number(y.szabad < 1))
+    .sort((x, y) => Number(allapotA(x) !== 'szabad') - Number(allapotA(y) !== 'szabad'))
   const max = legnagyobbSzazalek(ajanlatok)
   const betolt =
     fiok.allapot === 'ismeretlen' ||
@@ -149,9 +160,10 @@ export default function Ajandek() {
   const sajat = w?.igenyles ?? null
   const valasztas = belepve && valaszthat(w)
   // Ha kozben elfogyott, a kijeloles nem marad meg
-  const kijeloltAjanlat = ajanlatok.find((a) => a.id === kijelolt && a.szabad > 0) ?? null
+  const kijeloltAjanlat = ajanlatok.find((a) => a.id === kijelolt && allapotA(a) === 'szabad') ?? null
+  // "N napod lesz beváltani" csak ha mindenhol ugyanannyi, es nincs beváltási ablak
   const napok = new Set(ajanlatok.map((a) => a.ervenyes_nap))
-  const nap = napok.size === 1 ? [...napok][0] : null
+  const nap = napok.size === 1 && !ajanlatok.some((a) => a.bevalthato_ig) ? [...napok][0] : null
 
   // A valasztott ajandek kartyaja (megvan allapot)
   const sajatKartya = sajat
@@ -223,6 +235,11 @@ export default function Ajandek() {
                       alsoSor={`${hataridoNap(sajat.lejarat)}-ig váltsd be`}
                     />
                   </div>
+                  {kinalat?.ajanlatok.find((a) => a.id === sajat.offer_id && vanKorlat(a)) ? (
+                    <p className="drop-korlat aj-korlat">
+                      {korlatMondat(kinalat.ajanlatok.find((a) => a.id === sajat.offer_id)!)}
+                    </p>
+                  ) : null}
                   <p className="ap-szoveg">A hely kártyáján találod a beváltás gombját.</p>
                   {vissza ? (
                     <VisszaGomb slug={vissza} nev={visszaNev} />
@@ -232,6 +249,12 @@ export default function Ajandek() {
                       <Nyil />
                     </a>
                   )}
+                  {/* Mégsem kell: a hely visszakerul, helyette masikat valaszthat */}
+                  {!sajat.kod && sajat.bevaltva === null ? (
+                    <div className="aj-visszaadas">
+                      <Visszaadas igenyles={sajat} />
+                    </div>
+                  ) : null}
                 </>
               ) : null}
 
@@ -245,7 +268,11 @@ export default function Ajandek() {
                       érvényes.
                     </p>
                     <CouponCode code={sajat.kod} />
+                    <FoglalasLink slug={sajat.partner_slug} />
                     <p className="bev-egy-kod">1 kód / foglalás</p>
+                    {sajatKartya && 'feltetel' in sajatKartya && sajatKartya.feltetel ? (
+                      <p className="ap-szoveg aj-feltetel">{sajatKartya.feltetel}</p>
+                    ) : null}
                   </>
                 ) : (
                   <>
@@ -264,6 +291,8 @@ export default function Ajandek() {
                   <p className="ap-szoveg">
                     {w?.statusz === 'lejart'
                       ? 'A korábbi ajándékod lejárt, mert nem váltottad be időben. Válassz újat.'
+                      : visszaadott.size > 0
+                        ? 'Visszaadtad az ajándékod. Válassz helyette egy másikat.'
                       : `Egy helyet választhatsz${nap ? `, és ${nap} napod lesz beváltani` : ''}.`}
                   </p>
 
@@ -274,22 +303,37 @@ export default function Ajandek() {
 
                   <ul className={`ap-lista${kijeloltAjanlat ? ' ap-lista-van-kijelolt' : ''}`}>
                     {ajanlatok.map((a, i) => {
-                      const elfogyott = a.szabad < 1
+                      const all = allapotA(a)
                       const kijelolve = kijeloltAjanlat?.id === a.id
+                      // Havi keretnel "Elfogyott · dec. 1-től újra"; osszes keretnel csak "Elfogyott"
+                      const alsoSor =
+                        all === 'visszaadtad'
+                          ? 'Visszaadtad'
+                          : all === 'lejart'
+                            ? 'Lejárt'
+                            : all === 'elfogyott'
+                              ? a.keret_osszesen || !kinalat
+                                ? 'Elfogyott'
+                                : `Elfogyott · ${ujKeretRovid(kinalat.uj_keret)} újra`
+                              : undefined
                       return (
                         <li key={a.id} style={{ '--ap-sor': i } as CSSProperties}>
                           <AjandekKartya
                             ajanlat={a}
                             max={max}
                             kijelolt={kijelolve}
-                            elfogyott={elfogyott}
-                            alsoSor={elfogyott && kinalat ? `Elfogyott · ${ujKeretRovid(kinalat.uj_keret)} újra` : undefined}
+                            elfogyott={all !== 'szabad'}
+                            alsoSor={alsoSor}
                             disabled={dolgozik}
                             onClick={() => {
                               setHiba(null)
                               setKijelolt(kijelolve ? null : a.id)
                             }}
                           />
+                          {/* A feltetelek a kartya alatt, amig valaszthato */}
+                          {all === 'szabad' && (vanKorlat(a) || a.feltetel || a.bevalthato_ig) ? (
+                            <p className="aj-ajandek-info">{ajandekInfo(a)}</p>
+                          ) : null}
                         </li>
                       )
                     })}
@@ -319,6 +363,7 @@ export default function Ajandek() {
             className="tn-kapszula mozi-gomb ap-cta"
             onClick={() => {
               setHiba(null)
+              setErti(false)
               setKerdes(kijeloltAjanlat)
             }}
           >
@@ -372,19 +417,38 @@ export default function Ajandek() {
                     <>
                       <div className="ap-pirulak">
                         <span className="ap-cimke">
-                          {kerdes.mod === 'online_kod' ? 'Rögtön megkapod a kódot' : `${kerdes.ervenyes_nap} napig beváltható`}
+                          {kerdes.mod === 'online_kod'
+                            ? 'Rögtön megkapod a kódot'
+                            : kerdes.bevalthato_ig
+                              ? `${hataridoNap(kerdes.bevalthato_ig)}-ig beváltható`
+                              : `${kerdes.ervenyes_nap} napig beváltható`}
                         </span>
                         <span className="ap-cimke ap-cimke-halvany">
                           {kerdes.mod === 'online_kod' ? 'Online foglalásnál' : 'Pultnál'}
                         </span>
                       </div>
-                      <p className="ap-szoveg">Csak egyszer választhatsz, utána nem módosítható.</p>
+                      {/* Napkorlat nagyban, kotelezo pipaval (Baltadobalas: csak hetfotol csutortokig) */}
+                      {vanKorlat(kerdes) ? (
+                        <>
+                          <p className="drop-korlat-nagy">{korlatMondat(kerdes, 'Ez az ajándék csak')}</p>
+                          <label className="fiok-pipa drop-pipa">
+                            <input type="checkbox" checked={erti} onChange={(e) => setErti(e.target.checked)} disabled={dolgozik} />
+                            <span>{pipaSzoveg(kerdes)}</span>
+                          </label>
+                        </>
+                      ) : null}
+                      {kerdes.mod !== 'online_kod' && kerdes.feltetel ? <p className="ap-szoveg">{kerdes.feltetel}</p> : null}
+                      <p className="ap-szoveg">
+                        {kerdes.mod === 'online_kod'
+                          ? `${ajandekInfo(kerdes)} A kódot azonnal megkapod, ezért ezt az ajándékot később nem tudod visszaadni vagy cserélni.`
+                          : 'Ha mégsem kell, a Fiókom oldalon visszaadhatod, és választhatsz helyette másikat.'}
+                      </p>
                       {hiba ? <p className="mozi-hiba">{hiba}</p> : null}
                       <button
                         type="button"
                         className="tn-kapszula mozi-gomb ap-cta"
                         onClick={() => void valaszt(kerdes)}
-                        disabled={dolgozik}
+                        disabled={dolgozik || (vanKorlat(kerdes) && !erti)}
                         aria-busy={dolgozik}
                       >
                         {dolgozik ? (
@@ -448,8 +512,10 @@ function SikerTartalom({ ajanlat, igenyles }: { ajanlat: Ajanlat; igenyles: Igen
       <Cim szoveg="Megvan! 🎉" id="aj-lap-cim" />
       <p className="ap-szoveg">
         {ajanlat.mod === 'online_kod'
-          ? 'Foglaláskor írd be a kódodat. A Fiókom oldalon is megtalálod.'
-          : igenyles
+          ? `Foglaláskor írd be a kódodat. A Fiókom oldalon is megtalálod.${ajanlat.feltetel ? ` ${ajanlat.feltetel}` : ''}`
+          : vanKorlat(ajanlat)
+            ? `${korlatMondat(ajanlat)} A pultnál váltod be.`
+            : igenyles
             ? `${hataridoNap(igenyles.lejarat)}-ig váltsd be a pultnál.`
             : 'A hely kártyáján találod a beváltás gombját.'}
       </p>
@@ -475,6 +541,7 @@ function SikerGombok({
   return (
     <>
       {online && igenyles?.kod ? <CouponCode code={igenyles.kod} /> : null}
+      {online && igenyles?.kod ? <FoglalasLink slug={ajanlat.partner_slug} /> : null}
       {/* Ha egy hely beváltás gombjarol jott: oda vissza, nyitott beváltással */}
       {vissza ? (
         <VisszaGomb slug={vissza} nev={visszaNev} />
@@ -514,4 +581,31 @@ function VisszaGomb({ slug, nev }: { slug: string; nev: string | null }) {
 /** A partner neve a kinalatbol (a claims sor csak a slugot tudja). */
 function partnerNev(ajanlatok: Ajanlat[], slug: string): string | null {
   return ajanlatok.find((a) => a.partner_slug === slug)?.partner ?? null
+}
+
+/**
+ * A feltetelek egy sorban a kartya alatt: Baltadobalas "Csak hétfőtől
+ * csütörtökig váltható be (...)", Pixity "Legfeljebb 6 fő foglalásonként.
+ * 14 napig érvényes, legkésőbb december 20-ig."
+ */
+function ajandekInfo(a: Ajanlat): string {
+  const reszek: string[] = []
+  if (vanKorlat(a)) reszek.push(korlatMondat(a))
+  if (a.feltetel) reszek.push(a.feltetel)
+  if (!vanKorlat(a) && a.bevalthato_ig) {
+    reszek.push(`${a.ervenyes_nap} napig érvényes, legkésőbb ${hataridoNap(a.bevalthato_ig)}-ig.`)
+  }
+  return reszek.join(' ')
+}
+
+/** "Foglalás az oldalukon", ha a helynek van foglalasi oldala. */
+function FoglalasLink({ slug }: { slug: string }) {
+  const url = partnerek.get(slug)?.bookingUrl
+  return url ? (
+    <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={url} target="_blank" rel="noopener noreferrer">
+      <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '0.9rem' }}>
+        Foglalás az oldalukon
+      </span>
+    </a>
+  ) : null
 }

@@ -12,6 +12,8 @@ import {
   type AktivBevaltas,
 } from '../../fiok/fiok'
 import { dropAllapot, dropIndulas, dropZaroSzoveg, hataridoNap, type Ajanlat } from '../../fiok/kinalat'
+import { bevalthatoMost, korlatMondat, mikortolGomb, pipaSzoveg, vanKorlat } from '../../fiok/napkorlat'
+import { partnerek } from './BevaltasFolyamat'
 import BevaltasKepernyo from './BevaltasKepernyo'
 import Visszaszamlalo from './Visszaszamlalo'
 
@@ -38,6 +40,17 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
   const [hiba, setHiba] = useState<string | null>(null)
   const [kerdes, setKerdes] = useState(false)
   const [aktiv, setAktiv] = useState<AktivBevaltas | null>(null)
+  // Napkorlatos dropnal az igenyles elott megerosites, kotelezo pipaval
+  const [igenyKerdes, setIgenyKerdes] = useState(false)
+  const [erti, setErti] = useState(false)
+
+  useEffect(() => {
+    if (!igenyKerdes) return
+    const feloldas = gorgetesZarolasa()
+    return () => {
+      feloldas()
+    }
+  }, [igenyKerdes])
 
   useEffect(() => {
     if (!kerdes) return
@@ -52,12 +65,17 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
   const belepve = fiok.allapot === 'bent' && fiok.keresztnev !== null
   const sajat = (fiok.igenylesek ?? []).find((c) => c.offer_id === ajanlat.id) ?? null
   const kepernyoEl = sajat?.bevaltva ? Date.parse(sajat.bevaltva) + 5 * 60 * 1000 > Date.now() : false
+  const korlat = vanKorlat(ajanlat)
+  const foglalas = partnerek.get(ajanlat.partner_slug)?.bookingUrl
+  // Az igenyelt (helyszini) kod most beváltható-e: ablak elott, rossz napon vagy lejarat utan nem
+  const bevalthato = sajat && !sajat.kod ? bevalthatoMost(ajanlat, sajat.lejarat, most) : 'ok'
 
   const igenyel = async () => {
     setDolgozik(true)
     setHiba(null)
     try {
       await dropIgenyles(ajanlat.id)
+      setIgenyKerdes(false)
     } catch (h) {
       setHiba(h instanceof FiokHiba ? h.message : 'Nem sikerült az igénylés. Próbáld újra.')
     } finally {
@@ -88,6 +106,10 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
         {ajanlat.jelveny ? <span className="drop-jelveny">{ajanlat.jelveny}</span> : null}
         {ajanlat.szoveg}
       </p>
+      {/* Napkorlat: nem lehet elnezni (a sima 25%-os kedvezmeny barmelyik nap jo, ez nem) */}
+      {/* Igenyles utan a sajat resznel all (egyszer), lezart dropnal mar nem kell */}
+      {korlat && !sajat && allapot !== 'lezart' ? <p className="drop-korlat">{korlatMondat(ajanlat)}</p> : null}
+      {ajanlat.feltetel ? <p className="drop-feltetel">{ajanlat.feltetel}</p> : null}
 
       {allapot === 'kozelgo' ? (
         <>
@@ -102,7 +124,17 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
           <button
             type="button"
             className="tn-kapszula bev-gomb"
-            onClick={belepve ? () => void igenyel() : belepesNyitasa}
+            onClick={
+              !belepve
+                ? belepesNyitasa
+                : korlat
+                  ? () => {
+                      setHiba(null)
+                      setErti(false)
+                      setIgenyKerdes(true)
+                    }
+                  : () => void igenyel()
+            }
             disabled={dolgozik || (fiok.allapot === 'bent' && !belepve)}
           >
             <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
@@ -116,31 +148,52 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
 
       {sajat ? (
         <div className="drop-sajat">
-          {sajat.kod ? (
+          {sajat.visszaadva ? (
+            <p className="mozi-jelzes">Ezt a dropot visszaadtad, újra nem igényelheted.</p>
+          ) : sajat.kod ? (
             <>
               <p className="bev-kod-cimke">
                 Megvan! Foglaláskor írd be, {hataridoNap(sajat.lejarat)}-ig érvényes.
               </p>
               <CouponCode code={sajat.kod} />
+              {foglalas ? (
+                <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={foglalas} target="_blank" rel="noopener noreferrer">
+                  <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '0.9rem' }}>
+                    Foglalás az oldalukon
+                  </span>
+                </a>
+              ) : null}
               <p className="bev-egy-kod">1 kód / foglalás</p>
             </>
           ) : sajat.bevaltva && !kepernyoEl ? (
             <p className="mozi-jelzes">Beváltva: {BEVALTVA.format(new Date(sajat.bevaltva))}</p>
-          ) : Date.parse(sajat.lejarat) <= Date.now() && !sajat.bevaltva ? (
+          ) : bevalthato === 'lejart' && !sajat.bevaltva ? (
             <p className="mozi-jelzes">A kódod lejárt, nem váltottad be időben.</p>
           ) : (
             <>
               <p className="bev-kod-cimke">
-                {kepernyoEl ? 'Beváltás folyamatban.' : `Megvan! ${hataridoNap(sajat.lejarat)}-ig váltsd be a pultnál.`}
+                {kepernyoEl
+                  ? 'Beváltás folyamatban.'
+                  : korlat
+                    ? 'Megvan! A pultnál váltod be.'
+                    : `Megvan! ${hataridoNap(sajat.lejarat)}-ig váltsd be a pultnál.`}
               </p>
+              {/* Az igenyles utan is ott a korlat, hogy ne lepje meg a pultnal */}
+              {korlat && !kepernyoEl ? <p className="drop-korlat drop-korlat-kicsi">{korlatMondat(ajanlat)}</p> : null}
               <button
                 type="button"
                 className="tn-kapszula bev-gomb"
                 onClick={kepernyoEl ? () => void bevalt() : () => setKerdes(true)}
-                disabled={dolgozik}
+                disabled={dolgozik || (!kepernyoEl && bevalthato !== 'ok')}
               >
                 <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
-                  {kepernyoEl ? 'Aktív beváltás megnyitása' : 'Beváltom'}
+                  {kepernyoEl
+                    ? 'Aktív beváltás megnyitása'
+                    : bevalthato === 'elotte'
+                      ? mikortolGomb(ajanlat)
+                      : bevalthato === 'ma_nem'
+                        ? 'Ma nem váltható be'
+                        : 'Beváltom'}
                 </span>
               </button>
               <p className="bev-egy-kod">1 kód / foglalás</p>
@@ -176,6 +229,52 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
                   </button>
                   <div className="fiok-masodlagos">
                     <button type="button" className="fiok-szoveggomb" onClick={() => setKerdes(false)} disabled={dolgozik}>
+                      Mégsem
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {igenyKerdes
+        ? createPortal(
+            <div
+              className="fiok-retes ap-retes"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`drop-korlat-${ajanlat.id}`}
+              onClick={(e) => {
+                if (e.target === e.currentTarget && !dolgozik) setIgenyKerdes(false)
+              }}
+            >
+              <div className="fiok-lap mozi-oldal-panel ap-lap">
+                <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
+                  <span className="ap-fogo" aria-hidden="true" />
+                  <p className="bev-megerosites-cim">Mielőtt igényled</p>
+                  <p id={`drop-korlat-${ajanlat.id}`} className="drop-korlat-nagy">
+                    {korlatMondat(ajanlat, 'Ez a kedvezmény csak')}
+                  </p>
+                  <p className="mozi-jelzes">
+                    {ajanlat.partner}: {ajanlat.szoveg}.{ajanlat.feltetel ? ` ${ajanlat.feltetel}` : ''}
+                  </p>
+                  <label className="fiok-pipa drop-pipa">
+                    <input type="checkbox" checked={erti} onChange={(e) => setErti(e.target.checked)} disabled={dolgozik} />
+                    <span>{pipaSzoveg(ajanlat)}</span>
+                  </label>
+                  {hiba ? <p className="mozi-hiba">{hiba}</p> : null}
+                  <button
+                    type="button"
+                    className="tn-kapszula mozi-gomb ap-cta"
+                    onClick={() => void igenyel()}
+                    disabled={dolgozik || !erti}
+                  >
+                    <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{dolgozik ? 'Pillanat...' : 'Igénylem'}</span>
+                  </button>
+                  <div className="fiok-masodlagos">
+                    <button type="button" className="fiok-szoveggomb" onClick={() => setIgenyKerdes(false)} disabled={dolgozik}>
                       Mégsem
                     </button>
                   </div>

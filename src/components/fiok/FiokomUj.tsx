@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import BelepesAblak from './BelepesAblak'
-import Kodjaim, { KodMasolo } from './Kodjaim'
+import Kodjaim, { KodMasolo, Visszaadas } from './Kodjaim'
+import { bevalthatoMost, korlatMondat, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
 import { kepernyoEl, partnerek, useBevaltas, usePartnerNev } from './BevaltasFolyamat'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
@@ -243,7 +244,14 @@ function Ajandek({
   const hely = nev(c.partner_slug)
   const sz = szazalek({ jelveny: null, szoveg: c.szoveg })
 
-  if (w.statusz === 'aktiv') {
+  // Online kodnal (pl. Pixity) a kod kiadasa mar beváltás, de a lejaratig a
+  // kod itt marad, mint az aktiv ajandek
+  const kodEl = c.kod !== null && Date.parse(c.lejarat) > Date.now()
+  if (w.statusz === 'aktiv' || (w.statusz === 'bevaltott' && kodEl)) {
+    const ajanlat = kinalat?.ajanlatok.find((a) => a.id === c.offer_id) ?? null
+    const korlat = ajanlat && vanKorlat(ajanlat) ? ajanlat : null
+    // Napkorlat (Baltadobalas: csak hetfotol csutortokig): a gomb csak az ablakban aktiv
+    const ma = korlat && !c.kod ? bevalthatoMost(korlat, c.lejarat, Date.now()) : 'ok'
     const napok = hatraNap(c.lejarat)
     const hatra = napok <= 1 ? `Utolsó nap: ${hataridoNap(c.lejarat)}` : `Még ${napok} nap · ${hataridoNap(c.lejarat)}-ig`
     const foglalas = partnerek.get(c.partner_slug)?.bookingUrl
@@ -263,7 +271,9 @@ function Ajandek({
         />
         {c.kod ? (
           <>
-            <p className="fk-szoveg">Foglaláskor írd be ezt a kódot. 1 kód / foglalás.</p>
+            <p className="fk-szoveg">
+              Foglaláskor írd be ezt a kódot. 1 kód / foglalás.{ajanlat?.feltetel ? ` ${ajanlat.feltetel}` : ''}
+            </p>
             <KodMasolo kod={c.kod} />
             {foglalas ? (
               <a className="tn-kapszula mozi-gomb ap-cta fk-fo-gomb" href={foglalas} target="_blank" rel="noopener noreferrer">
@@ -273,12 +283,26 @@ function Ajandek({
           </>
         ) : (
           <>
+            {korlat ? <p className="fk-jegy-napok">{korlatMondat(korlat)}</p> : null}
             <p className="fk-szoveg">
               A pultnál váltod be: ott nyomd meg a gombot, és mutasd a képernyőt. A kódod is ott jelenik meg.
             </p>
-            <button type="button" className="tn-kapszula mozi-gomb ap-cta fk-fo-gomb" onClick={() => onBevalt(c)} disabled={dolgozik}>
-              <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Beváltom a pultnál</span>
+            <button
+              type="button"
+              className="tn-kapszula mozi-gomb ap-cta fk-fo-gomb"
+              onClick={() => onBevalt(c)}
+              disabled={dolgozik || ma !== 'ok'}
+            >
+              <span className="tn-gomb-felirat tn-gomb-felirat-sotet">
+                {ma === 'elotte' ? mikortolGomb(korlat!) : ma === 'ma_nem' ? 'Ma nem váltható be' : 'Beváltom a pultnál'}
+              </span>
             </button>
+            {/* Mégsem kell: a hely visszakerul, helyette masik ajandekot valaszthat */}
+            {c.bevaltva === null ? (
+              <div className="aj-visszaadas">
+                <Visszaadas igenyles={c} />
+              </div>
+            ) : null}
           </>
         )}
       </section>

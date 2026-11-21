@@ -7,13 +7,30 @@ import BevaltasBlokk from './fiok/BevaltasBlokk'
 import OnlineKodBlokk from './fiok/OnlineKodBlokk'
 import { useUjRendszer } from '../fiok/kapcsolo'
 
+/**
+ * Az uj rendszerben a beváltás a weboldalon tortenik, ezert a regi (QR,
+ * kozos kod) lepesek helyett ezek allnak. A regi oldalon a partner sajat
+ * lepesei maradnak.
+ */
+const UJ_LEPESEK: Record<string, string[]> = {
+  helyszini: ['Lépj be a SideQuest fiókodba', 'A helyszínen nyomd meg a Beváltom gombot', 'Mutasd meg a képernyőt a pultnál'],
+  online_kod: [
+    'Lépj be a SideQuest fiókodba',
+    'Nyomd meg a Kódot kérek gombot, és másold ki a kódot',
+    'Foglalj online, és fizetéskor írd be a kódot',
+  ],
+}
+
 const terkepLink = (cim: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cim)}`
 
 /** A lenyitott resz tartalma, a kartya folytatasakent, torfeher alapon. */
 export default function ThumbDetails({ partner }: { partner: Partner }) {
   const uj = useUjRendszer(partner)
-  const lepesek = partner.steps?.filter((lepes) => lepes.trim() !== '') ?? []
+  const lepesek =
+    uj && partner.redemptionMode && UJ_LEPESEK[partner.redemptionMode]
+      ? UJ_LEPESEK[partner.redemptionMode]
+      : (partner.steps?.filter((lepes) => lepes.trim() !== '') ?? [])
 
   return (
     <div className="tn-panel-belso">
@@ -35,7 +52,8 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
 
       {partner.description ? <p className="tn-panel-szoveg">{partner.description}</p> : null}
 
-      {partner.code ? (
+      {/* A kozos kod az uj rendszerben a Kódot kérek gombbal jon, belepes utan */}
+      {partner.code && !(uj && partner.redemptionMode === 'online_kod') ? (
         <div className="tn-panel-blokk">
           <CouponCode code={partner.code} />
         </div>

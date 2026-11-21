@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import partnersData from '../../data/partners.json'
 import type { Partner } from '../../types'
-import type { Ajanlat } from '../../fiok/kinalat'
+import { ajandekAllapot, type Ajanlat } from '../../fiok/kinalat'
 
 const partnerek = new Map((partnersData as Partner[]).map((p) => [p.slug, p]))
 
@@ -21,8 +21,9 @@ export function szazalek(a: Pick<Ajanlat, 'jelveny' | 'szoveg'> | null): number 
  * valaszthatok kozul) pink, a tobbi vilagoskek.
  */
 export function legnagyobbSzazalek(ajanlatok: Ajanlat[]): number | null {
+  const most = Date.now()
   const szamok = ajanlatok
-    .filter((a) => a.szabad > 0)
+    .filter((a) => ajandekAllapot(a, most) === 'szabad')
     .map(szazalek)
     .filter((x): x is number => x !== null)
   return szamok.length > 0 ? Math.max(...szamok) : null
@@ -36,7 +37,7 @@ type Props = {
   kijelolt?: boolean
   elfogyott?: boolean
   /**
-   * A keszlet csik helyett ez a pirula all, pl. "Elfogyott · dec. 1-től újra"
+   * A keszlet helyett ez a pirula all, pl. "Elfogyott", "Lejárt", "Visszaadtad"
    * vagy a valasztott ajandeknal "november 26-ig váltsd be".
    */
   alsoSor?: string
@@ -47,7 +48,7 @@ type Props = {
 
 /**
  * Az udvozlo ajandek kartyaja: sotetkek lap a hely fotojaval es sotetitessel,
- * a hely neve, keszlet csik a valodi darabszammal, jobbra a dontott
+ * a hely neve, a maradek darabszam, jobbra a dontott
  * kedvezmeny matrica. Ugyanez a kartya a regisztracios popupban, az
  * /ajandek/ oldalon es a megerosito lapon, hogy regisztracio elott es utan
  * ugyanazt lassa a user.
@@ -55,7 +56,6 @@ type Props = {
 export default function AjandekKartya({ ajanlat, max, onClick, kijelolt, elfogyott, alsoSor, statikus, disabled }: Props) {
   const partner = partnerek.get(ajanlat.partner_slug)
   const kep = partner?.venue ? `/venues/${partner.venue.replace(/(\.\w+)$/, '-640$1')}` : null
-  const arany = ajanlat.keret > 0 ? Math.max(0.06, Math.min(1, ajanlat.szabad / ajanlat.keret)) : 1
   const keves = ajanlat.szabad <= 3
   const sz = szazalek(ajanlat)
   const kiemelt = !elfogyott && sz !== null && sz === max
@@ -78,12 +78,8 @@ export default function AjandekKartya({ ajanlat, max, onClick, kijelolt, elfogyo
       {alsoSor || elfogyott ? (
         <span className="ap-also-sor">{alsoSor ?? 'Elfogyott'}</span>
       ) : (
-        <span className={`ap-keszlet${keves ? ' ap-keszlet-keves' : ''}`}>
-          <span className="ap-sav" aria-hidden="true">
-            <span style={{ width: `${arany * 100}%` }} />
-          </span>
-          {keves ? `Már csak ${ajanlat.szabad} db!` : `Még ${ajanlat.szabad} db`}
-        </span>
+        // Csak a maradek, az osszes darabszam nem latszik (csik sem)
+        <span className={`ap-keszlet${keves ? ' ap-keszlet-keves' : ''}`}>Még {ajanlat.szabad} maradt</span>
       )}
       <span className={`ap-matrica${kiemelt ? ' ap-matrica-kiemelt' : ''}`} aria-hidden="true">
         {sz !== null ? (

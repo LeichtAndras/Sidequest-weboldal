@@ -56,8 +56,7 @@ export default function Drop() {
           <div className="mozi-oldal-panel">
             <div className="tn-panel-belso mozi-panel">
               <p className="mozi-jelzes">
-                Hetente kétszer, fix időpontban limitált ajánlat. Aki gyors, viszi: fiókonként egy igényelhető, és
-                7 napod van beváltani.
+                Limitált ajánlat, amíg a készlet tart. Aki gyors, viszi: fiókonként egy igényelhető.
               </p>
 
               {kinalat === null ? <p className="mozi-jelzes">Betöltés...</p> : null}

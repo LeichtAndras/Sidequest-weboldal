@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CheckIcon, CopyIcon } from '../Icons'
-import { useFiok, type Igenyles } from '../../fiok/fiok'
-import { hataridoNap } from '../../fiok/kinalat'
+import { FiokHiba, visszaadas, useFiok, type Igenyles } from '../../fiok/fiok'
+import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
+import { hataridoNap, useKinalat, type Ajanlat } from '../../fiok/kinalat'
+import { bevalthatoMost, ervenyesNapok, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { szazalek } from './AjandekKartya'
 import { TIPUS, csoport, kepernyoEl, partnerek, usePartnerNev } from './BevaltasFolyamat'
 
@@ -13,7 +16,7 @@ const IDOPONT = new Intl.DateTimeFormat('hu-HU', {
   minute: '2-digit',
 })
 
-const STATUSZ = { aktiv: 'Aktív', bevaltott: 'Beváltva', lejart: 'Lejárt' } as const
+const STATUSZ = { aktiv: 'Aktív', bevaltott: 'Beváltva', lejart: 'Lejárt', visszaadva: 'Visszaadva' } as const
 
 type Props = {
   /** A pultnal valo beváltás inditasa (useBevaltas). */
@@ -34,6 +37,9 @@ type Props = {
 export default function Kodjaim({ onBevalt, dolgozik, hiba, rejtett }: Props) {
   const fiok = useFiok()
   const nev = usePartnerNev()
+  const kinalat = useKinalat()
+  // Az igenyeles ajanlata (a napkorlatok miatt), ha meg a kinalatban van
+  const ajanlatok = new Map((kinalat?.ajanlatok ?? []).map((a) => [a.id, a]))
   if (fiok.igenylesek === null) return null
 
   const lista = fiok.igenylesek.filter((c) => c.id !== rejtett)
@@ -82,7 +88,7 @@ export default function Kodjaim({ onBevalt, dolgozik, hiba, rejtett }: Props) {
         <ul className="fk-jegyek">
           {aktivak.map((c) => (
             <li key={c.id}>
-              <Jegy c={c} nev={nev(c.partner_slug)} onBevalt={onBevalt} dolgozik={dolgozik} />
+              <Jegy c={c} nev={nev(c.partner_slug)} onBevalt={onBevalt} dolgozik={dolgozik} ajanlat={ajanlatok.get(c.offer_id)} />
             </li>
           ))}
         </ul>
@@ -105,7 +111,7 @@ export default function Kodjaim({ onBevalt, dolgozik, hiba, rejtett }: Props) {
           <ul className="fk-jegyek">
             {korabbiak.map((c) => (
               <li key={c.id}>
-                <Jegy c={c} nev={nev(c.partner_slug)} onBevalt={onBevalt} dolgozik={dolgozik} />
+                <Jegy c={c} nev={nev(c.partner_slug)} onBevalt={onBevalt} dolgozik={dolgozik} ajanlat={ajanlatok.get(c.offer_id)} />
               </li>
             ))}
           </ul>
@@ -120,16 +126,31 @@ function Jegy({
   nev,
   onBevalt,
   dolgozik,
+  ajanlat,
 }: {
   c: Igenyles
   nev: string
   onBevalt: (c: Igenyles) => void
   dolgozik: boolean
+  ajanlat?: Ajanlat
 }) {
   const allapot = csoport(c)
   const sz = szazalek({ jelveny: null, szoveg: c.szoveg })
   const foglalas = partnerek.get(c.partner_slug)?.bookingUrl
   const el = kepernyoEl(c)
+  // Napkorlatos drop (pl. csak hetfotol csutortokig): a napok a kodon, es a
+  // gomb csak az ablakban aktiv
+  const korlat = ajanlat && vanKorlat(ajanlat) ? ajanlat : null
+  const most = korlat && !c.kod && allapot === 'aktiv' && !el ? bevalthatoMost(korlat, c.lejarat, Date.now()) : 'ok'
+  // Visszaadhato: nem lejart, nem visszaadott. Drop: helyszinen meg be nem
+  // valtott, online barmikor. Welcome: csak a meg be nem valtott helyszini
+  // (az online kod kiadasa mar beváltás, a kod latszott).
+  const visszaadhato =
+    allapot === 'aktiv' &&
+    !c.visszaadva &&
+    !el &&
+    ((c.tipus === 'drop' && (c.kod !== null || c.bevaltva === null)) ||
+      (c.tipus === 'welcome' && c.kod === null && c.bevaltva === null))
 
   const datum =
     allapot === 'aktiv'
@@ -138,10 +159,12 @@ function Jegy({
         : `Lejár: ${hataridoNap(c.lejarat)}.`
       : allapot === 'bevaltott'
         ? `Beváltva: ${IDOPONT.format(new Date(c.bevaltva ?? c.igenyelve))}`
-        : `Lejárt: ${hataridoNap(c.lejarat)}.`
+        : allapot === 'visszaadva'
+          ? `Visszaadva: ${IDOPONT.format(new Date(c.visszaadva!))}`
+          : `Lejárt: ${hataridoNap(c.lejarat)}.`
 
   return (
-    <article className={`fk-jegy fk-jegy-${allapot}`}>
+    <article className={`fk-jegy fk-jegy-${allapot === 'visszaadva' ? 'lejart' : allapot}`}>
       <div className="fk-jegy-fej">
         <span className={`fk-jegy-szazalek${sz === null ? ' fk-jegy-szazalek-szo' : ''}`} aria-hidden="true">
           {sz !== null ? `−${sz}%` : '★'}
@@ -153,8 +176,10 @@ function Jegy({
             {/^\d+\s?% kedvezmény$/i.test(c.szoveg.trim()) ? TIPUS[c.tipus] : `${TIPUS[c.tipus]} · ${c.szoveg}`}
           </p>
         </div>
-        <span className={`fk-chip fk-chip-${allapot}`}>{STATUSZ[allapot]}</span>
+        <span className={`fk-chip fk-chip-${allapot === 'visszaadva' ? 'lejart' : allapot}`}>{STATUSZ[allapot]}</span>
       </div>
+
+      {korlat && allapot === 'aktiv' ? <p className="fk-jegy-napok">{ervenyesNapok(korlat)}</p> : null}
 
       {c.kod && allapot === 'aktiv' ? <KodMasolo kod={c.kod} /> : null}
       {c.kod && allapot !== 'aktiv' ? <p className="fk-jegy-kod-halvany">{c.kod}</p> : null}
@@ -172,11 +197,117 @@ function Jegy({
       ) : null}
 
       {allapot === 'aktiv' && !c.kod ? (
-        <button type="button" className="tn-kapszula mozi-gomb fk-jegy-cta" onClick={() => onBevalt(c)} disabled={dolgozik}>
-          <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{el ? 'Aktív beváltás megnyitása' : 'Beváltom'}</span>
+        <button
+          type="button"
+          className="tn-kapszula mozi-gomb fk-jegy-cta"
+          onClick={() => onBevalt(c)}
+          disabled={dolgozik || most !== 'ok'}
+        >
+          <span className="tn-gomb-felirat tn-gomb-felirat-sotet">
+            {el
+              ? 'Aktív beváltás megnyitása'
+              : most === 'elotte'
+                ? mikortolGomb(korlat!)
+                : most === 'ma_nem'
+                  ? 'Ma nem váltható be'
+                  : 'Beváltom'}
+          </span>
         </button>
       ) : null}
+
+      {visszaadhato ? <Visszaadas igenyles={c} /> : null}
     </article>
+  )
+}
+
+/**
+ * "Mégsem kell": egy igenyelt, meg be nem valtott drop vagy udvozlo ajandek
+ * visszaadasa. Megerosites utan a hely azonnal visszakerul a keretbe;
+ * ugyanazt utana nem lehet ujra igenyelni. Welcome-nal helyette masik
+ * ajandekot valaszthat.
+ */
+export function Visszaadas({ igenyles }: { igenyles: Igenyles }) {
+  const [kerdes, setKerdes] = useState(false)
+  const [dolgozik, setDolgozik] = useState(false)
+  const [hiba, setHiba] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!kerdes) return
+    const billentyu = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !dolgozik) setKerdes(false)
+    }
+    window.addEventListener('keydown', billentyu)
+    const feloldas = gorgetesZarolasa()
+    return () => {
+      window.removeEventListener('keydown', billentyu)
+      feloldas()
+    }
+  }, [kerdes, dolgozik])
+
+  const visszaad = async () => {
+    setDolgozik(true)
+    setHiba(null)
+    try {
+      await visszaadas(igenyles.id)
+      setKerdes(false)
+    } catch (h) {
+      setHiba(h instanceof FiokHiba ? h.message : 'Nem sikerült visszaadni. Próbáld újra.')
+    } finally {
+      setDolgozik(false)
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className="fiok-szoveggomb fk-szoveggomb fk-megsem-kell" onClick={() => setKerdes(true)}>
+        Mégsem kell
+      </button>
+      {kerdes
+        ? createPortal(
+            <div
+              className="fiok-retes ap-retes"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="visszaadas-cim"
+              onClick={(e) => {
+                if (e.target === e.currentTarget && !dolgozik) setKerdes(false)
+              }}
+            >
+              <div className="fiok-lap mozi-oldal-panel ap-lap fk-lap">
+                <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
+                  <span className="ap-fogo" aria-hidden="true" />
+                  <h2 id="visszaadas-cim" className="fk-modal-cim">
+                    Biztos?
+                  </h2>
+                  <p className="fk-szoveg">{igenyles.tipus === 'welcome'
+                      ? 'Valaki más kapja meg a helyed. Helyette választhatsz másik ajándékot, de ezt újra nem.'
+                      : 'Valaki más kapja meg a helyed. Ezt a dropot utána nem igényelheted újra.'}</p>
+                  {hiba ? (
+                    <p className="mozi-hiba" role="alert">
+                      {hiba}
+                    </p>
+                  ) : null}
+                  <button type="button" className="fk-gomb-veszely" onClick={() => void visszaad()} disabled={dolgozik}>
+                    {dolgozik ? 'Pillanat...' : 'Igen, visszaadom'}
+                  </button>
+                  <div className="fk-lap-also">
+                    <button
+                      type="button"
+                      className="fiok-szoveggomb fk-szoveggomb"
+                      onClick={() => setKerdes(false)}
+                      disabled={dolgozik}
+                      autoFocus
+                    >
+                      Mégsem, megtartom
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   )
 }
 

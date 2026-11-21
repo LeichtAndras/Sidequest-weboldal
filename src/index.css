@@ -5115,3 +5115,103 @@ html.fs-van {
   overflow-wrap: anywhere;
   transform: translateY(-50%) rotate(-5deg);
 }
+
+/* ----- Napkorlatos drop (pl. csak hetfotol csutortokig) ----- */
+
+/* A kartyan: nem lehet elnezni, de nem uj szin: sotetkek keret a kremen */
+.drop-korlat {
+  margin: -0.4rem 0 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border-left: 4px solid var(--pink);
+  background-color: rgba(11, 27, 58, 0.06);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+.drop-korlat-kicsi {
+  margin: 0.4rem 0 0.6rem;
+  font-size: 0.86rem;
+}
+
+.drop-feltetel {
+  margin: -0.5rem 0 0.9rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: rgba(11, 27, 58, 0.75);
+}
+
+/* A megerosito lapon nagyban */
+.drop-korlat-nagy {
+  margin: 0.4rem 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 5.6vw, 1.5rem);
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--sotetkek);
+}
+
+.drop-pipa {
+  margin-bottom: 0.9rem;
+  padding: 0.7rem 0.75rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 12px;
+  background-color: #ffffff;
+}
+
+/* A kiemelt helyen: a leiras alatt, egy-ket sorban */
+.kh-korlat {
+  margin: 0.45rem 0 0.2rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+/* Idoszakos akcio az alap kedvezmenyen: "25% a hét bármelyik napján, december 6-ig." */
+.bev-akcio {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+/* Kódjaim: a napkorlatos drop ervenyes napjai, es a "Mégsem kell" */
+.fk-jegy-napok {
+  margin: 0.6rem 0 0;
+  padding: 0.4rem 0.6rem;
+  border-left: 4px solid var(--pink);
+  background-color: rgba(11, 27, 58, 0.06);
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+.fk-jegy .fk-megsem-kell {
+  display: block;
+  margin: 0.6rem auto 0;
+}
+
+/* Udvozlo ajandek: a feltetelek a kartya alatt (/ajandek/) */
+.aj-ajandek-info {
+  margin: 0.45rem 0.2rem 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+.aj-korlat {
+  margin: 0.8rem 0 0.2rem;
+}
+
+.aj-feltetel {
+  margin-top: 0.5rem;
+}
+
+.aj-visszaadas {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.6rem;
+}

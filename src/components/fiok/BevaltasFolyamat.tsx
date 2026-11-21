@@ -20,9 +20,11 @@ export const kepernyoEl = (c: Igenyles) =>
  *            vagy az 5 percen belul ujranyithato kepernyo
  * Beváltott: a beváltás idejevel
  * Lejárt:    be nem valtott, lejart
+ * Visszaadva: drop, amit a user visszaadott ("Mégsem kell")
  */
-export function csoport(c: Igenyles): 'aktiv' | 'bevaltott' | 'lejart' {
+export function csoport(c: Igenyles): 'aktiv' | 'bevaltott' | 'lejart' | 'visszaadva' {
   const most = Date.now()
+  if (c.visszaadva) return 'visszaadva'
   if (c.kod) return Date.parse(c.lejarat) > most ? 'aktiv' : 'bevaltott'
   if (c.bevaltva) return kepernyoEl(c) ? 'aktiv' : 'bevaltott'
   return Date.parse(c.lejarat) > most ? 'aktiv' : 'lejart'

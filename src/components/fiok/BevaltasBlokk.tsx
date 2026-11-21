@@ -12,11 +12,12 @@ import {
   type AktivBevaltas,
 } from '../../fiok/fiok'
 import { budapestiNap } from '../../ajanlat/valasztas'
-import { alapAjanlat, hataridoNap, keretSzoveg, useKinalat } from '../../fiok/kinalat'
+import { akcioSzoveg, alapAjanlat, hataridoNap, keretSzoveg, useKinalat } from '../../fiok/kinalat'
 import { ajandekMax, kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
 import { maiQuestSzoveg, useKiemeles } from '../../fiok/kiemeles'
 import { tesztKiemeles } from '../../fiok/teszt'
 import BevaltasKepernyo from './BevaltasKepernyo'
+import { bevalthatoMost, korlatMondat, vanKorlat } from '../../fiok/napkorlat'
 
 /** 1 = hetfo ... 7 = vasarnap, budapesti ido szerint. */
 function maiNap(): number {
@@ -51,6 +52,12 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   const alap = alapAjanlat(kinalat, partner.slug)
   const sajat = (fiok.igenylesek ?? []).filter((c) => c.partner_slug === partner.slug && c.tipus === 'alap')
   const welcome = aktivWelcome(fiok.igenylesek, partner.slug)
+  // Napkorlatos ajandek (Baltadobalas 50%: csak hetfotol csutortokig, nov. 30.
+  // es dec. 3. kozott). Amikor ma nem valthato be, nem foglalja el a gombot:
+  // ma a sima kedvezmeny jar, az ajandekrol csak egy megjegyzes szol.
+  const wAjanlat = welcome ? (kinalat?.ajanlatok.find((a) => a.id === welcome.offer_id) ?? null) : null
+  const wKorlat = wAjanlat && vanKorlat(wAjanlat) ? wAjanlat : null
+  const welcomeMa = welcome && (!wKorlat || bevalthatoMost(wKorlat, welcome.lejarat, Date.now()) === 'ok') ? welcome : null
   // Az 5 percen belul megnyitott kepernye ujranyithato: alapnal a kepernyo
   // lejaratig, welcome-nal a beváltás utan 5 percig
   const aktivSor =
@@ -106,7 +113,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     bevaltasKerese(null)
     if (fiok.bevaltasGorget) kartyaMutatasa(partner.slug)
     if (aktivSor) return
-    if (welcome) setKerdes('welcome')
+    if (welcomeMa) setKerdes('welcome')
     else if (alap && !elfogyott && !maNem && !napiLimit) setKerdes('alap')
   }, [keres, betolt, belepve, fiok.allapot]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -147,9 +154,11 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   } else if (aktivSor) {
     felirat = 'Aktív beváltás megnyitása'
     kattintas = () => void indit(aktivSor.tipus === 'welcome' ? 'welcome' : 'alap', aktivSor.id)
-  } else if (welcome) {
-    felirat = `Üdvözlő ajándék beváltása: ${welcome.szoveg}`
-    megjegyzes = `Az üdvözlő ajándékod ${hataridoNap(welcome.lejarat)}-ig váltható be.`
+  } else if (welcomeMa) {
+    felirat = `Üdvözlő ajándék beváltása: ${welcomeMa.szoveg}`
+    megjegyzes = wKorlat
+      ? korlatMondat(wKorlat)
+      : `Az üdvözlő ajándékod ${hataridoNap(welcomeMa.lejarat)}-ig váltható be.`
     kattintas = () => {
       setHiba(null)
       setKerdes('welcome')
@@ -171,15 +180,21 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     }
   }
 
+  // Az ajandek ma nem valthato be: a sima kedvezmeny gombja all, ez alatta
+  if (belepve && !betolt && !aktivSor && welcome && !welcomeMa && wKorlat) {
+    megjegyzes = `Az üdvözlő ajándékod (${welcome.szoveg}) ${korlatMondat(wKorlat, 'csak')} Ma a sima kedvezmény jár.`
+  }
+
   return (
     <div className="bev-blokk">
       <button type="button" className="tn-kapszula bev-gomb" onClick={kattintas} disabled={tiltva || dolgozik}>
         <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">{felirat}</span>
       </button>
 
-      {alap && kinalat && !welcome && keretSzoveg(alap, kinalat) ? (
+      {alap && kinalat && !welcomeMa && keretSzoveg(alap, kinalat) ? (
         <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
       ) : null}
+      {alap && akcioSzoveg(alap) ? <p className="bev-akcio">{akcioSzoveg(alap)}</p> : null}
       {megjegyzes ? <p className="bev-hatarido">{megjegyzes}</p> : null}
       {hiba && !kerdes ? <p className="mozi-hiba">{hiba}</p> : null}
 

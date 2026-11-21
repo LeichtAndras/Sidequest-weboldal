@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { korlatMondat, vanKorlat } from '../../fiok/napkorlat'
 import partnersData from '../../data/partners.json'
 import type { Partner } from '../../types'
 import Felirat from '../Felirat'
@@ -11,7 +12,7 @@ import { kiemelesFrissitese, useKiemeles, type MaiExtra } from '../../fiok/kieme
 import { alapAjanlat, dropAllapot, useKinalat, useSzerverIdo, type Ajanlat } from '../../fiok/kinalat'
 import { tesztKepNelkul, tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
 import { szazalek } from './AjandekKartya'
-import { honapNap, napPecset, napSzam } from '../../fiok/datum'
+import { honapNap, napPecset } from '../../fiok/datum'
 
 const partnerek = partnersData as Partner[]
 const partnerSlug = new Map(partnerek.map((p) => [p.slug, p]))
@@ -19,12 +20,13 @@ const partnerSlug = new Map(partnerek.map((p) => [p.slug, p]))
 const ORA = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })
 
 
-/** Pecset a drophoz: egy napon "nov. 20. · 18:00-20:00", tobb napon "nov. 20.-22.". */
+/** Pecset a drophoz: egy napon "nov. 20. · 18:00-20:00", tobb napon "dec. 20-ig". */
 function dropPecset(a: Ajanlat): string {
   const k = Date.parse(a.drop_kezdes!)
   const v = Date.parse(a.drop_vege!)
   if (budapestiNap(k) === budapestiNap(v)) return `${honapNap(k)} · ${ORA.format(k)}-${ORA.format(v)}`
-  return `${honapNap(k)}-${napSzam(v)}`
+  // Tobb nap: a vege, roviden, gondolatjel nelkul: "dec. 20-ig" (a matrica keskeny)
+  return `${honapNap(v).replace(/\.$/, '')}-ig`
 }
 
 /**
@@ -171,6 +173,7 @@ export default function KiemeltHely() {
   let pecset: string
   let ido: string
   let darab: string | null = null
+  let korlat: string | null = null
   let fo: { szam: string; alatta: string | null; athuzott: string | null; harsany: boolean }
   let gomb: { szoveg: string; katt?: () => void; href?: string }
 
@@ -181,6 +184,7 @@ export default function KiemeltHely() {
     slug = d.partner_slug
     nev = d.partner
     leiras = d.szoveg
+    korlat = vanKorlat(d) ? korlatMondat(d) : null
     pecset = dropPecset(d)
     ido = elo ? `Vége · ${hatra(Date.parse(d.drop_vege!) - most)}` : `Indul · ${hatra(Date.parse(d.drop_kezdes!) - most)}`
     darab = `még ${d.szabad} db`
@@ -284,6 +288,7 @@ export default function KiemeltHely() {
         <div className="kh-alja">
           <h3 className="kh-nev">{nev}</h3>
           {leiras ? <p className="kh-leiras">{leiras}</p> : null}
+          {korlat ? <p className="drop-korlat kh-korlat">{korlat}</p> : null}
           {gomb.href ? (
             <a className="tn-kapszula kh-gomb" href={gomb.href}>
               <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{gomb.szoveg}</span>

@@ -5,7 +5,7 @@ import type { Partner } from '../../types'
 import CouponCode from '../CouponCode'
 import { budapestiNap } from '../../ajanlat/valasztas'
 import { FiokHiba, alapBevaltasa, bevaltasKerese, useFiok } from '../../fiok/fiok'
-import { alapAjanlat, keretSzoveg, useKinalat } from '../../fiok/kinalat'
+import { akcioSzoveg, alapAjanlat, keretSzoveg, useKinalat } from '../../fiok/kinalat'
 import { ajandekMax, kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
 
 const DATUM = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: 'long', day: 'numeric' })
@@ -126,6 +126,7 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
       {alap && kinalat && keretSzoveg(alap, kinalat) ? (
         <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
       ) : null}
+      {alap && akcioSzoveg(alap) ? <p className="bev-akcio">{akcioSzoveg(alap)}</p> : null}
       {regisztracioSzoveg ? <p className="bev-hatarido">{regisztracioSzoveg}</p> : null}
       {belepve && napiLimit ? <p className="bev-hatarido">Ma már kértél kódot. Holnap kérhetsz újat.</p> : null}
 

@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { belepesNyitasaAjandekkal, useFiok } from '../../fiok/fiok'
-import { alapAjanlat, useKinalat } from '../../fiok/kinalat'
+import { alapAjanlat, useKinalat, ajandekAllapot } from '../../fiok/kinalat'
 import { funnelEsemeny } from '../../fiok/funnel'
 import { visszaTorlese } from '../../fiok/vissza'
 import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
@@ -57,15 +57,21 @@ function Ablak({ onBezar }: { onBezar: () => void }) {
   const azon = useId()
   const [lathato, setLathato] = useState(false)
 
-  // A valaszthato welcome ajanlatok, a kinalat RPC-bol
-  const ajanlatok = (kinalat?.ajanlatok ?? []).filter((a) => a.tipus === 'welcome' && a.szabad > 0)
+  // Az udvozlo ajandekok a kinalat RPC-bol. Az elfogyott vagy lejart is
+  // latszik (szurken, a lista vegen); a popup csak akkor jon fel, ha van
+  // valaszthato.
+  const most = Date.now()
+  const ajanlatok = (kinalat?.ajanlatok ?? [])
+    .filter((a) => a.tipus === 'welcome')
+    .sort((x, y) => Number(ajandekAllapot(x, most) !== 'szabad') - Number(ajandekAllapot(y, most) !== 'szabad'))
+  const valaszthatok = ajanlatok.filter((a) => ajandekAllapot(a, most) === 'szabad')
 
   useEffect(() => {
     const ido = window.setTimeout(() => setLathato(true), 1000)
     return () => window.clearTimeout(ido)
   }, [])
 
-  const nyitva = lathato && ajanlatok.length > 0
+  const nyitva = lathato && valaszthatok.length > 0
 
   const mostNem = () => {
     bezartaMost()
@@ -98,15 +104,16 @@ function Ablak({ onBezar }: { onBezar: () => void }) {
     belepesNyitasaAjandekkal(cimke, max)
   }
   // Ha minden ajanlatnal ugyanannyi a bevaltasi ido, kiirjuk
-  const napok = new Set(ajanlatok.map((a) => a.ervenyes_nap))
-  const nap = napok.size === 1 ? [...napok][0] : null
+  // (Beváltási ablakos ajandeknal, pl. csak dec. 3-ig, nem igaz, ezert akkor nincs)
+  const napok = new Set(valaszthatok.map((a) => a.ervenyes_nap))
+  const nap = napok.size === 1 && !valaszthatok.some((a) => a.bevalthato_ig) ? [...napok][0] : null
 
   // A legnagyobb welcome szazalek a cimbe
   const max = legnagyobbSzazalek(ajanlatok)
 
   // Osszevetes a sima (alap) kedvezmennyel ugyanezeknel a helyeknel. Ha
   // nincs mihez merni, vagy nem nagyobb, a sor elmarad.
-  const alapok = ajanlatok
+  const alapok = valaszthatok
     .map((a) => szazalek(alapAjanlat(kinalat, a.partner_slug)))
     .filter((x): x is number => x !== null)
   const alapMin = alapok.length > 0 ? Math.min(...alapok) : null
@@ -157,11 +164,14 @@ function Ablak({ onBezar }: { onBezar: () => void }) {
           <ul className="ap-lista">
             {ajanlatok.map((a, i) => {
               const sz = szazalek(a)
+              const all = ajandekAllapot(a, most)
               return (
                 <li key={a.id} style={{ '--ap-sor': i } as React.CSSProperties}>
                   <AjandekKartya
                     ajanlat={a}
                     max={max}
+                    elfogyott={all !== 'szabad'}
+                    alsoSor={all === 'lejart' ? 'Lejárt' : all === 'elfogyott' ? 'Elfogyott' : undefined}
                     onClick={() => regisztral(sz !== null ? `−${sz}% vár rád` : 'Ajándék vár rád')}
                   />
                 </li>
