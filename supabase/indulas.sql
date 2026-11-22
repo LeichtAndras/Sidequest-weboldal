@@ -602,8 +602,9 @@ begin
   if v_c.lejarat <= now() then
     return json_build_object('statusz', 'lejart');
   end if;
-  -- Beváltott nem adhato vissza. Welcome-nal az online kod kiadasa is
-  -- beváltás (a kod mar latszott); dropnal az online kod visszaadhato.
+  -- Beváltott nem adhato vissza. Welcome-nal a kodbanki online kod kiadasa
+  -- beváltás (bevaltva ki van toltve); a kozos online kod (Pixity) nem, az
+  -- visszaadhato. Dropnal az online kod visszaadhato.
   if v_c.bevaltva is not null and (v_c.tipus = 'welcome' or v_c.kod is null) then
     return json_build_object('statusz', 'mar_bevaltva');
   end if;
@@ -624,9 +625,11 @@ grant execute on function public.visszaadas(uuid) to authenticated;
 
 -- Welcome ajandek valasztasa. A regi valtozathoz kepest:
 --   * az igenyelheto idoszakon kivul nem valaszthato (meg_nem_indult, lejart)
---   * a visszaadott ajandek nem szamit (valaszthat masikat), de ugyanazt
---     ujra nem (mar_visszaadtad)
---   * kozos online kod (pl. SIDEQUEST40), kodbank nelkul
+--   * a visszaadott ajandek nem szamit: ujra valaszthat, ugyanazt is
+--     (pl. elkattintas utan)
+--   * kozos online kod (pl. SIDEQUEST40), kodbank nelkul. Ez NEM beváltás
+--     (bevaltva ures): a kodot a partner korlatozza, a hely visszaadhato, es
+--     lejaratkor (14 nap, legkesobb dec. 20.) magatol visszakerul a keretbe
 --   * a lejarat legfeljebb a beváltási ablak vege (pl. dec. 3., dec. 20.)
 create or replace function public.welcome_valasztas(p_ajanlat bigint)
 returns json
@@ -688,11 +691,6 @@ begin
     return json_build_object('statusz', 'lejart');
   end if;
 
-  if exists (select 1 from public.claims
-             where user_id = v_uid and offer_id = v_o.id and visszaadva is not null) then
-    return json_build_object('statusz', 'mar_visszaadtad');
-  end if;
-
   if public.ajanlat_szabad(v_o.id) < 1 then
     return json_build_object('statusz', 'elfogyott');
   end if;
@@ -725,7 +723,8 @@ begin
   insert into public.claims (user_id, offer_id, partner_slug, tipus, szoveg, bevaltva, lejarat, kod)
   values (
     v_uid, v_o.id, v_o.partner_slug, 'welcome', v_o.szoveg,
-    case when v_o.mod = 'online_kod' then now() end,
+    -- Kodbanki online kod: a kiadas a beváltás. Kozos kod (Pixity): nem.
+    case when v_o.mod = 'online_kod' and v_o.kozos_kod is null then now() end,
     v_lejarat,
     v_kod.code
   )
@@ -799,6 +798,14 @@ values ('baltadobalas-welcome-2026-11', 'welcome', 'baltadobalas', '50% kedvezm�
         '2026-12-03 23:59:59 Europe/Budapest',
         '2026-11-30 00:00:00 Europe/Budapest', '2026-12-03 23:59:59 Europe/Budapest', '{1,2,3,4}')
 on conflict (nev) do nothing;
+
+-- A kozos online kodos welcome igenyles (Pixity) nem beváltás: a korabban
+-- beváltottnak jelolt, meg el nem visszaadott sorok visszaadhatok legyenek
+-- (2026-11-22, a szabaly valtozasakor)
+update public.claims c set bevaltva = null
+from public.offers o
+where c.offer_id = o.id and c.tipus = 'welcome' and o.kozos_kod is not null
+  and c.kod = o.kozos_kod and c.bevaltva is not null and c.visszaadva is null;
 
 -- Ujrafuttataskor a mar meglevo sorokon is: nincs kezdo datum
 -- (2026-11-22-en az eles adatbazison kulon lefuttatva)

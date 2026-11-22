@@ -64,9 +64,17 @@ Ami már bent van az adatbázisban:
   ajándék csak hétfőtől csütörtökig, nov. 30. és dec. 3. között váltható be
   (tesztelni szimulált dátummal lehet), a Magic Rooms hétfőtől péntekig.
 - Pixity alap: közös kód `SIDEQUEST10` (kódbank nélkül, korlátlan).
-- „Mégsem kell”: a Baltadobálás ajándék beváltás előtt visszaadható
-  (a hely visszakerül, másikat választhat, ugyanazt nem). A Pixity nem,
-  mert a kód rögtön látszik.
+- „Mégsem kell” (2026-11-22 óta, a szerveren is): mindkét ajándék
+  visszaadható, amíg nincs beváltva. A hely azonnal visszakerül, és a user
+  újra választhat, ugyanazt is (pl. elkattintás után). Useronként továbbra
+  is legfeljebb egy aktív vagy beváltott ajándék; a pultnál beváltott nem
+  adható vissza.
+- Pixity: a `SIDEQUEST40` kiadása **nem beváltás** (a `bevaltva` üres marad),
+  mert a kódot a Pixity korlátozza 4 felhasználásra. Visszaadható; ha 14
+  napig (legkésőbb dec. 20. 23:59) nem adja vissza, lejár, és a hely
+  magától visszakerül. A user elfogadta: aki visszaadja, a kódot ettől még
+  felhasználhatja. A funnel „első beváltás” lépése a Pixity ajándékot ezért
+  nem számolja.
 - Törölve: a 40%-os helykitöltő ajándékok (Sugár, TimeHeist, Rage Room) a
   teszt igényléseikkel, és a `PROBA-` kódok.
 - Drop az induláskor nincs (a /drop/ oldal: „Most nincs meghirdetett drop”).
@@ -244,8 +252,8 @@ Ami már bent van az adatbázisban:
       40%) törölve; helyettük a Baltadobálás 50% és a Pixity 40%
       (2026-11-21, lásd fent).
 - [x] Pixity: közös kód (`SIDEQUEST10` alap, `SIDEQUEST40` ajándék), kódbank
-      nélkül. A 4 db-os keretet csak a mi oldalunk tartja: a kódot a
-      Pixitynek is 4 felhasználásra kell korlátoznia.
+      nélkül. A `SIDEQUEST40`-et a Pixity korlátozza 4 felhasználásra (a
+      user megerősítette); nálunk is 4 a keret.
 - [ ] A Pixity foglalási linkje (`bookingUrl` a `partners.json`-ban) hiányzik
       (lásd A pont).
 - [ ] Az első valódi dropok felvitele (az induláskor nincs drop).
