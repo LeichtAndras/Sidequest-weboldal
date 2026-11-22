@@ -199,6 +199,9 @@ as $$
           'mod', o.mod,
           'keret', o.keret,
           'korlatlan', o.tipus = 'alap',
+          -- Kozos online kod (pl. Pixity SIDEQUEST10): belepes nelkul is kerheto.
+          -- Maga a kod nincs itt, csak a kereskor jon.
+          'kozos', o.kozos_kod is not null,
           'szabad', public.ajanlat_szabad(o.id),
           'napi_limit', o.napi_limit,
           'napok', o.napok,

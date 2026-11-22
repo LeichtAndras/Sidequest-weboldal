@@ -78,6 +78,19 @@ Ami már bent van az adatbázisban:
 - Törölve: a 40%-os helykitöltő ajándékok (Sugár, TimeHeist, Rage Room) a
   teszt igényléseikkel, és a `PROBA-` kódok.
 - Drop az induláskor nincs (a /drop/ oldal: „Most nincs meghirdetett drop”).
+- **Alap kedvezmény belépés nélkül** (2026-11-22, `supabase/anonim.sql`,
+  lefuttatva, előtte rollbackes próba): az alap kedvezmény mindenkié, a 16
+  év alattiaké is. A regisztrációs lapon „Regisztráció nélkül folytatom”;
+  ha a látogató ezen a látogatáson már elutasította („Most nem” vagy
+  bezárta), a Beváltom rögtön a megerősítésre visz. Helyszínen ugyanaz a
+  képernyő („Vendég” a név helyén, alatta egy sor a regisztrációról); a
+  Pixity közös kódja (`SIDEQUEST10`) belépés nélkül is jár; kódbankos
+  partnernél belépés kell. Az üdvözlő ajándék és a drop csak belépve.
+  A szerver `alap_bevaltas_anonim()`: `claims` sor üres `user_id`-val és
+  `anonim = true`-val, személyes adat nélkül; Supabase anonim auth nincs.
+- **Az anonim beváltás nem ellenőrzött:** nincs spamvédelem (nincs mihez
+  kötni), napi limit sincs; az admin listán így is jelölve, a száma
+  felfelé torzulhat. A funnel „első beváltás” lépése nem számolja.
 
 ### A) Az élesítő push ELŐTT
 
@@ -112,11 +125,14 @@ Ami már bent van az adatbázisban:
       akkor jelenik meg (kártya, ajándék, Fiókom, Kódjaim). Addig rejtve.
 - [ ] Az ág rebase-elése a `main`-re (`ce6fe4a`, TimeHeist leírás), hogy a
       push ne írja felül.
-- [ ] A szerver kapcsolója: `npm run partnerek-sql`, majd a
-      `supabase/partnerek.sql` futtatása, hogy a `partners.uj_bevaltas` a
-      Pixitynél, a Baltadobálásnál és a Sugár Bowlingnál true legyen
-      (a többinél false). Ez nélkül a szerver a sima látogatónak
-      „Ennél a helynél még nem működik” választ ad. A push-sal egy időben.
+- [x] A szerver kapcsolója: a `partners.uj_bevaltas` a Pixitynél, a
+      Baltadobálásnál és a Sugár Bowlingnál true (2026-11-22, a
+      `supabase/anonim.sql`-lel együtt; a belépés nélküli beváltáshoz kell).
+      Az élő oldalon ettől nincs változás (ott az új rendszer ki van
+      kapcsolva, Supabase-hívás sincs), a push az indulás. Ha később
+      `npm run partnerek-sql` / `supabase/partnerek.sql` fut, ugyanezt adja
+      (a `partners.json` szerint). Ellenőrzés: a többinél false, a Yoáronnál
+      és a Rage Roomnál is.
 
 ### B) Az élesítő push (csak a user kifejezett go-live jóváhagyásával)
 
