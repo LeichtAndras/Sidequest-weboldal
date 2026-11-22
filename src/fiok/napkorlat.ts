@@ -108,3 +108,15 @@ export function mikortolGomb(a: Korlatos): string {
   const hetnap = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(nev)
   return `${nagy(TOL[hetnap])} váltható be`
 }
+
+/**
+ * A foglalasi tanacs napkorlatos ajandeknal: "Hétfőtől csütörtökig foglalj
+ * időpontot, nov. 30. és dec. 3. között." (gondolatjel nelkul).
+ */
+export function foglalasMondat(a: Korlatos): string {
+  const n = napok(a)
+  const ablak = ablakResz(a)
+  const mikorNap = n ? nagy(napResz(n)) : null
+  if (mikorNap) return `${mikorNap} foglalj időpontot${ablak ? `, ${ablak}` : ''}.`
+  return ablak ? `Foglalj időpontot ${ablak}.` : 'Foglalj időpontot.'
+}

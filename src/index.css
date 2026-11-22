@@ -5236,3 +5236,27 @@ html.fs-van {
 .bl-folytatas .fk-gomb-masod {
   width: 100%;
 }
+
+/* A beváltási lepesben a hely foglalasi oldala */
+.tn-lepes-link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Napkorlatos ajandek: foglalasi tanacs a hely foglalasi oldalaval */
+.aj-foglalas {
+  margin: 0.5rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+.aj-foglalas a {
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

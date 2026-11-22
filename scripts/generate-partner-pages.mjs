@@ -78,10 +78,15 @@ function rovidLeiras(szoveg, max = LEIRAS_MAX) {
 function metaBlokk(partner) {
   const url = `${SITE_URL}/${partner.slug}/`
   const kep = partner.image ? `${SITE_URL}${partner.image}` : `${SITE_URL}/sidequest-logo.png`
-  const cim = `${partner.name}: ${partner.discount} kedvezmény | SideQuest`
+  // Az uj rendszerben a kedvezmeny az adatbazisbol jon (pl. akcioban 25%), a
+  // statikus szam rossz lehet: a cimben es a megosztasi elonezetben nincs %
+  const kedvezmeny = partner.ujBevaltas ? 'kedvezmény' : `${partner.discount} kedvezmény`
+  const cim = partner.ujBevaltas ? `${partner.name} kedvezmény | SideQuest` : `${partner.name}: ${kedvezmeny} | SideQuest`
   const leiras =
     partner.description?.trim() ||
-    `${partner.name} ${partner.discount} kedvezménnyel, SideQuest-tel. ${partner.redeem}.`
+    (partner.ujBevaltas
+      ? `${partner.name} kedvezménnyel, SideQuest-tel.`
+      : `${partner.name} ${partner.discount} kedvezménnyel, SideQuest-tel. ${partner.redeem}.`)
   // A kereso leiras rovid, a megosztasi elonezete maradhat teljes.
   // A meta tagek egy soros ertekek, ezert a bekezdeskozoket osszevonjuk.
   const rovid = rovidLeiras(leiras)
@@ -95,12 +100,12 @@ function metaBlokk(partner) {
     `<meta property="og:site_name" content="SideQuest" />`,
     `<meta property="og:locale" content="hu_HU" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:title" content="${esc(`${partner.name} ${partner.discount} kedvezmény`)}" />`,
+    `<meta property="og:title" content="${esc(`${partner.name} ${kedvezmeny}`)}" />`,
     `<meta property="og:description" content="${esc(egysoros)}" />`,
     `<meta property="og:image" content="${kep}" />`,
     `<meta property="og:image:alt" content="${esc(kepLeiras(partner))}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${esc(`${partner.name} ${partner.discount} kedvezmény`)}" />`,
+    `<meta name="twitter:title" content="${esc(`${partner.name} ${kedvezmeny}`)}" />`,
     `<meta name="twitter:description" content="${esc(egysoros)}" />`,
     `<meta name="twitter:image" content="${kep}" />`,
   ]

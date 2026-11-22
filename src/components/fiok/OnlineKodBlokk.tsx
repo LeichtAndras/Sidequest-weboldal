@@ -196,13 +196,7 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
       {regisztracioSzoveg && !anonimLatszik ? <p className="bev-hatarido">{regisztracioSzoveg}</p> : null}
       {belepve && napiLimit ? <p className="bev-hatarido">Ma már kértél kódot. Holnap kérhetsz újat.</p> : null}
 
-      {(belepve || anonimLatszik) && partner.bookingUrl ? (
-        <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={partner.bookingUrl} target="_blank" rel="noopener noreferrer">
-          <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '4.4cqw' }}>
-            Foglalás az oldalukon
-          </span>
-        </a>
-      ) : null}
+      {/* A foglalasi gomb (Időpontfoglalás) a kartya reszleteiben van, belepve es nelkule is */}
 
       {hiba && !kerdes ? <p className="mozi-hiba">{hiba}</p> : null}
 

@@ -1,21 +1,53 @@
+import type { ReactNode } from 'react'
 import type { Partner } from '../types'
 import Felirat from './Felirat'
 import CouponCode from './CouponCode'
 import ShareButton from './ShareButton'
-import { InfoIcon, MapPinIcon } from './Icons'
+import { CalendarIcon, InfoIcon, MapPinIcon } from './Icons'
 import BevaltasBlokk from './fiok/BevaltasBlokk'
 import OnlineKodBlokk from './fiok/OnlineKodBlokk'
 import { useUjRendszer } from '../fiok/kapcsolo'
 
+/** "a" vagy "az" a nev elott (maganhangzoval kezdodo nevnel "az"). */
+const nevelo = (nev: string) => (/^[aáeéiíoóöőuúüű]/i.test(nev) ? 'az' : 'a')
+
 /**
- * Az uj rendszerben a beváltás a weboldalon tortenik, ezert a regi (QR,
- * kozos kod) lepesek helyett ezek allnak. A regi oldalon a partner sajat
- * lepesei maradnak. Az alap kedvezmenyhez nem kell fiok (16 even aluliak
- * is beválthatjak), ezert az elso lepes nem a belepes.
+ * Az uj rendszerben a beváltás a weboldalon tortenik: a lepesek a foglalasi
+ * beallitasbol (partners.json "booking") keszulnek, belepve es nelkule is
+ * ugyanazok. A Beváltom gombot csak a helyszinen kell megnyomni. A regi
+ * oldalon a partner sajat lepesei maradnak.
  */
-const UJ_LEPESEK: Record<string, string[]> = {
-  helyszini: ['Menj el a helyszínre', 'A pultnál nyomd meg a Beváltom gombot', 'Mutasd meg a képernyőt'],
-  online_kod: ['Nyomd meg a Kódot kérek gombot', 'Másold ki a kódot', 'Foglalj online, és fizetéskor írd be a kódot'],
+function ujLepesek(partner: Partner): ReactNode[] {
+  const link = (szoveg: string) =>
+    partner.bookingUrl ? (
+      <a className="tn-lepes-link" href={partner.bookingUrl} target="_blank" rel="noopener noreferrer">
+        {szoveg}
+      </a>
+    ) : (
+      szoveg
+    )
+  const oldalan = `${nevelo(partner.name)} ${partner.name} oldalán`
+
+  if (partner.redemptionMode === 'online_kod') {
+    return [
+      'Nyomd meg a Kódot kérek gombot',
+      'Másold ki a kódot',
+      <>Foglalj online {link(oldalan)}, és fizetéskor írd be a kódot</>,
+    ]
+  }
+  const elso =
+    partner.booking === 'kotelezo' ? (
+      <>Foglalj időpontot {link(oldalan)}</>
+    ) : partner.booking === 'ajanlott' ? (
+      <>Érdemes előre foglalni {link(oldalan)}</>
+    ) : (
+      'Menj el a helyszínre'
+    )
+  return [
+    elso,
+    'A helyszínen, fizetés előtt nyomd meg a Beváltom gombot',
+    'A megjelenő képernyőt mutasd meg a pultnál (5 percig érvényes)',
+  ]
 }
 
 const terkepLink = (cim: string) =>
@@ -24,10 +56,8 @@ const terkepLink = (cim: string) =>
 /** A lenyitott resz tartalma, a kartya folytatasakent, torfeher alapon. */
 export default function ThumbDetails({ partner }: { partner: Partner }) {
   const uj = useUjRendszer(partner)
-  const lepesek =
-    uj && partner.redemptionMode && UJ_LEPESEK[partner.redemptionMode]
-      ? UJ_LEPESEK[partner.redemptionMode]
-      : (partner.steps?.filter((lepes) => lepes.trim() !== '') ?? [])
+  const lepesek: ReactNode[] =
+    uj && partner.redemptionMode ? ujLepesek(partner) : (partner.steps?.filter((lepes) => lepes.trim() !== '') ?? [])
 
   return (
     <div className="tn-panel-belso">
@@ -76,6 +106,18 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         </div>
       ) : null}
 
+      {/* A hely sajat foglalasi oldala, uj lapon; belepve es nelkule is */}
+      {partner.bookingUrl ? (
+        <div className="tn-panel-blokk">
+          <a href={partner.bookingUrl} target="_blank" rel="noopener noreferrer" className="tn-kapszula tn-kapszula-panel">
+            <CalendarIcon className="tn-kapszula-ikon" />
+            <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '4.4cqw' }}>
+              {partner.bookingLabel ?? 'Időpontfoglalás'}
+            </span>
+          </a>
+        </div>
+      ) : null}
+
       {lepesek.length > 0 ? (
         <div className="tn-panel-blokk">
           <Felirat
@@ -86,7 +128,7 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
           />
           <ol className="tn-lepesek">
             {lepesek.map((lepes, index) => (
-              <li key={lepes} className="tn-lepes">
+              <li key={index} className="tn-lepes">
                 <span className="tn-lepes-szam">{index + 1}</span>
                 <span>{lepes}</span>
               </li>

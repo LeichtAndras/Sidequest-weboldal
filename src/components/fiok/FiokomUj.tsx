@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import BelepesAblak from './BelepesAblak'
 import Kodjaim, { KodMasolo, Visszaadas } from './Kodjaim'
+import AjandekFoglalas from './AjandekFoglalas'
 import { bevalthatoMost, korlatMondat, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
 import { kepernyoEl, partnerek, useBevaltas, usePartnerNev } from './BevaltasFolyamat'
@@ -277,7 +278,7 @@ function Ajandek({
             <KodMasolo kod={c.kod} />
             {foglalas ? (
               <a className="tn-kapszula mozi-gomb ap-cta fk-fo-gomb" href={foglalas} target="_blank" rel="noopener noreferrer">
-                <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Foglalás az oldalukon</span>
+                <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Időpontfoglalás</span>
               </a>
             ) : null}
             {/* Mégsem kell a kozos online kodnal is (Pixity): nem szamit beváltásnak */}
@@ -290,6 +291,7 @@ function Ajandek({
         ) : (
           <>
             {korlat ? <p className="fk-jegy-napok">{korlatMondat(korlat)}</p> : null}
+            <AjandekFoglalas ajanlat={korlat} />
             <p className="fk-szoveg">
               A pultnál váltod be: ott nyomd meg a gombot, és mutasd a képernyőt. A kódod is ott jelenik meg.
             </p>

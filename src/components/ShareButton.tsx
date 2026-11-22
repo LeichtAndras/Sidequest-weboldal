@@ -47,13 +47,15 @@ export default function ShareButton({ partner, className, ikonOsztaly, felirat }
   async function megoszt() {
     const url = partnerUrl(partner.slug)
     const most = uj ? kinalatMost() : null
-    const kedvezmeny = (most ? alapAjanlat(most, partner.slug)?.jelveny : null) ?? partner.discount
+    // A statikus szam (partners.json) az uj rendszerben rossz lehet: ha meg
+    // nincs betoltve az adat, % nelkul
+    const kedvezmeny = (most ? alapAjanlat(most, partner.slug)?.jelveny : null) ?? (uj ? null : partner.discount)
 
     if (navigator.share) {
       try {
         await navigator.share({
           title: partner.name,
-          text: `${partner.name}: ${kedvezmeny} kedvezmény SideQuest-tel`,
+          text: kedvezmeny ? `${partner.name}: ${kedvezmeny} kedvezmény SideQuest-tel` : `${partner.name}: kedvezmény SideQuest-tel`,
           url,
         })
         return

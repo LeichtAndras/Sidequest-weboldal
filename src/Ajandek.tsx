@@ -17,6 +17,7 @@ import { ajandekAllapot, hataridoNap, kinalatFrissitese, useKinalat, type Ajanla
 import { korlatMondat, pipaSzoveg, vanKorlat } from './fiok/napkorlat'
 import { Visszaadas } from './components/fiok/Kodjaim'
 import { partnerek } from './components/fiok/BevaltasFolyamat'
+import AjandekFoglalas from './components/fiok/AjandekFoglalas'
 import { visszaCim, visszaOlvasasa, visszaTorlese } from './fiok/vissza'
 
 /**
@@ -239,6 +240,7 @@ export default function Ajandek() {
                       {korlatMondat(kinalat.ajanlatok.find((a) => a.id === sajat.offer_id)!)}
                     </p>
                   ) : null}
+                  <AjandekFoglalas ajanlat={kinalat?.ajanlatok.find((a) => a.id === sajat.offer_id)} />
                   {sajat.kod ? (
                     <>
                       {/* Online kod (Pixity): a kod itt, foglalaskor kell beirni */}
@@ -347,6 +349,7 @@ export default function Ajandek() {
                           {all === 'szabad' && (vanKorlat(a) || a.feltetel || a.bevalthato_ig) ? (
                             <p className="aj-ajandek-info">{ajandekInfo(a)}</p>
                           ) : null}
+                          {all === 'szabad' ? <AjandekFoglalas ajanlat={a} className="aj-ajandek-info" /> : null}
                         </li>
                       )
                     })}
@@ -553,6 +556,7 @@ function SikerGombok({
   const online = ajanlat.mod === 'online_kod'
   return (
     <>
+      <AjandekFoglalas ajanlat={ajanlat} />
       {online && igenyles?.kod ? <CouponCode code={igenyles.kod} /> : null}
       {online && igenyles?.kod ? <FoglalasLink slug={ajanlat.partner_slug} /> : null}
       {/* Ha egy hely beváltás gombjarol jott: oda vissza, nyitott beváltással */}
@@ -611,13 +615,13 @@ function ajandekInfo(a: Ajanlat): string {
   return reszek.join(' ')
 }
 
-/** "Foglalás az oldalukon", ha a helynek van foglalasi oldala. */
+/** "Időpontfoglalás", ha a helynek van foglalasi oldala. */
 function FoglalasLink({ slug }: { slug: string }) {
   const url = partnerek.get(slug)?.bookingUrl
   return url ? (
     <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={url} target="_blank" rel="noopener noreferrer">
       <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '0.9rem' }}>
-        Foglalás az oldalukon
+        Időpontfoglalás
       </span>
     </a>
   ) : null

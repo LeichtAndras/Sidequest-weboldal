@@ -159,7 +159,7 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
               {foglalas ? (
                 <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={foglalas} target="_blank" rel="noopener noreferrer">
                   <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '0.9rem' }}>
-                    Foglalás az oldalukon
+                    Időpontfoglalás
                   </span>
                 </a>
               ) : null}

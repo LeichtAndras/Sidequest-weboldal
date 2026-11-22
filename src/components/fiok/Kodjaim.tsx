@@ -192,7 +192,7 @@ function Jegy({
 
       {allapot === 'aktiv' && c.kod && foglalas ? (
         <a className="fk-gomb-masod fk-jegy-gomb" href={foglalas} target="_blank" rel="noopener noreferrer">
-          Foglalás az oldalukon
+          Időpontfoglalás
         </a>
       ) : null}
 
