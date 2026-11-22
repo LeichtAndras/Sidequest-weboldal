@@ -53,6 +53,13 @@ export type Kinalat = {
 }
 
 let adat: Kinalat | null = null
+
+/**
+ * A mar betoltott kinalat, feliratkozas es letoltes nelkul (null, ha meg
+ * nincs). Ott hasznald, ahol egy kattintashoz kell, es nem szabad miatta
+ * Supabase-t hivni (pl. a regi rendszerben maradt kartya megosztas gombja).
+ */
+export const kinalatMost = (): Kinalat | null => adat
 let folyamatban: Promise<void> | null = null
 const figyelok = new Set<() => void>()
 

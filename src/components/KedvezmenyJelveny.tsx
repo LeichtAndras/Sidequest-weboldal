@@ -26,12 +26,20 @@ function matricaSzoveg(jelveny: string): string {
 /**
  * Az uj rendszerben: az alap ajanlat jelvenye matricaban, a popup
  * matricainak stilusaban (lekerekitett lap, sotetkek korvonal, kemeny
- * arnyek, enyhe dontes). Csak itt toltjuk a kinalatot. Amig nem toltott be,
- * a kartya mostani szama all benne, hogy ne villanjon.
+ * arnyek, enyhe dontes). Csak itt toltjuk a kinalatot. Amig nem toltott be
+ * (es az elorenderelt HTML-ben), a matrica helye megvan, de lathatatlan: a
+ * statikus szam (pl. 10%) rossz lehet, ha az adatbazisban akcio van (25%).
  */
 function UjJelveny({ partner }: { partner: Partner }) {
   const kinalat = useKinalat()
-  const szoveg = kinalat ? alapAjanlat(kinalat, partner.slug)?.jelveny : partner.discount
+  if (!kinalat) {
+    return (
+      <span className="hk-matrica" style={{ visibility: 'hidden' }} aria-hidden="true">
+        {matricaSzoveg(partner.discount)}
+      </span>
+    )
+  }
+  const szoveg = alapAjanlat(kinalat, partner.slug)?.jelveny
   return szoveg ? (
     <span className="hk-matrica" aria-label={`${szoveg} kedvezmény`}>
       {matricaSzoveg(szoveg)}

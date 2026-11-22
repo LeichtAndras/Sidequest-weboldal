@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Partner } from '../types'
 import { partnerUrl } from '../site'
 import { CheckIcon, ShareIcon } from './Icons'
+import { useUjRendszer } from '../fiok/kapcsolo'
+import { alapAjanlat, kinalatMost } from '../fiok/kinalat'
 
 type Props = {
   partner: Partner
@@ -17,6 +19,9 @@ const ALAP_STILUS =
 
 export default function ShareButton({ partner, className, ikonOsztaly, felirat }: Props) {
   const [copied, setCopied] = useState(false)
+  // Az uj rendszerben a mai kedvezmeny az adatbazisbol (pl. akcioban 25%).
+  // Csak a mar betoltott kinalatot olvassuk: a gomb maga nem hiv Supabase-t.
+  const uj = useUjRendszer(partner)
   const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -41,12 +46,14 @@ export default function ShareButton({ partner, className, ikonOsztaly, felirat }
 
   async function megoszt() {
     const url = partnerUrl(partner.slug)
+    const most = uj ? kinalatMost() : null
+    const kedvezmeny = (most ? alapAjanlat(most, partner.slug)?.jelveny : null) ?? partner.discount
 
     if (navigator.share) {
       try {
         await navigator.share({
           title: partner.name,
-          text: `${partner.name}: ${partner.discount} kedvezmény SideQuest-tel`,
+          text: `${partner.name}: ${kedvezmeny} kedvezmény SideQuest-tel`,
           url,
         })
         return
