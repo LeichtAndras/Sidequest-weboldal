@@ -19,6 +19,16 @@ export type Partner = {
   /** Online partnernel a foglalasi oldal, ide visz a kod mellett a gomb. */
   bookingUrl?: string
   /**
+   * Kell-e elore foglalni: kotelezo (csak idoponttal), ajanlott (erdemes, de
+   * foglalas nelkul is lehet), nincs (csak menj el). Ebbol keszulnek a
+   * beváltási lepesek az uj rendszerben.
+   */
+  booking?: 'kotelezo' | 'ajanlott' | 'nincs'
+  /** A foglalasi gomb felirata, ha nem "Időpontfoglalás" (pl. "Jegyvásárlás", "Asztalfoglalás"). */
+  bookingLabel?: string
+  /** Foglalasi tudnivalo az ajandek mellett (pl. "Online legalább 24 órával előtte foglalj, aznapra telefonon."). */
+  bookingNote?: string
+  /**
    * A helyszinkep fajlneve a /public/venues mappabol, pl. "base-bar.webp".
    * Az npm run helyszinek irja be. Uj hely eseten eleg ezt megadni.
    */

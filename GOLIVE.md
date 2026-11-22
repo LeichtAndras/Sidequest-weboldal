@@ -120,9 +120,22 @@ Ami már bent van az adatbázisban:
       maradhat.
 - [ ] A többi teszt adat (1. pont): teszt igénylések, PROBA partnerek,
       anonim userek, funnel események, beváltási számlálók.
-- [ ] **Pixity foglalási link**: a user küldi. `bookingUrl` a
-      `partners.json`-ban a Pixitynél; a „Foglalás az oldalukon” gomb csak
-      akkor jelenik meg (kártya, ajándék, Fiókom, Kódjaim). Addig rejtve.
+- [x] **Foglalási oldalak** (2026-11-22): minden partnernél `booking`
+      (`kotelezo` / `ajanlott` / `nincs`) és `bookingUrl` a
+      `partners.json`-ban, a hely saját oldaláról (nem viszonteladó), mind
+      megnyitva és ellenőrizve. A kártyán „Időpontfoglalás” gomb (új lapon),
+      belépve és nélküle is; az új rendszerben a beváltás lépései ebből
+      készülnek. **Figyelem:** a push után a régi rendszerű helyeknél is
+      megjelenik az „Időpontfoglalás” gomb, ahol van `bookingUrl`
+      (TimeHeist, Magic Rooms, Leonoria, Rage Room, Szelfimúzeum, Sugár Mozi,
+      Base Bar); a Yoáronnál nincs. A user jóváhagyta (2026-11-22). A gomb
+      felirata `bookingLabel`: „Jegyvásárlás” (Szelfimúzeum, Sugár Mozi),
+      „Asztalfoglalás” (Base Bar), a többinél „Időpontfoglalás”. A
+      Baltadobálás `ajanlott` (az oldaluk szerint foglalás nélkül is lehet
+      menni); az ajándék mellett: „Online legalább 24 órával előtte foglalj,
+      aznapra telefonon.” (`bookingNote`).
+- [x] A három új rendszerű partner oldalcíme és megosztási előnézete %
+      nélkül („Baltadobálás kedvezmény”), mert a statikus szám rossz lehet.
 - [ ] Az ág rebase-elése a `main`-re (`ce6fe4a`, TimeHeist leírás), hogy a
       push ne írja felül.
 - [x] A szerver kapcsolója: a `partners.uj_bevaltas` a Pixitynél, a
@@ -270,8 +283,7 @@ Ami már bent van az adatbázisban:
 - [x] Pixity: közös kód (`SIDEQUEST10` alap, `SIDEQUEST40` ajándék), kódbank
       nélkül. A `SIDEQUEST40`-et a Pixity korlátozza 4 felhasználásra (a
       user megerősítette); nálunk is 4 a keret.
-- [ ] A Pixity foglalási linkje (`bookingUrl` a `partners.json`-ban) hiányzik
-      (lásd A pont).
+- [x] A Pixity foglalási linkje: https://www.pixity.hu/hu/booking (2026-11-22).
 - [ ] Az első valódi dropok felvitele (az induláskor nincs drop).
 
 ## 4. Régi rendszer maradványai
