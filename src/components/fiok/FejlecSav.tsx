@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { csoport, kepernyoEl } from './BevaltasFolyamat'
-import { useFiok, valaszthat, welcomeAllapot, type Igenyles } from '../../fiok/fiok'
+import { regisztracioNyitasa, useFiok, valaszthat, welcomeAllapot, type Igenyles } from '../../fiok/fiok'
+import { ajandekMax } from '../../fiok/bevaltasKeres'
+import { visszaTorlese } from '../../fiok/vissza'
 import {
   dropAllapot,
   kiemeltDrop,
@@ -164,9 +166,25 @@ function FiokGomb() {
     return <span className="fs-gomb fs-fiok-hely fs-betolt" aria-hidden="true" />
   }
 
-  // Kijelentkezve egyelore nincs gomb itt (a kiemelt hely ne kapjon versenytarsat);
-  // a regisztracio a hely kartyajarol es a popupbol indul
-  if (fiok.allapot === 'kint') return null
+  // Kijelentkezve: "Regisztráció" kis ajandek ikonnal, ugyanabban a stilusban,
+  // mint a Fiókom. Mindig latszik (a "Most nem" utan is). A regisztracios lap
+  // nyilik; ott all, hogy a meglevo fiokkal ugyanigy lehet belepni.
+  if (fiok.allapot === 'kint') {
+    return (
+      <button
+        type="button"
+        className="fs-gomb fs-regisztracio"
+        onClick={() => {
+          // Nem egy helyrol jon: regisztracio utan nincs visszaut
+          visszaTorlese()
+          regisztracioNyitasa(ajandekMax(kinalat))
+        }}
+      >
+        <AjandekIkon className="fs-ikon" />
+        Regisztráció
+      </button>
+    )
+  }
 
   // Belepve: monogram es "Fiókom"; ajandek jelveny, ha valami var ra
   const w = welcomeAllapot(fiok.igenylesek)
@@ -213,16 +231,7 @@ function AjandekJelveny({ db }: { db: number }) {
   return (
     <>
       <span className="fs-jelveny" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path
-            d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3.5-6-3.5-5 0M12 7c1.5-3.5 6-3.5 5 0"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <AjandekIkon />
         {db > 1 ? <span className="fs-jelveny-szam">{db}</span> : null}
       </span>
       {tipp ? (
@@ -231,5 +240,21 @@ function AjandekJelveny({ db }: { db: number }) {
         </span>
       ) : null}
     </>
+  )
+}
+
+/** Ajandek doboz ikon (a Fiókom jelvenyen es a Regisztráció gombon). */
+function AjandekIkon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3.5-6-3.5-5 0M12 7c1.5-3.5 6-3.5 5 0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   )
 }
