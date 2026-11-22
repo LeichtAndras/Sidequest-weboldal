@@ -13,6 +13,7 @@ import {
 import { useUjRendszer } from '../../fiok/kapcsolo'
 import { funnelEsemeny } from '../../fiok/funnel'
 import { visszaOlvasasa, visszaTorlese } from '../../fiok/vissza'
+import { anonimFolytatas, elutasitottaMost } from '../../fiok/bevaltasKeres'
 
 type Lepes = 'email' | 'kod' | 'profil' | 'kesz'
 
@@ -122,6 +123,19 @@ export default function BelepesAblak() {
   }, [varakozas])
 
   if (!fiok.ablak) return null
+
+  // A "Beváltom" gombrol nyitott lapot bezarta regisztracio nelkul: ezen a
+  // latogataskor a gomb mar rogton a beváltásra visz
+  const bezar = () => {
+    if (fiok.ablakFolytatas && lepes === 'email') elutasitottaMost()
+    belepesBezarasa()
+  }
+  const folytatas = () => {
+    const slug = fiok.ablakFolytatas
+    elutasitottaMost()
+    belepesBezarasa()
+    if (slug) anonimFolytatas(slug)
+  }
 
   async function futtat(munka: () => Promise<void>) {
     setDolgozik(true)
@@ -235,7 +249,7 @@ export default function BelepesAblak() {
       aria-modal="true"
       aria-labelledby={`${azon}-cim`}
       onClick={(e) => {
-        if (e.target === e.currentTarget) belepesBezarasa()
+        if (e.target === e.currentTarget) bezar()
       }}
     >
       {/* A keret azert kell, hogy a matrica kilohessen a lap fole: a lap gorog, igy levagna */}
@@ -246,7 +260,7 @@ export default function BelepesAblak() {
         <div className="fiok-lap mozi-oldal-panel ap-lap">
           <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
             <span className="ap-fogo" aria-hidden="true" />
-            <button type="button" className="fiok-zaro" onClick={belepesBezarasa} aria-label="Bezárás">
+            <button type="button" className="fiok-zaro" onClick={bezar} aria-label="Bezárás">
               <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
               </svg>
@@ -306,6 +320,14 @@ export default function BelepesAblak() {
                 >
                   <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{dolgozik ? 'Küldés...' : 'Kód küldése'}</span>
                 </button>
+                {/* Az alap kedvezmeny regisztracio nelkul is jar (pl. 16 even aluliaknak) */}
+                {fiok.ablakFolytatas ? (
+                  <div className="bl-folytatas">
+                    <button type="button" className="fk-gomb-masod" onClick={folytatas} disabled={dolgozik}>
+                      Regisztráció nélkül folytatom
+                    </button>
+                  </div>
+                ) : null}
               </form>
             ) : null}
 

@@ -4,6 +4,7 @@ import { belepesNyitasaAjandekkal, useFiok } from '../../fiok/fiok'
 import { alapAjanlat, useKinalat, ajandekAllapot } from '../../fiok/kinalat'
 import { funnelEsemeny } from '../../fiok/funnel'
 import { visszaTorlese } from '../../fiok/vissza'
+import { elutasitottaMost } from '../../fiok/bevaltasKeres'
 import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
 
 const KULCS = 'sq-ajandek-popup'
@@ -75,6 +76,8 @@ function Ablak({ onBezar }: { onBezar: () => void }) {
 
   const mostNem = () => {
     bezartaMost()
+    // Ezen a latogataskor a "Beváltom" mar nem kerdez regisztraciot
+    elutasitottaMost()
     onBezar()
   }
 

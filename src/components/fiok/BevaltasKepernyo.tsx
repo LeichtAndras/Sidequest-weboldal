@@ -7,6 +7,7 @@ import type { AktivBevaltas } from '../../fiok/fiok'
 import { alapAjanlat, useKinalat } from '../../fiok/kinalat'
 import { TagIcon } from '../Icons'
 import { napPecset } from '../../fiok/datum'
+import { ajandekMax } from '../../fiok/bevaltasKeres'
 
 const partnerek = partnersData as Partner[]
 
@@ -142,7 +143,8 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
             <div className="bk-csoport">
               {/* A mai datum, a kiemelt hely pecsetjenek stilusaban (a szerver ideje szerint) */}
               <p className="kh-pecset bk-datum">{napPecset(lejart ? bevaltas.lejarat : most)}</p>
-              <p className="bk-keresztnev">{bevaltas.keresztnev}</p>
+              {/* Belepes nelkul nincs nev: "Vendég" all a helyen, hogy a kepernyo ugyanaz maradjon */}
+              <p className="bk-keresztnev">{bevaltas.keresztnev || 'Vendég'}</p>
               {/* Lejarat utan az ora megall a lejarat pillanatan */}
               <p className="bk-ora" role="timer" aria-live="off">
                 {ORA_FORMA.format(lejart ? bevaltas.lejarat : most)}
@@ -170,6 +172,13 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
           </div>
 
           <p className="bk-tipp">Mutasd meg a pultnál.</p>
+          {bevaltas.anonim ? (
+            <p className="bk-anonim-sor">
+              {ajandekMax(kinalat) !== null
+                ? `Regisztrálj, és válassz egy ajándékot: akár ${ajandekMax(kinalat)}%`
+                : 'Regisztrálj, és válassz egy ajándékot'}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>,

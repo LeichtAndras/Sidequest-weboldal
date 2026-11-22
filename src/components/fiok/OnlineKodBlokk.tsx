@@ -4,9 +4,37 @@ import { createPortal } from 'react-dom'
 import type { Partner } from '../../types'
 import CouponCode from '../CouponCode'
 import { budapestiNap } from '../../ajanlat/valasztas'
-import { FiokHiba, alapBevaltasa, bevaltasKerese, useFiok } from '../../fiok/fiok'
+import { FiokHiba, alapBevaltasa, alapBevaltasaAnonim, anonimKerese, bevaltasKerese, useFiok } from '../../fiok/fiok'
 import { akcioSzoveg, alapAjanlat, keretSzoveg, useKinalat } from '../../fiok/kinalat'
-import { ajandekMax, kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
+import {
+  ajandekMax,
+  belepesNelkulMehet,
+  kartyaMutatasa,
+  regisztracioBevaltashoz,
+  useBevaltasCimbol,
+} from '../../fiok/bevaltasKeres'
+
+const ANONIM_KOD = 'sq-anon-kod'
+
+/** A belepes nelkul kert kozos kod (pl. SIDEQUEST10), hogy ujratolteskor is latszodjon. */
+function anonimKodOlvasasa(slug: string): { kod: string; lejarat: string } | null {
+  try {
+    const k = (JSON.parse(localStorage.getItem(ANONIM_KOD) ?? '{}') as Record<string, { kod: string; lejarat: string }>)[slug]
+    return k && Date.parse(k.lejarat) > Date.now() ? k : null
+  } catch {
+    return null
+  }
+}
+
+function anonimKodMentese(slug: string, kod: string, napok: number) {
+  try {
+    const t = JSON.parse(localStorage.getItem(ANONIM_KOD) ?? '{}') as Record<string, { kod: string; lejarat: string }>
+    t[slug] = { kod, lejarat: new Date(Date.now() + napok * 864e5).toISOString() }
+    localStorage.setItem(ANONIM_KOD, JSON.stringify(t))
+  } catch {
+    // Tarolo nelkul csak most latszik
+  }
+}
 
 const DATUM = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: 'long', day: 'numeric' })
 
@@ -22,6 +50,12 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   const [kerdes, setKerdes] = useState(false)
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
+  // Belepes nelkul (kozos kodnal): a megerosites es a kapott kod
+  const [anonim, setAnonim] = useState(false)
+  const [anonimKod, setAnonimKod] = useState<{ kod: string; lejarat: string } | null>(null)
+  useEffect(() => {
+    setAnonimKod(anonimKodOlvasasa(partner.slug))
+  }, [partner.slug])
 
   const alap = alapAjanlat(kinalat, partner.slug)
   const sajat = (fiok.igenylesek ?? []).filter((c) => c.partner_slug === partner.slug && c.kod)
@@ -53,6 +87,10 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     if (!keres) return
     if (fiok.allapot === 'kint') {
       bevaltasKerese(null)
+      if (kinalat && belepesNelkulMehet(partner.slug, kinalat)) {
+        setAnonim(true)
+        setKerdes(true)
+      }
       return
     }
     if (betolt || !belepve) return
@@ -61,6 +99,17 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     if (ervenyes.length === 0 && alap && !elfogyott && !napiLimit) setKerdes(true)
   }, [keres, betolt, belepve, fiok.allapot]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "Regisztráció nélkül folytatom" a regisztracios laprol
+  const anonimKeres = fiok.anonimKeres === partner.slug
+  useEffect(() => {
+    if (!anonimKeres) return
+    anonimKerese(null)
+    if (anonimKodOlvasasa(partner.slug)) return
+    setHiba(null)
+    setAnonim(true)
+    setKerdes(true)
+  }, [anonimKeres]) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (kinalat && !alap && ervenyes.length === 0) return null
 
   const kerd = async () => {
@@ -68,8 +117,15 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     setDolgozik(true)
     setHiba(null)
     try {
-      await alapBevaltasa(alap.id)
+      if (anonim) {
+        const { kod } = await alapBevaltasaAnonim(alap.id)
+        if (kod) {
+          anonimKodMentese(partner.slug, kod, alap.ervenyes_nap)
+          setAnonimKod(anonimKodOlvasasa(partner.slug))
+        }
+      } else await alapBevaltasa(alap.id)
       setKerdes(false)
+      setAnonim(false)
     } catch (h) {
       setHiba(h instanceof FiokHiba ? h.message : 'Nem sikerült kódot kérni. Próbáld újra.')
     } finally {
@@ -91,6 +147,8 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     kattintas = () => regisztracioBevaltashoz(partner.slug, kinalat)
     tiltva = false
   }
+  // Belepes nelkul mar megkapta a kozos kodot: nem kell ujra kernie
+  const anonimLatszik = !betolt && !belepve && anonimKod !== null
   const max = ajandekMax(kinalat)
   const regisztracioSzoveg =
     !betolt && !belepve
@@ -114,8 +172,16 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
           ))
         : null}
 
+      {anonimLatszik && anonimKod ? (
+        <div className="bev-kod-sor">
+          <p className="bev-kod-cimke">{szoveg}</p>
+          <CouponCode code={anonimKod.kod} />
+          <p className="bev-egy-kod">1 kód / foglalás</p>
+        </div>
+      ) : null}
+
       {/* Alap ajanlat nelkul csak a meglevo (pl. welcome) kodok latszanak */}
-      {alap || !kinalat ? (
+      {(alap || !kinalat) && !anonimLatszik ? (
         <button type="button" className="tn-kapszula bev-gomb" onClick={kattintas} disabled={tiltva || dolgozik}>
           <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
             {dolgozik && !kerdes ? 'Pillanat...' : felirat}
@@ -127,10 +193,10 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
         <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
       ) : null}
       {alap && akcioSzoveg(alap) ? <p className="bev-akcio">{akcioSzoveg(alap)}</p> : null}
-      {regisztracioSzoveg ? <p className="bev-hatarido">{regisztracioSzoveg}</p> : null}
+      {regisztracioSzoveg && !anonimLatszik ? <p className="bev-hatarido">{regisztracioSzoveg}</p> : null}
       {belepve && napiLimit ? <p className="bev-hatarido">Ma már kértél kódot. Holnap kérhetsz újat.</p> : null}
 
-      {belepve && partner.bookingUrl ? (
+      {(belepve || anonimLatszik) && partner.bookingUrl ? (
         <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={partner.bookingUrl} target="_blank" rel="noopener noreferrer">
           <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '4.4cqw' }}>
             Foglalás az oldalukon
@@ -148,7 +214,10 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
               aria-modal="true"
               aria-label="Kód kérése"
               onClick={(e) => {
-                if (e.target === e.currentTarget && !dolgozik) setKerdes(false)
+                if (e.target === e.currentTarget && !dolgozik) {
+                  setKerdes(false)
+                  setAnonim(false)
+                }
               }}
             >
               <div className="fiok-lap mozi-oldal-panel">
@@ -162,7 +231,15 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
                     <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{dolgozik ? 'Pillanat...' : 'Kérem a kódot'}</span>
                   </button>
                   <div className="fiok-masodlagos">
-                    <button type="button" className="fiok-szoveggomb" onClick={() => setKerdes(false)} disabled={dolgozik}>
+                    <button
+                      type="button"
+                      className="fiok-szoveggomb"
+                      onClick={() => {
+                        setKerdes(false)
+                        setAnonim(false)
+                      }}
+                      disabled={dolgozik}
+                    >
                       Mégsem
                     </button>
                   </div>

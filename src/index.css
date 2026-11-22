@@ -5215,3 +5215,24 @@ html.fs-van {
   justify-content: center;
   margin-top: 0.6rem;
 }
+
+/* Belepes nelkuli beváltás: egy kis sor a kasszai kepernyo aljan */
+.bk-anonim-sor {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  color: rgba(11, 27, 58, 0.7);
+}
+
+/* A regisztracios lapon: "Regisztráció nélkül folytatom" */
+.bl-folytatas {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.85rem;
+}
+
+.bl-folytatas .fk-gomb-masod {
+  width: 100%;
+}

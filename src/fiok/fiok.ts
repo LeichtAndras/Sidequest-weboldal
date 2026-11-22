@@ -49,6 +49,13 @@ export type Fiok = {
   bevaltasGorget: boolean
   /** Kert-e heti tippeket e-mailben (profiles.marketing_opt_in). */
   marketing: boolean
+  /**
+   * A regisztracios lapon a "Regisztráció nélkül folytatom" gomb ennel a
+   * helynel (alap kedvezmeny, belepes nelkul). Null: nincs ilyen gomb.
+   */
+  ablakFolytatas: string | null
+  /** Ennel a helynel induljon a belepes nelkuli beváltás; a kartya nullazza. */
+  anonimKeres: string | null
 }
 
 /** Egy sor a claims tablabol, ahogy a user latja. */
@@ -112,6 +119,8 @@ const SZERVER: Fiok = {
   ablakMax: null,
   bevaltasKeres: null,
   bevaltasGorget: true,
+  ablakFolytatas: null,
+  anonimKeres: null,
 }
 
 let allapot: Fiok = SZERVER
@@ -183,22 +192,27 @@ export function useFiok(): Fiok {
   )
 }
 
-export const belepesNyitasa = () => beallit({ ablak: true, ablakCimke: null, ablakMod: 'belepes', ablakMax: null })
+export const belepesNyitasa = () =>
+  beallit({ ablak: true, ablakCimke: null, ablakMod: 'belepes', ablakMax: null, ablakFolytatas: null })
 /** A welcome popupbol: a lap tetejen a valasztott ajandek matricaja. */
 export const belepesNyitasaAjandekkal = (cimke: string, max: number | null = null) =>
-  beallit({ ablak: true, ablakCimke: cimke, ablakMod: 'regisztracio', ablakMax: max })
+  beallit({ ablak: true, ablakCimke: cimke, ablakMod: 'regisztracio', ablakMax: max, ablakFolytatas: null })
 
 /**
  * Regisztracio egy hely beváltás gombjarol: a lap az ajandekkal kezd, a
  * matrican a legnagyobb %. A visszautat a hivo menti (vissza.ts).
  */
-export const regisztracioNyitasa = (max: number | null) =>
+export const regisztracioNyitasa = (max: number | null, folytatas: string | null = null) =>
   beallit({
     ablak: true,
     ablakCimke: max !== null ? `Akár −${max}% vár rád` : 'Ajándék vár rád',
     ablakMod: 'regisztracio',
     ablakMax: max,
+    ablakFolytatas: folytatas,
   })
+
+/** Ennel a helynel induljon a belepes nelkuli beváltás; null: kesz. */
+export const anonimKerese = (slug: string | null) => beallit({ anonimKeres: slug })
 
 /** Ennel a helynel nyiljon ki a beváltás ablak; null: kesz. */
 export const bevaltasKerese = (slug: string | null, gorget = true) =>
@@ -277,6 +291,8 @@ export type AktivBevaltas = {
   lejarat: number
   /** A szerver es a telefon orajanak kulonbsege, ezredmasodpercben. */
   eltolas: number
+  /** Belepes nelkuli beváltás: nincs nev, alatta a regisztracios sor. */
+  anonim?: boolean
 }
 
 const BEVALTAS_UZENET: Record<string, string> = {
@@ -311,6 +327,32 @@ export async function alapBevaltasa(ajanlat: number): Promise<{ kepernyo: AktivB
   return { kod: null, kepernyo: kepernyoAdat(v, kuldve) }
 }
 
+const ANONIM_UZENET: Record<string, string> = {
+  nincs_ajanlat: 'Ennél a helynél most nincs beváltható kedvezmény.',
+  nem_elerheto: 'Ennél a helynél még nem működik a beváltás.',
+  ma_nem_ervenyes: 'Ez a kedvezmény ma nem érvényes. Nézd meg a feltételeket.',
+  belepes_kell: 'Ennél a helynél a kódhoz be kell lépned.',
+}
+
+/**
+ * Alap kedvezmeny belepes nelkul (pl. 16 even aluliaknak): ugyanaz a
+ * kepernyo, mint belepve, nev nelkul; kozos online kodnal (Pixity) a kod.
+ * A szerver nevtelenul szamolja (helyenkent, naponta), szemelyes adat nelkul.
+ */
+export async function alapBevaltasaAnonim(ajanlat: number): Promise<{ kepernyo: AktivBevaltas | null; kod: string | null }> {
+  const sb = await sbKliens()
+  const kuldve = Date.now()
+  const { data, error } = await sb.rpc('alap_bevaltas_anonim', { p_ajanlat: ajanlat })
+  if (error) throw forditas(error)
+  const v = data as Record<string, unknown> | null
+  const statusz = String(v?.statusz ?? '')
+  if (statusz !== 'ok' || !v) {
+    throw new FiokHiba(ANONIM_UZENET[statusz] ?? 'Nem sikerült a beváltás. Próbáld újra.')
+  }
+  if (v.mod === 'online_kod') return { kepernyo: null, kod: String(v.kod) }
+  return { kod: null, kepernyo: { ...kepernyoAdat(v, kuldve), anonim: true } }
+}
+
 /** A szerver valaszabol a teljes kepernyo adatai. */
 function kepernyoAdat(v: Record<string, unknown>, kuldve: number): AktivBevaltas {
   // A halozati ido felet hozzaadjuk, igy az ora masodpercre pontos marad
@@ -322,7 +364,7 @@ function kepernyoAdat(v: Record<string, unknown>, kuldve: number): AktivBevaltas
     tipus: v.tipus === 'welcome' ? 'welcome' : v.tipus === 'drop' ? 'drop' : 'alap',
     szoveg: String(v.szoveg),
     jelveny: v.jelveny ? String(v.jelveny) : null,
-    keresztnev: String(v.keresztnev),
+    keresztnev: v.keresztnev ? String(v.keresztnev) : '',
     rovidKod: String(v.rovid_kod),
     lejarat: Date.parse(String(v.lejarat)),
     eltolas,
@@ -510,6 +552,8 @@ export type AdminBevaltas = {
   szoveg: string
   tipus: 'alap' | 'welcome' | 'drop'
   keresztnev: string | null
+  /** Belepes nelkuli beváltás (nevtelen). */
+  anonim?: boolean
 }
 
 /** Admin: egy hely beváltásai egy honapban (a honap barmelyik napja jo). */

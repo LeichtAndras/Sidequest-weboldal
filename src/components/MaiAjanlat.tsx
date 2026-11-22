@@ -21,10 +21,11 @@ const hatasAzonnal = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** Ugyanaz a harom lehetoseg, mint a helyszinkartyan, lasd ThumbCard. */
 function bevaltasMod(partner: Partner, uj = false) {
-  // Az uj, fiokos rendszerben ket mod van: kassza vagy szemelyes kod
+  // Az uj, fiokos rendszerben ket mod van: kassza vagy online kod (a Pixity
+  // kodja kozos, nem szemelyes)
   if (uj) {
     return partner.redemptionMode === 'online_kod'
-      ? { szoveg: 'Személyes kód', Ikon: TagIcon }
+      ? { szoveg: 'Online kód', Ikon: TagIcon }
       : { szoveg: 'Beváltás a kasszánál', Ikon: TagIcon }
   }
   if (partner.code) return { szoveg: 'Online kuponkód', Ikon: TagIcon }

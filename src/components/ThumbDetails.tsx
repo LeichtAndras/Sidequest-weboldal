@@ -10,15 +10,12 @@ import { useUjRendszer } from '../fiok/kapcsolo'
 /**
  * Az uj rendszerben a beváltás a weboldalon tortenik, ezert a regi (QR,
  * kozos kod) lepesek helyett ezek allnak. A regi oldalon a partner sajat
- * lepesei maradnak.
+ * lepesei maradnak. Az alap kedvezmenyhez nem kell fiok (16 even aluliak
+ * is beválthatjak), ezert az elso lepes nem a belepes.
  */
 const UJ_LEPESEK: Record<string, string[]> = {
-  helyszini: ['Lépj be a SideQuest fiókodba', 'A helyszínen nyomd meg a Beváltom gombot', 'Mutasd meg a képernyőt a pultnál'],
-  online_kod: [
-    'Lépj be a SideQuest fiókodba',
-    'Nyomd meg a Kódot kérek gombot, és másold ki a kódot',
-    'Foglalj online, és fizetéskor írd be a kódot',
-  ],
+  helyszini: ['Menj el a helyszínre', 'A pultnál nyomd meg a Beváltom gombot', 'Mutasd meg a képernyőt'],
+  online_kod: ['Nyomd meg a Kódot kérek gombot', 'Másold ki a kódot', 'Foglalj online, és fizetéskor írd be a kódot'],
 }
 
 const terkepLink = (cim: string) =>

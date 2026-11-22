@@ -9,11 +9,21 @@ import {
   bevaltasKerese,
   useFiok,
   igenylesBevaltasa,
+  alapBevaltasaAnonim,
+  anonimKerese,
   type AktivBevaltas,
 } from '../../fiok/fiok'
 import { budapestiNap } from '../../ajanlat/valasztas'
 import { akcioSzoveg, alapAjanlat, hataridoNap, keretSzoveg, useKinalat } from '../../fiok/kinalat'
-import { ajandekMax, kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
+import {
+  ajandekMax,
+  anonimKepernyo,
+  anonimKepernyoMentese,
+  belepesNelkulMehet,
+  kartyaMutatasa,
+  regisztracioBevaltashoz,
+  useBevaltasCimbol,
+} from '../../fiok/bevaltasKeres'
 import { maiQuestSzoveg, useKiemeles } from '../../fiok/kiemeles'
 import { tesztKiemeles } from '../../fiok/teszt'
 import BevaltasKepernyo from './BevaltasKepernyo'
@@ -43,7 +53,8 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   const fiok = useFiok()
   const kinalat = useKinalat()
   const kiemeles = tesztKiemeles(useKiemeles())
-  const [kerdes, setKerdes] = useState<'alap' | 'welcome' | null>(null)
+  // 'anonim': az alap kedvezmeny belepes nelkul (ugyanaz a megerosites es kepernyo)
+  const [kerdes, setKerdes] = useState<'alap' | 'welcome' | 'anonim' | null>(null)
   const [aktiv, setAktiv] = useState<AktivBevaltas | null>(null)
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
@@ -106,7 +117,12 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   useEffect(() => {
     if (!keres) return
     if (fiok.allapot === 'kint') {
+      // Kijelentkezve (pl. a Mai Questrol, regisztracio nelkul): belepes nelkuli beváltás
       bevaltasKerese(null)
+      if (kinalat && belepesNelkulMehet(partner.slug, kinalat) && !anonimKepernyo(partner.slug)) {
+        if (fiok.bevaltasGorget) kartyaMutatasa(partner.slug)
+        setKerdes('anonim')
+      }
       return
     }
     if (betolt || !belepve) return
@@ -117,15 +133,32 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     else if (alap && !elfogyott && !maNem && !napiLimit) setKerdes('alap')
   }, [keres, betolt, belepve, fiok.allapot]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "Regisztráció nélkül folytatom" a regisztracios laprol (vagy mar elutasitotta)
+  const anonimKeres = fiok.anonimKeres === partner.slug
+  useEffect(() => {
+    if (!anonimKeres) return
+    anonimKerese(null)
+    const korabbi = anonimKepernyo(partner.slug)
+    if (korabbi) setAktiv(korabbi)
+    else {
+      setHiba(null)
+      setKerdes('anonim')
+    }
+  }, [anonimKeres]) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (kinalat && !alap && !welcome && !aktivSor) return null
 
-  const indit = async (mit: 'alap' | 'welcome', igenyles?: string) => {
+  const indit = async (mit: 'alap' | 'welcome' | 'anonim', igenyles?: string) => {
     setDolgozik(true)
     setHiba(null)
     try {
       let kepernyo: AktivBevaltas | null = null
       if (mit === 'welcome' && igenyles) kepernyo = await igenylesBevaltasa(igenyles)
-      else if (alap) kepernyo = (await alapBevaltasa(alap.id)).kepernyo
+      else if (mit === 'anonim' && alap) {
+        kepernyo = (await alapBevaltasaAnonim(alap.id)).kepernyo
+        // 5 percig ujranyithato, belepes nelkul is
+        if (kepernyo) anonimKepernyoMentese(partner.slug, kepernyo)
+      } else if (alap) kepernyo = (await alapBevaltasa(alap.id)).kepernyo
       setKerdes(null)
       setAktiv(kepernyo)
     } catch (h) {
@@ -142,8 +175,13 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   if (betolt) {
     felirat = 'Betöltés...'
     tiltva = true
+  } else if (!belepve && anonimKepernyo(partner.slug)) {
+    // Belepes nelkul mar beváltotta, a kepernyo meg el (5 perc)
+    felirat = 'Aktív beváltás megnyitása'
+    kattintas = () => setAktiv(anonimKepernyo(partner.slug))
   } else if (!belepve) {
-    // Ugyanaz a gomb, mint belepve; a regisztracio az ajandekkal kezd
+    // Ugyanaz a gomb, mint belepve; a regisztracios lap az ajandekkal kezd, de
+    // "Regisztráció nélkül folytatom" is van (az alap kedvezmeny mindenkie)
     felirat = `Beváltom: ${szoveg}`
     kattintas = () => regisztracioBevaltashoz(partner.slug, kinalat)
     const max = ajandekMax(kinalat)

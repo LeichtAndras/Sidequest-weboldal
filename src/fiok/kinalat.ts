@@ -20,6 +20,11 @@ export type Ajanlat = {
   szabad: number
   /** Alap kedvezmeny: nincs keret, nem mutatunk darabszamot. */
   korlatlan?: boolean
+  /**
+   * Kozos online kod (pl. Pixity SIDEQUEST10): regisztracio nelkul is
+   * kerheto. A kod maga nincs a kinalatban, csak a kereskor jon.
+   */
+  kozos?: boolean
   /** Ha most akcio van (pl. Baltadobalas 25%): az utolso napja, "2026-12-06". */
   akcio_ig?: string | null
   /** Feltetel a kartyan, pl. "Legfeljebb 6 fő foglalásonként." */

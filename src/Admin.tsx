@@ -39,8 +39,8 @@ function honapok(): string[] {
  */
 function csvLetoltes(partner: ListaHely, honap: string, sorok: AdminBevaltas[]) {
   const mezo = (x: string) => `"${x.replace(/"/g, '""')}"`
-  const fej = ['Kód', 'Dátum', 'Idő', 'Kedvezmény']
-  const tartalom = [fej, ...sorok.map((r) => [r.kod, r.datum, r.ido, r.szoveg])]
+  const fej = ['Kód', 'Dátum', 'Idő', 'Kedvezmény', 'Beváltó']
+  const tartalom = [fej, ...sorok.map((r) => [r.kod, r.datum, r.ido, r.szoveg, r.anonim ? 'anonim (nem ellenőrzött)' : 'regisztrált'])]
     .map((sor) => sor.map(mezo).join(';'))
     .join('\r\n')
   const url = URL.createObjectURL(new Blob(['\uFEFF' + tartalom], { type: 'text/csv;charset=utf-8' }))
@@ -127,8 +127,14 @@ function HaviLista() {
       {sorok && sorok.length > 0 ? (
         <>
           <p className="ad-osszesen">
-            Összesen: <strong>{sorok.length} beváltás</strong>
+            Összesen: <strong>{sorok.length} beváltás</strong> (regisztrált: {sorok.filter((r) => !r.anonim).length},
+            anonim, nem ellenőrzött: {sorok.filter((r) => r.anonim).length})
           </p>
+          <p className="fk-halvany-szoveg">
+            Az anonim beváltás nem ellenőrzött: belépés nélkül bárki elindíthatja, és nincs spamvédelem, ezért a
+            száma felfelé torzulhat. A regisztrált beváltás fiókhoz kötött.
+          </p>
+          <NapiBontas sorok={sorok} />
           <div className="ad-tabla-doboz">
             <table className="ad-tabla">
               <thead>
@@ -147,7 +153,7 @@ function HaviLista() {
                     <td>{r.datum.slice(5).replace('-', '.')}.</td>
                     <td>{r.ido}</td>
                     <td>{r.szoveg}</td>
-                    <td>{r.keresztnev ?? '(törölt fiók)'}</td>
+                    <td>{r.anonim ? 'Anonim, nem ellenőrzött' : (r.keresztnev ?? '(törölt fiók)')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -161,6 +167,44 @@ function HaviLista() {
         </>
       ) : null}
     </section>
+  )
+}
+
+/**
+ * Naponkenti bontas: regisztralt es anonim (belepes nelkuli) beváltások.
+ * Az anonim beváltásnal nincs szemelyes adat, csak a hely, a nap es az ido.
+ */
+function NapiBontas({ sorok }: { sorok: AdminBevaltas[] }) {
+  const napok = new Map<string, { reg: number; anonim: number }>()
+  for (const r of sorok) {
+    const n = napok.get(r.datum) ?? { reg: 0, anonim: 0 }
+    if (r.anonim) n.anonim++
+    else n.reg++
+    napok.set(r.datum, n)
+  }
+  return (
+    <div className="ad-tabla-doboz">
+      <table className="ad-tabla">
+        <thead>
+          <tr>
+            <th>Nap</th>
+            <th>Regisztrált</th>
+            <th>Anonim (nem ellenőrzött)</th>
+            <th>Összesen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...napok.entries()].map(([nap, n]) => (
+            <tr key={nap}>
+              <td>{nap.slice(5).replace('-', '.')}.</td>
+              <td>{n.reg}</td>
+              <td>{n.anonim}</td>
+              <td>{n.reg + n.anonim}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
