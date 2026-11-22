@@ -25,7 +25,9 @@ export const kepernyoEl = (c: Igenyles) =>
 export function csoport(c: Igenyles): 'aktiv' | 'bevaltott' | 'lejart' | 'visszaadva' {
   const most = Date.now()
   if (c.visszaadva) return 'visszaadva'
-  if (c.kod) return Date.parse(c.lejarat) > most ? 'aktiv' : 'bevaltott'
+  // Online kod: a lejaratig aktiv; utana beváltott, ha a kiadas beváltás volt
+  // (kodbank, alap), kulonben lejart (a Pixity ajandek: a hely visszakerult)
+  if (c.kod) return Date.parse(c.lejarat) > most ? 'aktiv' : c.bevaltva ? 'bevaltott' : 'lejart'
   if (c.bevaltva) return kepernyoEl(c) ? 'aktiv' : 'bevaltott'
   return Date.parse(c.lejarat) > most ? 'aktiv' : 'lejart'
 }

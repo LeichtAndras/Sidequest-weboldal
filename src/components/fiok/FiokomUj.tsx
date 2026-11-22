@@ -280,6 +280,12 @@ function Ajandek({
                 <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Foglalás az oldalukon</span>
               </a>
             ) : null}
+            {/* Mégsem kell a kozos online kodnal is (Pixity): nem szamit beváltásnak */}
+            {c.bevaltva === null ? (
+              <div className="aj-visszaadas">
+                <Visszaadas igenyles={c} />
+              </div>
+            ) : null}
           </>
         ) : (
           <>
@@ -297,7 +303,7 @@ function Ajandek({
                 {ma === 'elotte' ? mikortolGomb(korlat!) : ma === 'ma_nem' ? 'Ma nem váltható be' : 'Beváltom a pultnál'}
               </span>
             </button>
-            {/* Mégsem kell: a hely visszakerul, helyette masik ajandekot valaszthat */}
+            {/* Mégsem kell: a hely visszakerul, es ujra valaszthat (ugyanazt is) */}
             {c.bevaltva === null ? (
               <div className="aj-visszaadas">
                 <Visszaadas igenyles={c} />
@@ -321,7 +327,9 @@ function Ajandek({
       </div>
       <p className="fk-szoveg">
         {w.statusz === 'lejart'
-          ? `Lejárt az ajándékod (${hely}), mert nem váltottad be ${hataridoNap(c.lejarat)}-ig. Választhatsz újat.`
+          ? c.kod
+            ? `Lejárt az ajándékod (${hely}), ${hataridoNap(c.lejarat)}-ig volt érvényes. Választhatsz újat.`
+            : `Lejárt az ajándékod (${hely}), mert nem váltottad be ${hataridoNap(c.lejarat)}-ig. Választhatsz újat.`
           : `Beváltottad: ${hely}${sz !== null ? `, −${sz}%` : ''}. Az üdvözlő ajándék egyszeri, ez megvolt.`}
       </p>
       {w.statusz === 'lejart' ? (

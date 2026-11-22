@@ -143,14 +143,14 @@ function Jegy({
   const korlat = ajanlat && vanKorlat(ajanlat) ? ajanlat : null
   const most = korlat && !c.kod && allapot === 'aktiv' && !el ? bevalthatoMost(korlat, c.lejarat, Date.now()) : 'ok'
   // Visszaadhato: nem lejart, nem visszaadott. Drop: helyszinen meg be nem
-  // valtott, online barmikor. Welcome: csak a meg be nem valtott helyszini
-  // (az online kod kiadasa mar beváltás, a kod latszott).
+  // valtott, online barmikor. Welcome: amig nincs beváltva (a kozos online
+  // kod, pl. Pixity, nem szamit beváltásnak, az a partnernel korlatozott).
   const visszaadhato =
     allapot === 'aktiv' &&
     !c.visszaadva &&
     !el &&
     ((c.tipus === 'drop' && (c.kod !== null || c.bevaltva === null)) ||
-      (c.tipus === 'welcome' && c.kod === null && c.bevaltva === null))
+      (c.tipus === 'welcome' && c.bevaltva === null))
 
   const datum =
     allapot === 'aktiv'
@@ -280,7 +280,7 @@ export function Visszaadas({ igenyles }: { igenyles: Igenyles }) {
                     Biztos?
                   </h2>
                   <p className="fk-szoveg">{igenyles.tipus === 'welcome'
-                      ? 'Valaki más kapja meg a helyed. Helyette választhatsz másik ajándékot, de ezt újra nem.'
+                      ? 'A helyed felszabadul, más is elviheti. Utána újra választhatsz, akár ugyanezt is.'
                       : 'Valaki más kapja meg a helyed. Ezt a dropot utána nem igényelheted újra.'}</p>
                   {hiba ? (
                     <p className="mozi-hiba" role="alert">

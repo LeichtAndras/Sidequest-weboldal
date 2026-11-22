@@ -410,7 +410,7 @@ const VISSZAADAS_UZENET: Record<string, string> = {
   nincs_igenyles: 'Ezt a kódot nem találjuk a fiókodban.',
   mar_visszaadva: 'Ezt már visszaadtad.',
   lejart: 'Ez a kód már lejárt, nem adható vissza.',
-  mar_bevaltva: 'Beváltott vagy már megkapott kódot nem lehet visszaadni.',
+  mar_bevaltva: 'Beváltott ajándékot nem lehet visszaadni.',
 }
 
 /**
