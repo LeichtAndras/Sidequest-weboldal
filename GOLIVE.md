@@ -48,7 +48,11 @@ Ami már bent van az adatbázisban:
   csütörtökig váltható be, nov. 30. és dec. 3. között, utána „Lejárt”) és
   **Pixity 40%** (összesen 4 db, közös kód `SIDEQUEST40`, max 6 fő
   foglalásonként, a választástól 14 napig, legkésőbb dec. 20. 23:59).
-  Mindkettő **nov. 28. 00:00-tól** látszik és választható, előtte rejtve.
+  **Nincs kezdő dátumuk** (2026-11-22 óta, `igenyelheto_tol = null`): az
+  adatbázisban már most választhatók, de a látogatók az élesítő pushig nem
+  látják őket (az élő oldalon `ujBevaltas` false, Supabase-hívás sincs).
+  **A push az indulás.** A végek maradnak: Baltadobálás dec. 3. 23:59-ig,
+  Pixity dec. 20. 23:59-ig.
 - Baltadobálás alap: 25% nov. 28. és dec. 6. között (bármelyik nap),
   dec. 7-től magától 10%. A dátumok: `offers.akcio_tol` / `akcio_ig`.
 - Pixity alap: közös kód `SIDEQUEST10` (kódbank nélkül, korlátlan).
@@ -61,6 +65,21 @@ Ami már bent van az adatbázisban:
 
 ### A) Az élesítő push ELŐTT
 
+- [ ] **Az összes teszt igénylés törlése.** A teszt igénylések a valódi
+      keretből fogynak (a Pixityből csak 4 van!), és a beváltási
+      sorszámokat is elhasználják. A push előtt mind mehet, mert élesítés
+      előtt minden igénylés teszt:
+      ```sql
+      update public.code_pool set assigned_to = null, assigned_at = null where assigned_to is not null;
+      delete from public.claims;
+      truncate public.bevaltas_szamlalo;
+      ```
+      Ellenőrzés: a `kinalat()`-ban a Pixity 40% `szabad` = 4, a
+      Baltadobálás 50% `szabad` = 10. Tesztelés közben a saját ajándék a
+      `teszt_ajandek_visszaallitas()` hívással is visszaadható (törli a
+      tesztelő welcome igényléseit, a hely visszakerül; 2026-11-22-én
+      rollbackes próbával ellenőrizve: Pixity 4 → 3 → 4, Baltadobálás
+      10 → 9 → 10).
 - [ ] **A PROBA 50%-os teszt ajándék törlése** (különben a látogatók is
       látnák a „PROBA Helyszíni” ajándékot, és a popup „akár 50%”-a erre is
       mutatna). Az 1. pontban lévő PROBA takarítás ezt is viszi; a lényeg:
@@ -69,7 +88,7 @@ Ami már bent van az adatbázisban:
       delete from public.offers where nev like 'PROBA-%';
       ```
       Ellenőrzés: a `kinalat()`-ban csak a Baltadobálás és a Pixity welcome
-      maradhat (nov. 28. előtt egy sem látszik).
+      maradhat.
 - [ ] A többi teszt adat (1. pont): teszt igénylések, PROBA partnerek,
       anonim userek, funnel események, beváltási számlálók.
 - [ ] **Pixity foglalási link**: a user küldi. `bookingUrl` a
@@ -85,14 +104,15 @@ Ami már bent van az adatbázisban:
 
 ### B) Az élesítő push (csak a user kifejezett go-live jóváhagyásával)
 
-- [ ] **Csak a user kifejezett jóváhagyása után**, és **szombat (nov. 28.)
-      előtt**, hogy az ajándékok induláskor már látsszanak. A kapcsoló külön
+- [ ] **Csak a user kifejezett jóváhagyása után**, szombaton (nov. 28.).
+      Ez az egyetlen kapu: az ajándékok a push pillanatától látszanak és
+      választhatók. A kapcsoló külön
       commit: `ELESITO KAPCSOLO: ujBevaltas true ...` (`partners.json`:
       `pixity`, `baltadobalas`, `sugar-bowling`).
 - [ ] Figyelem: a push után ennél a három helynél azonnal a weboldalas
       beváltás él (a régi QR és a nyilvános `SIDEQUEST10` doboz helyett az új
-      lépések). Nov. 28. előtt a Baltadobálás még 10%, és nincs választható
-      ajándék (popup nincs, /ajandek/: „Most nincs választható ajándék”).
+      lépések), és rögtön látszik a két ajándék és a popup („akár 50%”).
+      A Baltadobálás alap nov. 28-tól 25% (ha a push korábbi, addig 10%).
 
 ### C) Ami NEM élesedik
 

@@ -764,25 +764,34 @@ set akcio_szoveg = '25% kedvezmény', akcio_jelveny = '25%',
     akcio_tol = date '2026-11-28', akcio_ig = date '2026-12-06'
 where tipus = 'alap' and aktiv and partner_slug = 'baltadobalas';
 
--- 3. Udvozlo ajandek: Pixity 40%. Nov. 28-tol dec. 20. 23:59-ig
+-- Az udvozlo ajandekoknak nincs kezdo datuma (2026-11-22 ota): az adatbazisban
+-- mar most valaszthatok, a latogatok az elesito pushig (szombat, nov. 28.)
+-- nem latjak oket. A push az indulas.
+
+-- 3. Udvozlo ajandek: Pixity 40%. Dec. 20. 23:59-ig
 --    valaszthato, osszesen 4 db. A kod (SIDEQUEST40) a valasztas utan
 --    latszik, 14 napig ervenyes, de legkesobb dec. 20. 23:59-ig.
 insert into public.offers (nev, tipus, partner_slug, szoveg, jelveny, mod, keret, keret_osszesen, ervenyes_nap,
-                           igenyelheto_tol, igenyelheto_ig, bevalthato_ig, kozos_kod, feltetel)
+                           igenyelheto_ig, bevalthato_ig, kozos_kod, feltetel)
 values ('pixity-welcome-2026-11', 'welcome', 'pixity', '40% a foglalás teljes árából', '40%', 'online_kod', 4, true, 14,
-        '2026-11-28 00:00:00 Europe/Budapest', '2026-12-20 23:59:59 Europe/Budapest',
+        '2026-12-20 23:59:59 Europe/Budapest',
         '2026-12-20 23:59:59 Europe/Budapest', 'SIDEQUEST40', 'Legfeljebb 6 fő foglalásonként.')
 on conflict (nev) do nothing;
 
--- 4. Udvozlo ajandek: Baltadobalas 50%. Nov. 28-tol valaszthato, osszesen
+-- 4. Udvozlo ajandek: Baltadobalas 50%. Dec. 3. vegeig valaszthato, osszesen
 --    10 db, de CSAK hetfotol csutortokig valthato be, nov. 30. es dec. 3.
 --    kozott (pentek, szombat, vasarnap nem). Dec. 3. utan lejar, a listaban
 --    "Lejárt"-kent marad.
 insert into public.offers (nev, tipus, partner_slug, szoveg, jelveny, mod, keret, keret_osszesen, ervenyes_nap,
-                           igenyelheto_tol, igenyelheto_ig, bevalthato_tol, bevalthato_ig, napok)
+                           igenyelheto_ig, bevalthato_tol, bevalthato_ig, napok)
 values ('baltadobalas-welcome-2026-11', 'welcome', 'baltadobalas', '50% kedvezmény', '50%', 'helyszini', 10, true, 30,
-        '2026-11-28 00:00:00 Europe/Budapest', '2026-12-03 23:59:59 Europe/Budapest',
+        '2026-12-03 23:59:59 Europe/Budapest',
         '2026-11-30 00:00:00 Europe/Budapest', '2026-12-03 23:59:59 Europe/Budapest', '{1,2,3,4}')
 on conflict (nev) do nothing;
+
+-- Ujrafuttataskor a mar meglevo sorokon is: nincs kezdo datum
+-- (2026-11-22-en az eles adatbazison kulon lefuttatva)
+update public.offers set igenyelheto_tol = null
+where nev in ('pixity-welcome-2026-11', 'baltadobalas-welcome-2026-11');
 
 notify pgrst, 'reload schema';
