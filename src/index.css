@@ -5291,3 +5291,46 @@ html.fs-van {
   outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* Kozos kod: a gomb helyen felfedett kod */
+.bev-kod-felfedve {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.bev-kod-felfedve .bev-kod-cimke,
+.bev-kod-felfedve .bev-hatarido {
+  margin: 0;
+}
+
+/* Rovid jelzes alul: "Kimásolva: SIDEQUEST10" */
+.kod-jelzes {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  z-index: 80;
+  transform: translateX(-50%);
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 99px;
+  background-color: var(--color-cream);
+  box-shadow: 0 3px 0 var(--sotetkek);
+  color: var(--sotetkek);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  animation: kod-jelzes-be 180ms ease-out;
+}
+
+@keyframes kod-jelzes-be {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kod-jelzes {
+    animation: none;
+  }
+}

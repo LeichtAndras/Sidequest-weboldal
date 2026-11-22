@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckIcon, CopyIcon } from './Icons'
 
-type Props = { code: string }
+/** nagy: a kod nagyobb betuvel (pl. a felfedett kozos kod a kartyan). */
+type Props = { code: string; nagy?: boolean }
 
-export default function CouponCode({ code }: Props) {
+export default function CouponCode({ code, nagy }: Props) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
@@ -31,7 +32,9 @@ export default function CouponCode({ code }: Props) {
   return (
     <div className="flex items-center gap-2">
       <code
-        className="flex-1 rounded-xl border border-dashed border-accent/50 bg-accent/10 px-3 py-2.5 text-center font-display text-[0.9rem] tracking-[0.1em] text-accent"
+        className={`flex-1 rounded-xl border border-dashed border-accent/50 bg-accent/10 px-3 text-center font-display tracking-[0.1em] text-accent ${
+          nagy ? 'py-3 text-[1.35rem]' : 'py-2.5 text-[0.9rem]'
+        }`}
       >
         {code}
       </code>
