@@ -8,6 +8,7 @@ import { budapestiNap } from '../../ajanlat/valasztas'
 import { FiokHiba, alapBevaltasa, alapBevaltasaAnonim, anonimKerese, bevaltasKerese, useFiok } from '../../fiok/fiok'
 import { akcioSzoveg, alapAjanlat, keretSzoveg, useKinalat } from '../../fiok/kinalat'
 import { kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
+import { felfedveBeallit } from '../../fiok/felfedes'
 
 const ANONIM_KOD = 'sq-anon-kod'
 
@@ -129,6 +130,8 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     kod
       .then(async (k) => {
         setFelfedve(k)
+        // Az also "Időpontfoglalás" gomb eltunik: itt a nagy foglalasi gomb
+        felfedveBeallit(partner.slug)
         if (await masolva) {
           setJelzes(`Kimásolva: ${k}`)
           window.clearTimeout(jelzesIdo.current)
@@ -218,10 +221,15 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
           <p className="bev-kod-cimke">{szoveg}</p>
           <CouponCode code={felfedve} nagy />
           {partner.bookingUrl ? (
-            <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={partner.bookingUrl} target="_blank" rel="noopener noreferrer">
-              <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '4.4cqw' }}>
+            // A kovetkezo lepes: nagy, teljes szelessegu gomb (mint a Kódot kérek), nyillal: kulso oldal
+            <a className="tn-kapszula bev-gomb bev-foglalas-fo" href={partner.bookingUrl} target="_blank" rel="noopener noreferrer">
+              <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
                 Foglalás {partner.name.match(/^[aáeéiíoóöőuúüű]/i) ? 'az' : 'a'} {partner.name} oldalán
               </span>
+              <svg className="bev-kulso-ikon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="sr-only"> (új lapon nyílik)</span>
             </a>
           ) : null}
           <p className="bev-hatarido">Foglaláskor írd be a kódot. 1 kód / foglalás.</p>

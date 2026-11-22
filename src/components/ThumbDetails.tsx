@@ -7,6 +7,7 @@ import { CalendarIcon, InfoIcon, MapPinIcon } from './Icons'
 import BevaltasBlokk from './fiok/BevaltasBlokk'
 import OnlineKodBlokk from './fiok/OnlineKodBlokk'
 import { useUjRendszer } from '../fiok/kapcsolo'
+import { useFelfedve } from '../fiok/felfedes'
 
 /** "a" vagy "az" a nev elott (maganhangzoval kezdodo nevnel "az"). */
 const nevelo = (nev: string) => (/^[aáeéiíoóöőuúüű]/i.test(nev) ? 'az' : 'a')
@@ -56,6 +57,8 @@ const terkepLink = (cim: string) =>
 /** A lenyitott resz tartalma, a kartya folytatasakent, torfeher alapon. */
 export default function ThumbDetails({ partner }: { partner: Partner }) {
   const uj = useUjRendszer(partner)
+  // Kozos kodnal a felfedes utan a kod alatt mar ott a nagy foglalasi gomb
+  const felfedve = useFelfedve(partner.slug)
   const lepesek: ReactNode[] =
     uj && partner.redemptionMode ? ujLepesek(partner) : (partner.steps?.filter((lepes) => lepes.trim() !== '') ?? [])
 
@@ -97,7 +100,7 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
       ) : null}
 
       {/* A hely sajat foglalasi oldala, uj lapon; belepve es nelkule is */}
-      {partner.bookingUrl ? (
+      {partner.bookingUrl && !felfedve ? (
         <div className="tn-panel-blokk">
           <a href={partner.bookingUrl} target="_blank" rel="noopener noreferrer" className="tn-kapszula tn-kapszula-panel">
             <CalendarIcon className="tn-kapszula-ikon" />
