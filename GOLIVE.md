@@ -53,8 +53,16 @@ Ami már bent van az adatbázisban:
   látják őket (az élő oldalon `ujBevaltas` false, Supabase-hívás sincs).
   **A push az indulás.** A végek maradnak: Baltadobálás dec. 3. 23:59-ig,
   Pixity dec. 20. 23:59-ig.
-- Baltadobálás alap: 25% nov. 28. és dec. 6. között (bármelyik nap),
-  dec. 7-től magától 10%. A dátumok: `offers.akcio_tol` / `akcio_ig`.
+- Baltadobálás alap: 25% **már most** (nincs kezdő dátum, 2026-11-22 óta
+  `akcio_tol = null`) dec. 6-ig, bármelyik nap; dec. 7-től magától 10%.
+  A vége: `offers.akcio_ig`. A kártya matricája, a Mai Quest, a partneroldal
+  és a Beváltom gomb is az adatbázisból mutatja (25%), nem a
+  `partners.json` statikus 10%-át.
+- **Szabály: nincs indulási kezdő dátum.** Az élesítő push az egyetlen kapu;
+  az adatbázisban minden már most él, hogy előtte tesztelhető legyen. A
+  valódi, a partnerrel egyeztetett szabályok maradnak: a Baltadobálás
+  ajándék csak hétfőtől csütörtökig, nov. 30. és dec. 3. között váltható be
+  (tesztelni szimulált dátummal lehet), a Magic Rooms hétfőtől péntekig.
 - Pixity alap: közös kód `SIDEQUEST10` (kódbank nélkül, korlátlan).
 - „Mégsem kell”: a Baltadobálás ajándék beváltás előtt visszaadható
   (a hely visszakerül, másikat választhat, ugyanazt nem). A Pixity nem,
@@ -112,7 +120,15 @@ Ami már bent van az adatbázisban:
 - [ ] Figyelem: a push után ennél a három helynél azonnal a weboldalas
       beváltás él (a régi QR és a nyilvános `SIDEQUEST10` doboz helyett az új
       lépések), és rögtön látszik a két ajándék és a popup („akár 50%”).
-      A Baltadobálás alap nov. 28-tól 25% (ha a push korábbi, addig 10%).
+      A Baltadobálás alap már 25%.
+
+- [ ] **Döntés: a Baltadobálás oldal címe és megosztási előnézete.** A
+      `<title>` és az `og:title` / `twitter:title` buildkor készül a
+      `partners.json` `discount` mezőjéből: „Baltadobálás: 10% kedvezmény”,
+      miközben dec. 6-ig 25% jár. Lehetőségek: dec. 6-ig `"discount": "25%"`
+      (dec. 7-én vissza 10%-ra, új push), vagy a cím % nélkül. A kártya
+      matricája rendben van: amíg az adat nem jött meg, láthatatlan, utána
+      az adatbázis értéke áll benne.
 
 ### C) Ami NEM élesedik
 

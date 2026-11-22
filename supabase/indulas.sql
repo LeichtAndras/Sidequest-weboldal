@@ -21,8 +21,9 @@
 alter table public.offers add column if not exists kozos_kod text
   check (kozos_kod is null or char_length(btrim(kozos_kod)) between 1 and 40);
 
--- Akcios idoszak (pl. Baltadobalas 25%, nov. 28. es dec. 6. kozott, a het
--- barmelyik napjan). A ket datum egy-egy beallitas, mindketto beleertve.
+-- Akcios idoszak (pl. Baltadobalas 25% dec. 6-ig, a het barmelyik napjan).
+-- A ket datum egy-egy beallitas, mindketto beleertve; ures kezdet: mar el,
+-- ures veg: nincs vege.
 alter table public.offers add column if not exists akcio_szoveg text
   check (akcio_szoveg is null or char_length(btrim(akcio_szoveg)) between 1 and 80);
 alter table public.offers add column if not exists akcio_jelveny text
@@ -55,6 +56,18 @@ alter table public.claims add column if not exists visszaadva timestamptz;
 -- B. Fuggvenyek
 -- ---------------------------------------------------------------------
 
+-- El-e az akcio egy adott (budapesti) napon. Ures akcio_tol: mar el (nincs
+-- kezdo datum, az elesito push a kapu); ures akcio_ig: nincs vege.
+create or replace function public.ajanlat_akcio_el(o public.offers, p_nap date)
+returns boolean
+language sql
+immutable
+as $$
+  select o.akcio_szoveg is not null
+     and (o.akcio_tol is null or p_nap >= o.akcio_tol)
+     and (o.akcio_ig is null or p_nap <= o.akcio_ig)
+$$;
+
 -- Az ajanlat szovege es jelvenye egy adott (budapesti) napon: az akcios
 -- idoszakban az akcio, kulonben a sima. Napra kerdezheto, igy tesztelheto.
 create or replace function public.ajanlat_napi_szoveg(o public.offers, p_nap date)
@@ -62,9 +75,7 @@ returns text
 language sql
 immutable
 as $$
-  select case when o.akcio_tol is not null and o.akcio_szoveg is not null
-              and p_nap between o.akcio_tol and o.akcio_ig
-         then o.akcio_szoveg else o.szoveg end
+  select case when public.ajanlat_akcio_el(o, p_nap) then o.akcio_szoveg else o.szoveg end
 $$;
 
 create or replace function public.ajanlat_napi_jelveny(o public.offers, p_nap date)
@@ -72,9 +83,7 @@ returns text
 language sql
 immutable
 as $$
-  select case when o.akcio_tol is not null and o.akcio_szoveg is not null
-              and p_nap between o.akcio_tol and o.akcio_ig
-         then o.akcio_jelveny else o.jelveny end
+  select case when public.ajanlat_akcio_el(o, p_nap) then o.akcio_jelveny else o.jelveny end
 $$;
 
 -- Miert nem valthato be most egy igenyles a pultnal (null: beváltható).
@@ -96,6 +105,7 @@ as $$
   end
 $$;
 
+revoke execute on function public.ajanlat_akcio_el(public.offers, date) from public, anon, authenticated;
 revoke execute on function public.ajanlat_napi_szoveg(public.offers, date) from public, anon, authenticated;
 revoke execute on function public.ajanlat_napi_jelveny(public.offers, date) from public, anon, authenticated;
 revoke execute on function public.bevaltas_tilto(public.offers, public.claims, timestamptz) from public, anon, authenticated;
@@ -179,8 +189,8 @@ as $$
           'szoveg', public.ajanlat_napi_szoveg(o, (now() at time zone 'Europe/Budapest')::date),
           'jelveny', public.ajanlat_napi_jelveny(o, (now() at time zone 'Europe/Budapest')::date),
           -- Ha most akcio van: az utolso napja (pl. "dec. 6-ig, bármelyik nap")
-          'akcio_ig', case when o.akcio_tol is not null and o.akcio_szoveg is not null
-            and (now() at time zone 'Europe/Budapest')::date between o.akcio_tol and o.akcio_ig then o.akcio_ig end,
+          'akcio_ig', case when public.ajanlat_akcio_el(o, (now() at time zone 'Europe/Budapest')::date)
+            then o.akcio_ig end,
           'feltetel', o.feltetel,
           'bevalthato_tol', o.bevalthato_tol,
           'bevalthato_ig', o.bevalthato_ig,
@@ -757,11 +767,12 @@ where tipus = 'alap' and aktiv and partner_slug in ('pixity', 'baltadobalas', 's
 update public.offers set kozos_kod = 'SIDEQUEST10'
 where tipus = 'alap' and aktiv and partner_slug = 'pixity';
 
--- Baltadobalas: 25% nov. 28. es dec. 6. kozott (mindket nap beleertve, a het
--- barmelyik napjan), dec. 7-tol magatol ujra 10%. A ket datum itt allithato.
+-- Baltadobalas: 25% mar most (nincs kezdo datum, 2026-11-22 ota; az elesito
+-- push a kapu) dec. 6-ig (beleertve, a het barmelyik napjan), dec. 7-tol
+-- magatol ujra 10%. A vege itt allithato.
 update public.offers
 set akcio_szoveg = '25% kedvezmény', akcio_jelveny = '25%',
-    akcio_tol = date '2026-11-28', akcio_ig = date '2026-12-06'
+    akcio_tol = null, akcio_ig = date '2026-12-06'
 where tipus = 'alap' and aktiv and partner_slug = 'baltadobalas';
 
 -- Az udvozlo ajandekoknak nincs kezdo datuma (2026-11-22 ota): az adatbazisban
