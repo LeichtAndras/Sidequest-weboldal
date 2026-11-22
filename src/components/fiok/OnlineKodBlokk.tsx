@@ -3,6 +3,7 @@ import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { createPortal } from 'react-dom'
 import type { Partner } from '../../types'
 import CouponCode from '../CouponCode'
+import RegisztracioSor from './RegisztracioSor'
 import { budapestiNap } from '../../ajanlat/valasztas'
 import { FiokHiba, alapBevaltasa, alapBevaltasaAnonim, anonimKerese, bevaltasKerese, useFiok } from '../../fiok/fiok'
 import { akcioSzoveg, alapAjanlat, keretSzoveg, useKinalat } from '../../fiok/kinalat'
@@ -193,7 +194,7 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
         <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
       ) : null}
       {alap && akcioSzoveg(alap) ? <p className="bev-akcio">{akcioSzoveg(alap)}</p> : null}
-      {regisztracioSzoveg && !anonimLatszik ? <p className="bev-hatarido">{regisztracioSzoveg}</p> : null}
+      {regisztracioSzoveg && !anonimLatszik ? <RegisztracioSor kinalat={kinalat} /> : null}
       {belepve && napiLimit ? <p className="bev-hatarido">Ma már kértél kódot. Holnap kérhetsz újat.</p> : null}
 
       {/* A foglalasi gomb (Időpontfoglalás) a kartya reszleteiben van, belepve es nelkule is */}

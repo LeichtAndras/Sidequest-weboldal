@@ -86,22 +86,12 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         </div>
       ) : null}
 
+      {/* A cim maga a terkep link (uj lapon), kis terkep ikonnal; nagy gomb csak a foglalas */}
       {partner.address ? (
         <div className="tn-panel-blokk">
-          <p className="tn-panel-sor">
+          <a className="tn-panel-sor tn-cim-link" href={terkepLink(partner.address)} target="_blank" rel="noopener noreferrer">
             <MapPinIcon className="tn-panel-ikon" />
             <span>{partner.address}</span>
-          </p>
-          <a
-            href={terkepLink(partner.address)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="tn-kapszula tn-kapszula-panel"
-          >
-            <MapPinIcon className="tn-kapszula-ikon" />
-            <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '4.4cqw' }}>
-              Megnyitás térképen
-            </span>
           </a>
         </div>
       ) : null}

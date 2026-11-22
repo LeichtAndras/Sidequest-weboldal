@@ -16,7 +16,6 @@ import {
 import { budapestiNap } from '../../ajanlat/valasztas'
 import { akcioSzoveg, alapAjanlat, hataridoNap, keretSzoveg, useKinalat } from '../../fiok/kinalat'
 import {
-  ajandekMax,
   anonimKepernyo,
   anonimKepernyoMentese,
   belepesNelkulMehet,
@@ -27,6 +26,7 @@ import {
 import { maiQuestSzoveg, useKiemeles } from '../../fiok/kiemeles'
 import { tesztKiemeles } from '../../fiok/teszt'
 import BevaltasKepernyo from './BevaltasKepernyo'
+import RegisztracioSor from './RegisztracioSor'
 import { bevalthatoMost, korlatMondat, vanKorlat } from '../../fiok/napkorlat'
 
 /** 1 = hetfo ... 7 = vasarnap, budapesti ido szerint. */
@@ -172,6 +172,8 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   let kattintas: () => void = () => {}
   let tiltva = false
   let megjegyzes: string | null = null
+  // Kijelentkezve: a koppinthato "Regisztrálj 30 mp alatt..." sor
+  let regSor = false
   if (betolt) {
     felirat = 'Betöltés...'
     tiltva = true
@@ -184,11 +186,8 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     // "Regisztráció nélkül folytatom" is van (az alap kedvezmeny mindenkie)
     felirat = `Beváltom: ${szoveg}`
     kattintas = () => regisztracioBevaltashoz(partner.slug, kinalat)
-    const max = ajandekMax(kinalat)
-    megjegyzes =
-      max !== null
-        ? `Regisztrálj 30 mp alatt, és válassz egy ajándékot: akár ${max}%`
-        : 'Regisztrálj 30 mp alatt, és már válthatod is.'
+    // Alatta a koppinthato regisztracios sor (RegisztracioSor)
+    regSor = true
   } else if (aktivSor) {
     felirat = 'Aktív beváltás megnyitása'
     kattintas = () => void indit(aktivSor.tipus === 'welcome' ? 'welcome' : 'alap', aktivSor.id)
@@ -234,6 +233,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
       ) : null}
       {alap && akcioSzoveg(alap) ? <p className="bev-akcio">{akcioSzoveg(alap)}</p> : null}
       {megjegyzes ? <p className="bev-hatarido">{megjegyzes}</p> : null}
+      {regSor ? <RegisztracioSor kinalat={kinalat} /> : null}
       {hiba && !kerdes ? <p className="mozi-hiba">{hiba}</p> : null}
 
       {kerdes

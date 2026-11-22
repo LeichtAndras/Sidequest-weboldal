@@ -116,7 +116,7 @@ export default function Adatkezeles() {
                   fejlec={['Adat', 'Mire kell']}
                   sorok={[
                     ['E-mail-cím', 'Ezzel lépsz be: erre küldjük a belépési kódot.'],
-                    ['Keresztnév', 'Ez jelenik meg a beváltási igazoláson a kasszánál.'],
+                    ['Keresztnév', 'Ez jelenik meg a beváltási igazoláson a pultnál.'],
                     [
                       'Nyilatkozat, hogy elmúltál 16 éves, és ennek időpontja',
                       'Igazolja, hogy jogosult vagy a regisztrációra.',
@@ -136,7 +136,7 @@ export default function Adatkezeles() {
                       'Melyik partnernél, milyen kedvezményt (üdvözlő vagy normál) és mikor váltottál be',
                       'Hogy az üdvözlő kedvezményt partnerenként csak egyszer lehessen felhasználni, és hogy a beváltási igazolás működjön.',
                     ],
-                    ['A beváltás rövid azonosítója és lejárata', 'Az igazolás ellenőrzéséhez a kasszánál.'],
+                    ['A beváltás rövid azonosítója és lejárata', 'Az igazolás ellenőrzéséhez a pultnál.'],
                     [
                       'A neked kiosztott online kedvezménykód (pl. Pixity, Rage Room) és a kiosztás ideje',
                       'Hogy egy kódot csak egy ember kapjon meg, és a kódod a Fiókom oldalon is látszódjon.',
@@ -238,7 +238,7 @@ export default function Adatkezeles() {
                 </p>
                 <p>
                   <strong>Partnereink</strong> (a helyek, ahol a kedvezményt beváltod) tőlünk nem kapják meg az
-                  adataidat. A kasszánál a személyzet a telefonod képernyőjén látja a keresztnevedet és a beváltás
+                  adataidat. A pultnál a személyzet a telefonod képernyőjén látja a keresztnevedet és a beváltás
                   azonosítóját. Online foglalásnál a partner csak a kedvezménykódot látja, és azt az adatot, amit a
                   foglaláskor te adsz meg neki. Az ott megadott adatokat már a partner kezeli, a saját adatkezelési
                   tájékoztatója szerint.
