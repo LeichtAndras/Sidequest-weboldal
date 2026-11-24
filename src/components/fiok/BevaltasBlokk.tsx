@@ -249,7 +249,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
             >
               <div className="fiok-lap mozi-oldal-panel">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso">
-                  <p className="bev-megerosites-cim">Csak a pultnál nyomd meg!</p>
+                  <p className="bev-megerosites-cim">Csak a pultnál nyisd meg, 5 percig érvényes.</p>
                   <p className="mozi-jelzes">
                     {kerdes === 'welcome' && welcome
                       ? `Üdvözlő ajándék, ${partner.name}: ${welcome.szoveg}. Egyszer használható: amint megnyomod, beváltottnak számít, és 5 percig látszik a képernyőn. Mutasd meg a pultnál. 1 kód / foglalás.`

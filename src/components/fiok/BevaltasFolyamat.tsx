@@ -42,7 +42,7 @@ export function usePartnerNev() {
 /**
  * A pultnal torteno beváltás menete, egy helyen, hogy a Fiókom oldal
  * ajandek kartyaja es a Kódjaim lista ugyanazt hasznalja: megerosito ablak
- * ("Csak a pultnál nyomd meg!"), utana a teljes kepernyo. A logika
+ * ("Csak a pultnál nyisd meg, 5 percig érvényes."), utana a teljes kepernyo. A logika
  * valtozatlan: alap kedvezmenynel alapBevaltasa (az ajanlattal), a
  * tobbinel igenylesBevaltasa. Az 5 percen belul ujranyitott kepernyo
  * megerosites nelkul nyilik.
@@ -111,7 +111,7 @@ export function useBevaltas(): {
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
                   <span className="ap-fogo" aria-hidden="true" />
                   <p id="bevaltas-cim" className="bev-megerosites-cim">
-                    Csak a pultnál nyomd meg!
+                    Csak a pultnál nyisd meg, 5 percig érvényes.
                   </p>
                   <p className="mozi-jelzes">
                     {`${TIPUS[kerdes.tipus]}, ${nev(kerdes.partner_slug)}: ${kerdes.szoveg}. Egyszer használható: amint megnyomod, beváltottnak számít, és 5 percig látszik a képernyőn. Mutasd meg a pultnál. 1 kód / foglalás.`}

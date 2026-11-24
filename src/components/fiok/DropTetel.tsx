@@ -217,7 +217,7 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
             >
               <div className="fiok-lap mozi-oldal-panel">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso">
-                  <p className="bev-megerosites-cim">Csak a pultnál nyomd meg!</p>
+                  <p className="bev-megerosites-cim">Csak a pultnál nyisd meg, 5 percig érvényes.</p>
                   <p className="mozi-jelzes">
                     {`Drop, ${ajanlat.partner}: ${ajanlat.szoveg}. Egyszer használható: amint megnyomod, beváltottnak számít, és 5 percig látszik a képernyőn. Mutasd meg a pultnál. 1 kód / foglalás.`}
                   </p>

@@ -6,17 +6,18 @@ import type { AktivBevaltas } from '../../fiok/fiok'
  * CSAK a fejlesztoi szerveren (npm run dev, lasd App.tsx): a kasszai
  * kepernyo kitalalt adattal, hogy valodi beváltás nelkul lehessen nezni.
  *
- *   ?kepernyo=alap | mq | mqszoveg | welcome | drop | perc | lejart | regi
+ *   ?kepernyo=alap | mq | mqszoveg | welcome | drop | perc | lejart | regi | anonim | feltetel
+ *   (az alap nevben direkt "ANdris": a kepernyo nagybetusito formazasat mutatja)
  */
 const ESETEK: Record<string, Omit<AktivBevaltas, 'lejarat' | 'eltolas'> & { hatra: number }> = {
-  alap: { id: 't1', partner: 'Sugár Bowling', tipus: 'alap', szoveg: '20% kedvezmény', jelveny: '20%', keresztnev: 'Andris', rovidKod: 'SB-047', hatra: 297 },
+  alap: { id: 't1', partner: 'Sugár Bowling', tipus: 'alap', szoveg: '10% kedvezmény', jelveny: '10%', keresztnev: 'ANdris', rovidKod: 'SB-047', hatra: 297 },
   mq: { id: 't2', partner: 'Sugár Bowling', tipus: 'alap', szoveg: '15% kedvezmény · Mai Quest', jelveny: '15%', keresztnev: 'Andris', rovidKod: 'SB-048', hatra: 297 },
   mqszoveg: {
     id: 't3',
     partner: 'Baltadobálás',
     tipus: 'alap',
-    szoveg: '10% kedvezmény · Mai Quest · +1 ingyen dobás',
-    jelveny: '10%',
+    szoveg: '30% kedvezmény · Mai Quest · +1 ingyen dobás',
+    jelveny: '30%',
     keresztnev: 'Andris',
     rovidKod: 'BD-012',
     hatra: 297,
@@ -25,6 +26,8 @@ const ESETEK: Record<string, Omit<AktivBevaltas, 'lejarat' | 'eltolas'> & { hatr
   drop: { id: 't5', partner: 'TimeHeist', tipus: 'drop', szoveg: '2 fő 1 áráért', jelveny: null, keresztnev: 'Andris', rovidKod: 'TH-118', hatra: 297 },
   perc: { id: 't6', partner: 'Sugár Bowling', tipus: 'alap', szoveg: '15% kedvezmény · Mai Quest', jelveny: '15%', keresztnev: 'Andris', rovidKod: 'SB-1204', hatra: 42 },
   lejart: { id: 't7', partner: 'Sugár Bowling', tipus: 'alap', szoveg: '20% kedvezmény', jelveny: '20%', keresztnev: 'Andris', rovidKod: 'SB-031', hatra: 0 },
+  anonim: { id: 't9', partner: 'Baltadobálás', tipus: 'alap', szoveg: '25% kedvezmény', jelveny: '25%', keresztnev: '', rovidKod: 'BD-013', hatra: 297, anonim: true },
+  feltetel: { id: 't10', partner: 'SugárMozi', tipus: 'alap', szoveg: '20% kedvezmény', jelveny: '20%', keresztnev: 'andris', rovidKod: 'SM-021', hatra: 297 },
   regi: { id: 't8', partner: 'Sugár Bowling', tipus: 'alap', szoveg: '20% kedvezmény', jelveny: '20%', keresztnev: 'Andris', rovidKod: 'K7QM', hatra: 297 },
 }
 

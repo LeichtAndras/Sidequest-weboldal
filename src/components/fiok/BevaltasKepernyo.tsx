@@ -41,22 +41,43 @@ function szovegReszek(szoveg: string) {
   }
 }
 
+/**
+ * A nev a kepernyon: minden szo elso betuje nagy, a tobbi kicsi, magyar
+ * betukkel is ("ANdris" -> "Andris", "kiss-NAGY éva" -> "Kiss-Nagy Éva").
+ * Csak a megjelenites; a tarolt nev nem valtozik.
+ */
+export function nevFormazas(nev: string): string {
+  return nev
+    .trim()
+    .split(/(\s+|-)/)
+    .map((resz) =>
+      /^(\s+|-)$/.test(resz) || resz === ''
+        ? resz
+        : resz.charAt(0).toLocaleUpperCase('hu-HU') + resz.slice(1).toLocaleLowerCase('hu-HU'),
+    )
+    .join('')
+}
+
 type Props = {
   bevaltas: AktivBevaltas
   onBezar: () => void
 }
 
 /**
- * A kasszanal felmutatott kepernyo, a hely kartyajabol epitve: felul a hely
- * fotoja (ugyanaz a sotetites, kategoria cimke, kedvezmeny matrica es nev,
- * mint a kartyan), alatta a krem reszen nagyban a nev, az elo ora, az
- * ervenyesseg, az azonosito es az "1 kód / foglalás" chip.
+ * A pultnal felmutatott kepernyo. A pultosnak 2 mp alatt latnia kell: mi a
+ * kedvezmeny, hogy a kepernyo el (nem kepernyokep), es hogy meg ervenyes.
  *
- * Kepernyokep ellen: az ora masodpercre pontosan jar (ez a fo jel), es a
- * foto lassan, folyamatosan mozog. Egy kepen mindketto megall.
+ *   felul vekony fotos fejlec (a kartya cimkejevel es a hely nevevel)
+ *   a krem reszen: a kedvezmeny nagyban (az ajanlat adataibol), alatta a
+ *   hely feltetele (ha van), a nev, az elo ora "ELŐ" jelzessel, a
+ *   visszaszamlalas, az azonosito, "1 kód / foglalás", "Mutasd meg a pultnál."
  *
- * Az orat a szerver idejehez igazitjuk, igy akkor is pontos, ha a telefon
- * oraja el van allitva. 5 perc utan "Lejárt" allapotba valt.
+ * Kepernyokep ellen: az ora masodpercre jar, mellette lukteto pont, es a krem
+ * reszen lassan athalado fenycsik (csokkentett mozgasnal lassu fenyvaltas).
+ * A pont csokkentett mozgasnal is jar: a mozgas itt a vedelem.
+ *
+ * Az orat a szerver idejehez igazitjuk. 5 perc utan "LEJÁRT": szurke, minden
+ * megall, piros pecset, az azonosito athuzva.
  */
 export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
   const [most, setMost] = useState(() => Date.now() + bevaltas.eltolas)
@@ -101,9 +122,14 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
   const partner = partnerek.find((p) => p.name === bevaltas.partner)
   const kep = partner?.venue && !kepHiba ? `/venues/${partner.venue}` : null
   const { fo, maiQuest, extra } = szovegReszek(bevaltas.szoveg)
+  // A kedvezmeny az ajanlatbol (a szerver kuldi): "−25%"; jelveny nelkul a szoveg
+  const kedvezmeny = bevaltas.jelveny ? matricaSzoveg(bevaltas.jelveny) : fo
   // Mai Questnel athuzva a sima kedvezmeny, mint a kiemelt helyen
   const sima = partner ? (alapAjanlat(kinalat, partner.slug)?.jelveny ?? partner.discount) : null
   const athuzott = maiQuest && sima && bevaltas.jelveny && sima !== bevaltas.jelveny ? matricaSzoveg(sima) : null
+  // Egy rovid feltetel a hely adataibol; ha nincs, semmi
+  const feltetel = partner?.conditions?.trim() || null
+  const nev = bevaltas.keresztnev ? nevFormazas(bevaltas.keresztnev) : 'Vendég'
 
   return createPortal(
     <div className={`bk-kepernyo${lejart ? ' bk-lejart' : ''}`} role="dialog" aria-modal="true" aria-label="Kedvezmény beváltása">
@@ -114,47 +140,51 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
       </button>
 
       <div className="hk-kartya bk-lap">
+        {/* Vekony fejlec: a hely fotoja, cimkeje es neve (matrica nincs rajta) */}
         <div className="hk-lap bk-foto-resz">
           {kep ? <img className="hk-foto bk-foto" src={kep} alt="" decoding="async" onError={() => setKepHiba(true)} /> : null}
           <div className="hk-arnyek" />
-
           {partner ? <span className="hk-kategoria">{partner.category}</span> : null}
-
-          {maiQuest ? (
-            <span className="kh-matrica kh-matrica-harsany bk-mq-matrica">
-              {athuzott ? <s className="kh-matrica-regi">{athuzott}</s> : null}
-              <span className="kh-matrica-szam">{bevaltas.jelveny ? matricaSzoveg(bevaltas.jelveny) : fo}</span>
-              <span className="kh-matrica-alatta">{extra ? `${extra} · csak ma` : 'Csak ma'}</span>
-            </span>
-          ) : bevaltas.jelveny ? (
-            <span className="hk-matrica bk-matrica">{matricaSzoveg(bevaltas.jelveny)}</span>
-          ) : null}
-
           <div className="hk-also">
             <h2 className="hk-nev bk-nev">{bevaltas.partner}</h2>
-            {/* Jelveny nelkul (pl. drop "2 fő 1 áráért") a szoveg a nev alatt */}
-            {!bevaltas.jelveny ? <p className="bk-ajanlat">{fo}</p> : null}
           </div>
         </div>
 
         <div className="bk-alja">
-          {/* Harom csoport egyenletes kozzel: nev + ora, ervenyesseg, azonosito */}
+          {/* Lassan athalado fenycsik: kepernyokepen all, elo kepernyon mozog */}
+          <span className="bk-fenycsik" aria-hidden="true" />
+
           <div className="bk-tartalom">
+            {/* 1. A kedvezmeny, a legnagyobb elem */}
             <div className="bk-csoport">
-              {/* A mai datum, a kiemelt hely pecsetjenek stilusaban (a szerver ideje szerint) */}
+              {athuzott ? <s className="bk-kedvezmeny-regi">{athuzott}</s> : null}
+              <p className={`bk-kedvezmeny${bevaltas.jelveny ? '' : ' bk-kedvezmeny-szoveg'}`}>{kedvezmeny}</p>
+              {maiQuest ? <p className="bk-mq-sor">{extra ? `Mai Quest · ${extra} · csak ma` : 'Mai Quest · csak ma'}</p> : null}
+              {feltetel ? <p className="bk-feltetel">{feltetel}</p> : null}
+            </div>
+
+            {/* 2. Nev, elo ora, visszaszamlalas */}
+            <div className="bk-csoport">
               <p className="kh-pecset bk-datum">{napPecset(lejart ? bevaltas.lejarat : most)}</p>
-              {/* Belepes nelkul nincs nev: "Vendég" all a helyen, hogy a kepernyo ugyanaz maradjon */}
-              <p className="bk-keresztnev">{bevaltas.keresztnev || 'Vendég'}</p>
-              {/* Lejarat utan az ora megall a lejarat pillanatan */}
-              <p className="bk-ora" role="timer" aria-live="off">
-                {ORA_FORMA.format(lejart ? bevaltas.lejarat : most)}
+              <p className="bk-keresztnev">{nev}</p>
+              <div className="bk-ora-sor">
+                {/* Lejarat utan az ora megall a lejarat pillanatan */}
+                <p className="bk-ora" role="timer" aria-live="off">
+                  {ORA_FORMA.format(lejart ? bevaltas.lejarat : most)}
+                </p>
+                {!lejart ? (
+                  <span className="bk-elo">
+                    <span className="bk-elo-pont" aria-hidden="true" />
+                    Élő
+                  </span>
+                ) : null}
+              </div>
+              <p className={`bk-ervenyes${lejart || mp <= 60 ? ' bk-ervenyes-vege' : ''}`}>
+                {lejart ? 'Lejárt' : `Még ${Math.floor(mp / 60)}:${ket(mp % 60)} érvényes`}
               </p>
             </div>
 
-            <p className={`bk-ervenyes${lejart || mp <= 60 ? ' bk-ervenyes-vege' : ''}`}>
-              {lejart ? 'Lejárt' : `Még ${Math.floor(mp / 60)}:${ket(mp % 60)} érvényes`}
-            </p>
-
+            {/* 3. Azonosito */}
             <div className="bk-csoport">
               <p className="bk-kod-cimke">Azonosító</p>
               {/* "SB-047": az elotag rozsaszin, a szam sotetkek. A regi, 4 betus kod valtozatlanul. */}
@@ -180,6 +210,13 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
             </p>
           ) : null}
         </div>
+
+        {/* Lejart: nagy piros pecset a szurke kartyan (a szurkeseg nem eri) */}
+        {lejart ? (
+          <p className="bk-lejart-pecset" role="status">
+            Lejárt
+          </p>
+        ) : null}
       </div>
     </div>,
     document.body,
