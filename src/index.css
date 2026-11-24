@@ -5621,3 +5621,73 @@ html.fs-van {
     font-size: 7.6cqw;
   }
 }
+
+/* =====================================================================
+ * Kasszai kepernyo, 3. valtozat: nincs holt ter. A kartya a tartalomhoz
+ * igazodik (kozepen all), a nagy elemek a kepernyo magassagaval nonek
+ * (svh), de a kartya szelessege (cqw) felulrol korlatozza oket, igy
+ * 360x640-en is elfer gorgetes nelkul. A blokkok kozott egyforma koz.
+ * ===================================================================== */
+.bk-lap {
+  --bk-koz: clamp(10px, 2.1svh, 20px);
+  height: auto;
+  max-height: 100%;
+}
+
+.hk-lap.bk-foto-resz {
+  flex: 0 0 auto;
+  height: clamp(84px, 15svh, 150px);
+}
+
+.hk-nev.bk-nev {
+  font-size: min(8.4cqw, 3.8svh);
+}
+
+.bk-alja {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  padding: var(--bk-koz) 5.5cqw var(--bk-koz);
+}
+
+.bk-tartalom {
+  gap: var(--bk-koz);
+  margin-block: 0;
+}
+
+/* "Mutasd meg a pultnál." kozvetlenul a tartalom alatt, ugyanakkora kozzel */
+.bk-tipp {
+  margin-top: var(--bk-koz);
+}
+
+.bk-kedvezmeny {
+  font-size: min(36cqw, 13.5svh);
+}
+
+.bk-kedvezmeny.bk-kedvezmeny-szoveg {
+  font-size: min(11cqw, 5svh);
+}
+
+.bk-keresztnev {
+  font-size: min(8cqw, 3.5svh);
+}
+
+.bk-ora-sor .bk-ora {
+  font-size: min(18cqw, 8svh);
+}
+
+.bk-elo {
+  font-size: min(3.4cqw, 1.5svh);
+}
+
+.bk-elo-pont {
+  width: min(2.6cqw, 1.15svh);
+  height: min(2.6cqw, 1.15svh);
+}
+
+.bk-kod {
+  font-size: min(10.5cqw, 4.4svh);
+}
+
+.bk-lejart-pecset {
+  font-size: min(18cqw, 8svh);
+}
