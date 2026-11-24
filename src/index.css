@@ -6280,3 +6280,218 @@ html.fs-van {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* =====================================================================
+ * Egy kedvezmeny stilus mindenhol (a kasszai kepernyo "−10%"-a), es egy
+ * jegy komponens ket valtozatban (Kódjaim: vilagos; udvozlo ajandek: sotet).
+ * ===================================================================== */
+.kedv-matrica {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 2.3rem;
+  line-height: 0.9;
+  color: var(--pink);
+  white-space: nowrap;
+  -webkit-text-stroke: 2px var(--sotetkek);
+  paint-order: stroke fill;
+  transform: rotate(-5deg);
+}
+
+.kedv-matrica small {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+  -webkit-text-stroke: 0;
+}
+
+/* A jegy: felso resz + perforalt tusko; a bevagasok a perforacio ket vegen */
+.fk-jegyek > li {
+  filter: none;
+}
+
+.kj {
+  --bevagas: 11px;
+  position: relative;
+  filter: drop-shadow(0 3px 0 var(--sotetkek));
+}
+
+.kj-fej {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.6rem;
+  min-height: 5.4rem;
+  padding: 2rem 1rem 0.9rem;
+  border-radius: 14px 14px 0 0;
+  background-color: #ffffff;
+  background-position: center;
+  background-size: cover;
+  color: var(--sotetkek);
+  -webkit-mask:
+    radial-gradient(circle var(--bevagas) at 0 100%, #0000 97%, #000 100%) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--bevagas) at 100% 100%, #0000 97%, #000 100%) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--bevagas) at 0 100%, #0000 97%, #000 100%) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--bevagas) at 100% 100%, #0000 97%, #000 100%) right / 51% 100% no-repeat;
+}
+
+.kj-tusko {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.9rem 1rem 1rem;
+  border-top: 2px dashed rgba(11, 27, 58, 0.35);
+  border-radius: 0 0 14px 14px;
+  background-color: #ffffff;
+  color: var(--sotetkek);
+  -webkit-mask:
+    radial-gradient(circle var(--bevagas) at 0 0, #0000 97%, #000 100%) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--bevagas) at 100% 0, #0000 97%, #000 100%) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--bevagas) at 0 0, #0000 97%, #000 100%) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--bevagas) at 100% 0, #0000 97%, #000 100%) right / 51% 100% no-repeat;
+}
+
+.kj-pecset {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.75rem;
+  z-index: 2;
+}
+
+.kj-fej-szoveg,
+.kj-kedvezmeny {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.kj-kedvezmeny {
+  padding-right: 0.1rem;
+}
+
+.kj-hely {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.kj-alcim {
+  margin: 0.25rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(11, 27, 58, 0.7);
+}
+
+.kj-sor {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: rgba(11, 27, 58, 0.78);
+}
+
+.kj-sor-eros {
+  font-weight: 800;
+  color: var(--sotetkek);
+}
+
+.kj .fk-kod {
+  margin-top: 0;
+}
+
+/* A kod mezo telt, nem szaggatott: a perforacio az egyetlen szaggatott elem */
+.kj .fk-kod-szoveg {
+  padding: 0.55rem 0.5rem;
+  border: 0;
+  background-color: rgba(54, 185, 240, 0.18);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kj .fk-kod-gomb {
+  padding: 0 0.75rem;
+}
+
+.kj .fk-jegy-kod-halvany {
+  margin: 0;
+}
+
+.kj .fk-megsem-kell {
+  display: inline-flex;
+  margin: 0;
+}
+
+/* Zsakmany valtozat: sotet felso resz (a hely fotojaval), krem tusko */
+.kj-zsakmany .kj-fej {
+  min-height: 8.6rem;
+  background-color: var(--sotetkek);
+  color: #ffffff;
+}
+
+.kj-zsakmany .kj-fej-kep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: rgba(11, 27, 58, 0.55);
+}
+
+.kj-zsakmany .kj-hely {
+  font-size: 1.6rem;
+  text-transform: uppercase;
+  text-shadow: 0 2px 0 var(--sotetkek);
+}
+
+.kj-zsakmany .kj-alcim {
+  color: rgba(255, 252, 243, 0.85);
+}
+
+.kj-zsakmany .kj-tusko {
+  border-top-color: rgba(11, 27, 58, 0.35);
+  background-color: var(--color-cream);
+}
+
+.kj-zsakmany .kedv-matrica {
+  font-size: 2.6rem;
+}
+
+/* Beváltott / lejart: szurke matrica, halvany jegy, szurke foto */
+.kj-halvany {
+  opacity: 0.82;
+}
+
+.kj-halvany .kedv-matrica {
+  color: #a7aebb;
+}
+
+.kj-halvany .kj-fej-kep {
+  filter: grayscale(1);
+}
+
+.kj-halvany .kj-hely,
+.kj-halvany .kj-sor {
+  opacity: 0.8;
+}
+
+/* A zsakmany neve egy sorban maradjon a matrica mellett (szo kozepen ne torjon) */
+.kj-zsakmany .kj-hely {
+  font-size: clamp(1.05rem, 5vw, 1.4rem);
+  overflow-wrap: break-word;
+}
+
+.kj-zsakmany .kedv-matrica {
+  font-size: 2.3rem;
+}
+
+/* Foto nelkul (meg nem valasztott ajandek) nincs ures sotet ter a felso reszen */
+.kj-zsakmany .kj-fej:not(.kj-fej-kep) {
+  min-height: 5.4rem;
+}

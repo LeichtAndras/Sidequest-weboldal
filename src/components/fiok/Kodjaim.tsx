@@ -7,7 +7,7 @@ import { hataridoNap, useKinalat, type Ajanlat } from '../../fiok/kinalat'
 import { bevalthatoMost, ervenyesNapok, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { szazalek } from './AjandekKartya'
 import { TIPUS, csoport, kepernyoEl, partnerek, usePartnerNev } from './BevaltasFolyamat'
-import Pecset from './Pecset'
+import KodJegy from './KodJegy'
 
 const IDOPONT = new Intl.DateTimeFormat('hu-HU', {
   timeZone: 'Europe/Budapest',
@@ -161,63 +161,58 @@ function Jegy({
           ? `Visszaadva: ${IDOPONT.format(new Date(c.visszaadva!))}`
           : `Lejárt: ${hataridoNap(c.lejarat)}.`
 
-  const fajta = allapot
+  // Alcim csak, ha mond valamit: a tipus (Drop, Üdvözlő ajándék), vagy a nem %-os ajanlat szovege
+  const sima = /^\d+\s?% kedvezmény$/i.test(c.szoveg.trim())
+  const alcim = [c.tipus !== 'alap' ? TIPUS[c.tipus] : null, sima ? null : c.szoveg].filter(Boolean).join(' · ') || null
+  // Egy rovid sor: a napkorlat (ha van) es a lejarat / beváltás ideje
+  const sor = [
+    korlat && allapot === 'aktiv' ? ervenyesNapok(korlat) : null,
+    datum.replace(/\.$/, ''),
+    allapot === 'aktiv' && !el ? (c.kod ? '1 kód / foglalás' : 'A pultnál váltható be') : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
-    <article className={`fk-jegy fk-jegy-${allapot === 'visszaadva' ? 'lejart' : allapot}`}>
-      {/* Tusko: a kedvezmeny; perforacio valasztja el a jegy testetol */}
-      <div className="fk-jegy-tusko" aria-hidden="true">
-        <span className={`fk-jegy-szazalek${sz === null ? ' fk-jegy-szazalek-szo' : ''}`}>{sz !== null ? `−${sz}%` : '★'}</span>
-      </div>
-      <div className="fk-jegy-test">
-        <Pecset fajta={fajta} className="fk-jegy-pecset" />
-        <div className="fk-jegy-nev">
-          <h3>{nev}</h3>
-          <p>
-            {/* "15% kedvezmény" mar a tuskon all, ilyenkor csak a tipus */}
-            {/^\d+\s?% kedvezmény$/i.test(c.szoveg.trim()) ? TIPUS[c.tipus] : `${TIPUS[c.tipus]} · ${c.szoveg}`}
-          </p>
+    <KodJegy
+      halvany={allapot !== 'aktiv'}
+      hely={nev}
+      alcim={alcim}
+      kedvezmeny={sz !== null ? `−${sz}%` : null}
+      pecset={allapot}
+    >
+      {c.kod && allapot === 'aktiv' ? <KodMasolo kod={c.kod} /> : null}
+      {c.kod && allapot !== 'aktiv' ? <p className="fk-jegy-kod-halvany">{c.kod}</p> : null}
+
+      <p className="kj-sor">{sor}.</p>
+
+      {allapot === 'aktiv' && !c.kod ? (
+        // Az egyetlen elsodleges muvelet: tomor, nem teljes szelessegu
+        <button type="button" className="fk-jegy-fo" onClick={() => onBevalt(c)} disabled={dolgozik || most !== 'ok'}>
+          {el
+            ? 'Aktív beváltás megnyitása'
+            : most === 'elotte'
+              ? mikortolGomb(korlat!)
+              : most === 'ma_nem'
+                ? 'Ma nem váltható be'
+                : 'Beváltom'}
+        </button>
+      ) : null}
+
+      {(allapot === 'aktiv' && foglalas) || visszaadhato ? (
+        <div className="fk-jegy-masod">
+          {allapot === 'aktiv' && foglalas ? (
+            <a className="fk-jegy-link" href={foglalas} target="_blank" rel="noopener noreferrer">
+              Időpontfoglalás
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </a>
+          ) : null}
+          {visszaadhato ? <Visszaadas igenyles={c} /> : null}
         </div>
-
-        {korlat && allapot === 'aktiv' ? <p className="fk-szalag fk-jegy-napok">{ervenyesNapok(korlat)}</p> : null}
-
-        {c.kod && allapot === 'aktiv' ? <KodMasolo kod={c.kod} /> : null}
-        {c.kod && allapot !== 'aktiv' ? <p className="fk-jegy-kod-halvany">{c.kod}</p> : null}
-
-        <p className="fk-jegy-datum">
-          {datum}
-          {c.kod && allapot === 'aktiv' ? ' Foglaláskor írd be. 1 kód / foglalás.' : ''}
-          {!c.kod && allapot === 'aktiv' && !el ? ' A pultnál váltható be.' : ''}
-        </p>
-
-        {allapot === 'aktiv' && !c.kod ? (
-          // Az egyetlen elsodleges muvelet: tomor, nem teljes szelessegu
-          <button type="button" className="fk-jegy-fo" onClick={() => onBevalt(c)} disabled={dolgozik || most !== 'ok'}>
-            {el
-              ? 'Aktív beváltás megnyitása'
-              : most === 'elotte'
-                ? mikortolGomb(korlat!)
-                : most === 'ma_nem'
-                  ? 'Ma nem váltható be'
-                  : 'Beváltom'}
-          </button>
-        ) : null}
-
-        {(allapot === 'aktiv' && c.kod && foglalas) || visszaadhato ? (
-          <div className="fk-jegy-masod">
-            {allapot === 'aktiv' && c.kod && foglalas ? (
-              <a className="fk-jegy-link" href={foglalas} target="_blank" rel="noopener noreferrer">
-                Időpontfoglalás
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </a>
-            ) : null}
-            {visszaadhato ? <Visszaadas igenyles={c} /> : null}
-          </div>
-        ) : null}
-      </div>
-    </article>
+      ) : null}
+    </KodJegy>
   )
 }
 

@@ -1,13 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import BelepesAblak from './BelepesAblak'
 import Kodjaim, { KodMasolo, Visszaadas } from './Kodjaim'
 import AjandekFoglalas from './AjandekFoglalas'
 import { bevalthatoMost, korlatMondat, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { legnagyobbSzazalek, szazalek } from './AjandekKartya'
-import Pecset from './Pecset'
+import KodJegy from './KodJegy'
 import { nevFormazas } from '../../fiok/nev'
-import { ROBBANAS } from '../../robbanas'
 import { kepernyoEl, partnerek, useBevaltas, usePartnerNev } from './BevaltasFolyamat'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import {
@@ -214,30 +213,27 @@ function Ajandek({
   const nev = usePartnerNev()
   if (!w) return null
 
+  // Meg nem valasztott: ugyanaz a jegy, sotet valtozat, a legnagyobb ajandek %-aval
   if (w.statusz === 'nincs') {
     const max = legnagyobbSzazalek((kinalat?.ajanlatok ?? []).filter((a) => a.tipus === 'welcome'))
     return (
-      <section className="fk-zsakmany fk-zsakmany-zart" aria-labelledby="ajandek-cim">
-        <Robbanas>
-          {max !== null ? (
-            <>
-              <small>akár</small>
-              {max}%
-            </>
-          ) : (
-            'Ajándék'
-          )}
-        </Robbanas>
-        <h2 id="ajandek-cim" className="fk-zsakmany-cim">
-          Üdvözlő ajándék
-        </h2>
-        <p className="fk-zsakmany-szoveg">Egyszeri ajándék a regisztrációért: válassz egy helyet, és ott beváltod a kedvezményt.</p>
-        <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href="/ajandek/">
-          <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Ajándék választása</span>
-          <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true">
-            <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </a>
+      <section className="fk-ajandek-szakasz" aria-labelledby="ajandek-cim">
+        <KodJegy
+          valtozat="zsakmany"
+          CimElem="h2"
+          cimId="ajandek-cim"
+          hely="Üdvözlő ajándék"
+          kedvezmeny={max !== null ? `${max}%` : null}
+          kedvezmenyFelette={max !== null ? 'akár' : undefined}
+        >
+          <p className="fk-szoveg">Egyszeri ajándék a regisztrációért: válassz egy helyet, és ott beváltod a kedvezményt.</p>
+          <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href="/ajandek/">
+            <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Ajándék választása</span>
+            <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true">
+              <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </a>
+        </KodJegy>
       </section>
     )
   }
@@ -261,22 +257,21 @@ function Ajandek({
     const hatra = napok <= 1 ? `Utolsó nap: ${hataridoNap(c.lejarat)}` : `Még ${napok} nap · ${hataridoNap(c.lejarat)}-ig`
     const foglalas = partnerek.get(c.partner_slug)?.bookingUrl
     return (
-      <section className="fk-zsakmany" aria-labelledby="ajandek-cim">
-        {/* A zsakmany "dobozan" a hely fotoja, rajta a robbanas a szazalekkal */}
-        <div className="fk-zsakmany-fej" style={kep ? { backgroundImage: `url(${kep})` } : undefined}>
-          <h2 id="ajandek-cim" className="fk-zsakmany-cimke">
-            Üdvözlő ajándék
-          </h2>
-          <Pecset fajta="aktiv" className="fk-zsakmany-pecset" />
-          <p className="fk-zsakmany-hely">{hely}</p>
-          <Robbanas>{sz !== null ? `−${sz}%` : 'Ajándék'}</Robbanas>
-        </div>
-        <div className="fk-zsakmany-test">
-          <p className="fk-zsakmany-hatra">{hatra}</p>
+      <section className="fk-ajandek-szakasz" aria-label="Üdvözlő ajándék">
+        <KodJegy
+          valtozat="zsakmany"
+          kep={kep}
+          CimElem="h2"
+          hely={hely}
+          alcim="Üdvözlő ajándék"
+          kedvezmeny={sz !== null ? `−${sz}%` : null}
+          pecset="aktiv"
+        >
+          <p className="kj-sor kj-sor-eros">{hatra}</p>
           {c.kod ? (
             <>
               <KodMasolo kod={c.kod} />
-              <p className="fk-szoveg">
+              <p className="kj-sor">
                 Foglaláskor írd be ezt a kódot. 1 kód / foglalás.{ajanlat?.feltetel ? ` ${ajanlat.feltetel}` : ''}
               </p>
               {foglalas ? (
@@ -287,10 +282,8 @@ function Ajandek({
             </>
           ) : (
             <>
-              {/* A feltetel ragasztoszalagon, nem kiemelt dobozban */}
-              {korlat ? <p className="fk-szalag">{korlatMondat(korlat)}</p> : null}
+              {korlat ? <p className="kj-sor">{korlatMondat(korlat)}</p> : null}
               <AjandekFoglalas ajanlat={korlat} />
-              <p className="fk-szoveg">A pultnál váltod be: ott nyomd meg a gombot, és mutasd a képernyőt.</p>
               <button
                 type="button"
                 className="tn-kapszula mozi-gomb fk-zsakmany-cta"
@@ -309,26 +302,30 @@ function Ajandek({
               <Visszaadas igenyles={c} />
             </div>
           ) : null}
-        </div>
+        </KodJegy>
       </section>
     )
   }
 
-  // Lejart vagy beváltott: a zsakmany halvanyan, pecsettel
+  // Lejart vagy beváltott: ugyanaz a jegy, halvanyan, pecsettel
   const el = kepernyoEl(c)
   return (
-    <section className="fk-zsakmany fk-zsakmany-volt" aria-labelledby="ajandek-cim">
-      <div className="fk-zsakmany-test">
-        <h2 id="ajandek-cim" className="fk-zsakmany-cimke fk-zsakmany-cimke-sotet">
-          Üdvözlő ajándék
-        </h2>
-        <Pecset fajta={w.statusz === 'lejart' ? 'lejart' : 'bevaltott'} className="fk-zsakmany-pecset" />
-        <p className="fk-szoveg">
+    <section className="fk-ajandek-szakasz" aria-label="Üdvözlő ajándék">
+      <KodJegy
+        valtozat="zsakmany"
+        halvany
+        CimElem="h2"
+        hely={hely}
+        alcim="Üdvözlő ajándék"
+        kedvezmeny={sz !== null ? `−${sz}%` : null}
+        pecset={w.statusz === 'lejart' ? 'lejart' : 'bevaltott'}
+      >
+        <p className="kj-sor">
           {w.statusz === 'lejart'
             ? c.kod
-              ? `Lejárt az ajándékod (${hely}), ${hataridoNap(c.lejarat)}-ig volt érvényes. Választhatsz újat.`
-              : `Lejárt az ajándékod (${hely}), mert nem váltottad be ${hataridoNap(c.lejarat)}-ig. Választhatsz újat.`
-            : `Beváltottad: ${hely}${sz !== null ? `, −${sz}%` : ''}. Az üdvözlő ajándék egyszeri, ez megvolt.`}
+              ? `${hataridoNap(c.lejarat)}-ig volt érvényes. Választhatsz újat.`
+              : `Nem váltottad be ${hataridoNap(c.lejarat)}-ig. Választhatsz újat.`
+            : 'Az üdvözlő ajándék egyszeri, ez megvolt.'}
         </p>
         {w.statusz === 'lejart' ? (
           <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href="/ajandek/">
@@ -340,20 +337,8 @@ function Ajandek({
             Aktív beváltás megnyitása
           </button>
         ) : null}
-      </div>
+      </KodJegy>
     </section>
-  )
-}
-
-/** A pink robbanas (a regi kartya kedvezmeny matricaja) a zsakmanyon. */
-function Robbanas({ children }: { children: ReactNode }) {
-  return (
-    <span className="fk-robbanas" aria-hidden="true">
-      <svg viewBox="0 0 140 100">
-        <path d={ROBBANAS} fill="#FF2D78" stroke="#0B1B3A" strokeWidth="3.4" strokeLinejoin="round" />
-      </svg>
-      <span className="fk-robbanas-szoveg">{children}</span>
-    </span>
   )
 }
 
