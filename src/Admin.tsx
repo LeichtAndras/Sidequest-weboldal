@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { nevFormazas } from './fiok/nev'
 import partnersData from './data/partners.json'
 import type { Partner } from './types'
 import BelepesAblak from './components/fiok/BelepesAblak'
@@ -153,7 +154,7 @@ function HaviLista() {
                     <td>{r.datum.slice(5).replace('-', '.')}.</td>
                     <td>{r.ido}</td>
                     <td>{r.szoveg}</td>
-                    <td>{r.anonim ? 'Anonim, nem ellenőrzött' : (r.keresztnev ?? '(törölt fiók)')}</td>
+                    <td>{r.anonim ? 'Anonim, nem ellenőrzött' : r.keresztnev ? nevFormazas(r.keresztnev) : '(törölt fiók)'}</td>
                   </tr>
                 ))}
               </tbody>

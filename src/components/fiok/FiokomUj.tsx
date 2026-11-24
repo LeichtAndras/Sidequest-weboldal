@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import BelepesAblak from './BelepesAblak'
 import Kodjaim, { KodMasolo, Visszaadas } from './Kodjaim'
 import AjandekFoglalas from './AjandekFoglalas'
 import { bevalthatoMost, korlatMondat, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
-import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
+import { legnagyobbSzazalek, szazalek } from './AjandekKartya'
+import Pecset from './Pecset'
+import { nevFormazas } from '../../fiok/nev'
+import { ROBBANAS } from '../../robbanas'
 import { kepernyoEl, partnerek, useBevaltas, usePartnerNev } from './BevaltasFolyamat'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import {
@@ -25,10 +28,11 @@ const NAP_MS = 24 * 60 * 60 * 1000
 
 /**
  * A Fiókom oldal az uj rendszerben (csak ?uj=1 / tesztelo, amig nincs
- * elesites). Fent a fejlec (monogram, nev, e-mail), alatta kulon krem
- * kartyakon az udvozlo ajandek es a Kódjaim, legalul a kijelentkezes es a
- * fioktorles. A beváltás, a valasztas es a torles logikaja ugyanaz, mint
- * eddig; ez csak a megjelenes.
+ * elesites): a jatekos "felszerelese". Fent a jatekos kartya (a nev
+ * nagyban, es hany kedvezmenyt valtott be), alatta az udvozlo ajandek mint
+ * kulonleges zsakmany, a Kódjaim jegyek (perforacioval, pecsettel), legalul
+ * a beallitasok (e-mail, heti tippek, kijelentkezes, torles). A beváltás, a
+ * valasztas es a torles logikaja ugyanaz, mint eddig; ez csak a megjelenes.
  */
 export default function FiokomUj() {
   const fiok = useFiok()
@@ -54,7 +58,8 @@ export default function FiokomUj() {
             Vissza a SideQuest oldalára
           </a>
 
-          <h1 className="fk-oldalcim">Fiókom</h1>
+          {/* A latszo cim a jatekos neve; az oldal neve a kepernyoolvasonak */}
+          <h1 className="sr-only">Fiókom</h1>
 
           {betolt ? <Vaz /> : null}
 
@@ -70,7 +75,7 @@ export default function FiokomUj() {
 
           {fiok.allapot === 'bent' && fiok.keresztnev === null && fiok.email !== null ? (
             <>
-              <Fejlec nev={null} email={fiok.email} />
+              <JatekosKartya nev={null} igenylesek={null} />
               <section className="fk-kartya">
                 <h2 className="fk-szakasz-cim">Még egy lépés</h2>
                 <p className="fk-szoveg">Még nem adtad meg a keresztneved. Ehhez kell a kedvezmények beváltásához.</p>
@@ -78,13 +83,13 @@ export default function FiokomUj() {
                   <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Kitöltöm</span>
                 </button>
               </section>
-              <FiokMuveletek />
+              <Beallitasok email={fiok.email} tippek={false} />
             </>
           ) : null}
 
           {kesz ? (
             <>
-              <Fejlec nev={fiok.keresztnev} email={fiok.email} />
+              <JatekosKartya nev={fiok.keresztnev} igenylesek={fiok.igenylesek} />
 
               {fiok.igenylesek === null ? (
                 <>
@@ -105,8 +110,7 @@ export default function FiokomUj() {
                 </>
               )}
 
-              <HetiTippek />
-              <FiokMuveletek />
+              <Beallitasok email={fiok.email} tippek />
             </>
           ) : null}
         </main>
@@ -118,18 +122,20 @@ export default function FiokomUj() {
   )
 }
 
-/** Fejlec: monogram, nagy nev, halvany e-mail. */
-function Fejlec({ nev, email }: { nev: string | null; email: string | null }) {
-  const kezdo = (nev ?? email ?? '?').trim().charAt(0).toLocaleUpperCase('hu-HU')
+/**
+ * Jatekos kartya: a nev nagyban (formazva, "ANdris" -> "Andris"), alatta egy
+ * valodi adat: hany kedvezmenyt valtott be eddig (ha legalabb egyet).
+ */
+function JatekosKartya({ nev, igenylesek }: { nev: string | null; igenylesek: Igenyles[] | null }) {
+  const bevaltott = (igenylesek ?? []).filter((c) => c.bevaltva !== null && !c.visszaadva).length
   return (
-    <header className="fk-fejlec">
-      <span className="fk-avatar" aria-hidden="true">
-        {kezdo}
-      </span>
-      <div className="fk-fejlec-szoveg">
-        <p className="fk-nev">{nev ? `Szia, ${nev}!` : 'Szia!'}</p>
-        {email ? <p className="fk-email">{email}</p> : null}
-      </div>
+    <header className="fk-jatekos">
+      <p className="fk-jatekos-nev">{nev ? nevFormazas(nev) : 'Szia!'}</p>
+      {bevaltott > 0 ? (
+        <p className="fk-jatekos-stat">
+          <strong>{bevaltott}</strong> kedvezményt váltottál be eddig
+        </p>
+      ) : null}
     </header>
   )
 }
@@ -138,12 +144,8 @@ function Fejlec({ nev, email }: { nev: string | null; email: string | null }) {
 function Vaz() {
   return (
     <>
-      <div className="fk-fejlec" aria-hidden="true">
-        <span className="fk-avatar fk-vaz-kor" />
-        <div className="fk-fejlec-szoveg">
-          <span className="fk-vaz fk-vaz-nev" />
-          <span className="fk-vaz fk-vaz-email" />
-        </div>
+      <div className="fk-jatekos" aria-hidden="true">
+        <span className="fk-vaz fk-vaz-nev" />
       </div>
       <VazKartya magas />
       <VazKartya />
@@ -215,8 +217,8 @@ function Ajandek({
   if (w.statusz === 'nincs') {
     const max = legnagyobbSzazalek((kinalat?.ajanlatok ?? []).filter((a) => a.tipus === 'welcome'))
     return (
-      <section className="fk-ajandek" aria-labelledby="ajandek-cim">
-        <span className="fk-ajandek-matrica" aria-hidden="true">
+      <section className="fk-zsakmany fk-zsakmany-zart" aria-labelledby="ajandek-cim">
+        <Robbanas>
           {max !== null ? (
             <>
               <small>akár</small>
@@ -225,12 +227,12 @@ function Ajandek({
           ) : (
             'Ajándék'
           )}
-        </span>
-        <h2 id="ajandek-cim" className="fk-ajandek-cim">
+        </Robbanas>
+        <h2 id="ajandek-cim" className="fk-zsakmany-cim">
           Üdvözlő ajándék
         </h2>
-        <p className="fk-ajandek-szoveg">Egyszeri ajándék a regisztrációért: válassz egy helyet, és ott beváltod a kedvezményt.</p>
-        <a className="tn-kapszula mozi-gomb fk-ajandek-cta" href="/ajandek/">
+        <p className="fk-zsakmany-szoveg">Egyszeri ajándék a regisztrációért: válassz egy helyet, és ott beváltod a kedvezményt.</p>
+        <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href="/ajandek/">
           <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Ajándék választása</span>
           <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true">
             <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -244,6 +246,8 @@ function Ajandek({
   if (!c) return null
   const hely = nev(c.partner_slug)
   const sz = szazalek({ jelveny: null, szoveg: c.szoveg })
+  const partner = partnerek.get(c.partner_slug)
+  const kep = partner?.venue ? `/venues/${partner.venue.replace(/(\.\w+)$/, '-640$1')}` : null
 
   // Online kodnal (pl. Pixity) a kod kiadasa mar beváltás, de a lejaratig a
   // kod itt marad, mint az aktiv ajandek
@@ -257,94 +261,99 @@ function Ajandek({
     const hatra = napok <= 1 ? `Utolsó nap: ${hataridoNap(c.lejarat)}` : `Még ${napok} nap · ${hataridoNap(c.lejarat)}-ig`
     const foglalas = partnerek.get(c.partner_slug)?.bookingUrl
     return (
-      <section className="fk-kartya" aria-labelledby="ajandek-cim">
-        <div className="fk-szakasz-fej">
-          <h2 id="ajandek-cim" className="fk-szakasz-cim">
+      <section className="fk-zsakmany" aria-labelledby="ajandek-cim">
+        {/* A zsakmany "dobozan" a hely fotoja, rajta a robbanas a szazalekkal */}
+        <div className="fk-zsakmany-fej" style={kep ? { backgroundImage: `url(${kep})` } : undefined}>
+          <h2 id="ajandek-cim" className="fk-zsakmany-cimke">
             Üdvözlő ajándék
           </h2>
-          <span className="fk-chip fk-chip-aktiv">Aktív</span>
+          <Pecset fajta="aktiv" className="fk-zsakmany-pecset" />
+          <p className="fk-zsakmany-hely">{hely}</p>
+          <Robbanas>{sz !== null ? `−${sz}%` : 'Ajándék'}</Robbanas>
         </div>
-        <AjandekKartya
-          ajanlat={{ partner_slug: c.partner_slug, partner: hely, szoveg: c.szoveg, jelveny: null, keret: 1, szabad: 1 }}
-          max={sz}
-          alsoSor={hatra}
-          statikus
-        />
-        {c.kod ? (
-          <>
-            <p className="fk-szoveg">
-              Foglaláskor írd be ezt a kódot. 1 kód / foglalás.{ajanlat?.feltetel ? ` ${ajanlat.feltetel}` : ''}
-            </p>
-            <KodMasolo kod={c.kod} />
-            {foglalas ? (
-              <a className="tn-kapszula mozi-gomb ap-cta fk-fo-gomb" href={foglalas} target="_blank" rel="noopener noreferrer">
-                <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Időpontfoglalás</span>
-              </a>
-            ) : null}
-            {/* Mégsem kell a kozos online kodnal is (Pixity): nem szamit beváltásnak */}
-            {c.bevaltva === null ? (
-              <div className="aj-visszaadas">
-                <Visszaadas igenyles={c} />
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <>
-            {korlat ? <p className="fk-jegy-napok">{korlatMondat(korlat)}</p> : null}
-            <AjandekFoglalas ajanlat={korlat} />
-            <p className="fk-szoveg">
-              A pultnál váltod be: ott nyomd meg a gombot, és mutasd a képernyőt. A kódod is ott jelenik meg.
-            </p>
-            <button
-              type="button"
-              className="tn-kapszula mozi-gomb ap-cta fk-fo-gomb"
-              onClick={() => onBevalt(c)}
-              disabled={dolgozik || ma !== 'ok'}
-            >
-              <span className="tn-gomb-felirat tn-gomb-felirat-sotet">
-                {ma === 'elotte' ? mikortolGomb(korlat!) : ma === 'ma_nem' ? 'Ma nem váltható be' : 'Beváltom a pultnál'}
-              </span>
-            </button>
-            {/* Mégsem kell: a hely visszakerul, es ujra valaszthat (ugyanazt is) */}
-            {c.bevaltva === null ? (
-              <div className="aj-visszaadas">
-                <Visszaadas igenyles={c} />
-              </div>
-            ) : null}
-          </>
-        )}
+        <div className="fk-zsakmany-test">
+          <p className="fk-zsakmany-hatra">{hatra}</p>
+          {c.kod ? (
+            <>
+              <KodMasolo kod={c.kod} />
+              <p className="fk-szoveg">
+                Foglaláskor írd be ezt a kódot. 1 kód / foglalás.{ajanlat?.feltetel ? ` ${ajanlat.feltetel}` : ''}
+              </p>
+              {foglalas ? (
+                <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href={foglalas} target="_blank" rel="noopener noreferrer">
+                  <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Időpontfoglalás</span>
+                </a>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {/* A feltetel ragasztoszalagon, nem kiemelt dobozban */}
+              {korlat ? <p className="fk-szalag">{korlatMondat(korlat)}</p> : null}
+              <AjandekFoglalas ajanlat={korlat} />
+              <p className="fk-szoveg">A pultnál váltod be: ott nyomd meg a gombot, és mutasd a képernyőt.</p>
+              <button
+                type="button"
+                className="tn-kapszula mozi-gomb fk-zsakmany-cta"
+                onClick={() => onBevalt(c)}
+                disabled={dolgozik || ma !== 'ok'}
+              >
+                <span className="tn-gomb-felirat tn-gomb-felirat-sotet">
+                  {ma === 'elotte' ? mikortolGomb(korlat!) : ma === 'ma_nem' ? 'Ma nem váltható be' : 'Beváltom a pultnál'}
+                </span>
+              </button>
+            </>
+          )}
+          {/* Mégsem kell: a hely visszakerul, es ujra valaszthat (ugyanazt is) */}
+          {c.bevaltva === null ? (
+            <div className="aj-visszaadas">
+              <Visszaadas igenyles={c} />
+            </div>
+          ) : null}
+        </div>
       </section>
     )
   }
 
-  // Lejart vagy beváltott: halvany, rovid uzenet
+  // Lejart vagy beváltott: a zsakmany halvanyan, pecsettel
   const el = kepernyoEl(c)
   return (
-    <section className="fk-kartya fk-kartya-halvany" aria-labelledby="ajandek-cim">
-      <div className="fk-szakasz-fej">
-        <h2 id="ajandek-cim" className="fk-szakasz-cim">
+    <section className="fk-zsakmany fk-zsakmany-volt" aria-labelledby="ajandek-cim">
+      <div className="fk-zsakmany-test">
+        <h2 id="ajandek-cim" className="fk-zsakmany-cimke fk-zsakmany-cimke-sotet">
           Üdvözlő ajándék
         </h2>
-        <span className={`fk-chip fk-chip-${w.statusz}`}>{w.statusz === 'lejart' ? 'Lejárt' : 'Beváltva'}</span>
+        <Pecset fajta={w.statusz === 'lejart' ? 'lejart' : 'bevaltott'} className="fk-zsakmany-pecset" />
+        <p className="fk-szoveg">
+          {w.statusz === 'lejart'
+            ? c.kod
+              ? `Lejárt az ajándékod (${hely}), ${hataridoNap(c.lejarat)}-ig volt érvényes. Választhatsz újat.`
+              : `Lejárt az ajándékod (${hely}), mert nem váltottad be ${hataridoNap(c.lejarat)}-ig. Választhatsz újat.`
+            : `Beváltottad: ${hely}${sz !== null ? `, −${sz}%` : ''}. Az üdvözlő ajándék egyszeri, ez megvolt.`}
+        </p>
+        {w.statusz === 'lejart' ? (
+          <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href="/ajandek/">
+            <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Új ajándék választása</span>
+          </a>
+        ) : null}
+        {el ? (
+          <button type="button" className="fk-gomb-masod" onClick={() => onBevalt(c)} disabled={dolgozik}>
+            Aktív beváltás megnyitása
+          </button>
+        ) : null}
       </div>
-      <p className="fk-szoveg">
-        {w.statusz === 'lejart'
-          ? c.kod
-            ? `Lejárt az ajándékod (${hely}), ${hataridoNap(c.lejarat)}-ig volt érvényes. Választhatsz újat.`
-            : `Lejárt az ajándékod (${hely}), mert nem váltottad be ${hataridoNap(c.lejarat)}-ig. Választhatsz újat.`
-          : `Beváltottad: ${hely}${sz !== null ? `, −${sz}%` : ''}. Az üdvözlő ajándék egyszeri, ez megvolt.`}
-      </p>
-      {w.statusz === 'lejart' ? (
-        <a className="fk-gomb-masod" href="/ajandek/">
-          Új ajándék választása
-        </a>
-      ) : null}
-      {el ? (
-        <button type="button" className="fk-gomb-masod" onClick={() => onBevalt(c)} disabled={dolgozik}>
-          Aktív beváltás megnyitása
-        </button>
-      ) : null}
     </section>
+  )
+}
+
+/** A pink robbanas (a regi kartya kedvezmeny matricaja) a zsakmanyon. */
+function Robbanas({ children }: { children: ReactNode }) {
+  return (
+    <span className="fk-robbanas" aria-hidden="true">
+      <svg viewBox="0 0 140 100">
+        <path d={ROBBANAS} fill="#FF2D78" stroke="#0B1B3A" strokeWidth="3.4" strokeLinejoin="round" />
+      </svg>
+      <span className="fk-robbanas-szoveg">{children}</span>
+    </span>
   )
 }
 
@@ -371,8 +380,8 @@ function HetiTippek() {
   }
 
   return (
-    <section className="fk-kartya" aria-labelledby="tippek-cim">
-      <h2 id="tippek-cim" className="fk-szakasz-cim">
+    <div className="fk-beallitas-sor" aria-labelledby="tippek-cim">
+      <h2 id="tippek-cim" className="fk-beallitas-cim">
         Heti tippek
       </h2>
       <label className="fk-kapcsolo">
@@ -394,6 +403,24 @@ function HetiTippek() {
           {hiba}
         </p>
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * Beallitasok az oldal aljan, kartya nelkul, a falon: a belepett e-mail, a
+ * heti tippek kapcsoloja, a kijelentkezes es a fioktorles.
+ */
+function Beallitasok({ email, tippek }: { email: string | null; tippek: boolean }) {
+  return (
+    <section className="fk-beallitasok" aria-label="Beállítások">
+      {email ? (
+        <p className="fk-beallitas-email">
+          Belépve: <span>{email}</span>
+        </p>
+      ) : null}
+      {tippek ? <HetiTippek /> : null}
+      <FiokMuveletek />
     </section>
   )
 }

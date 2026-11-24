@@ -8,6 +8,7 @@ import { alapAjanlat, useKinalat } from '../../fiok/kinalat'
 import { TagIcon } from '../Icons'
 import { napPecset } from '../../fiok/datum'
 import { ajandekMax } from '../../fiok/bevaltasKeres'
+import { nevFormazas } from '../../fiok/nev'
 
 const partnerek = partnersData as Partner[]
 
@@ -41,22 +42,6 @@ function szovegReszek(szoveg: string) {
   }
 }
 
-/**
- * A nev a kepernyon: minden szo elso betuje nagy, a tobbi kicsi, magyar
- * betukkel is ("ANdris" -> "Andris", "kiss-NAGY éva" -> "Kiss-Nagy Éva").
- * Csak a megjelenites; a tarolt nev nem valtozik.
- */
-export function nevFormazas(nev: string): string {
-  return nev
-    .trim()
-    .split(/(\s+|-)/)
-    .map((resz) =>
-      /^(\s+|-)$/.test(resz) || resz === ''
-        ? resz
-        : resz.charAt(0).toLocaleUpperCase('hu-HU') + resz.slice(1).toLocaleLowerCase('hu-HU'),
-    )
-    .join('')
-}
 
 type Props = {
   bevaltas: AktivBevaltas
