@@ -6495,3 +6495,85 @@ html.fs-van {
 .kj-zsakmany .kj-fej:not(.kj-fej-kep) {
   min-height: 5.4rem;
 }
+
+/* =====================================================================
+ * TESZT: sima hatter a fal helyett (?bg=feher, a localStorage-ben marad;
+ * ?bg=off visszaallit). Kapcsolo nelkul semmi nem valtozik. A kartyak
+ * ugyanazok; csak a kozvetlenul a hatteren allo vilagos szovegek lesznek
+ * sotetek (#0A0A0A, masodlagos #555).
+ * ===================================================================== */
+html[data-bg="feher"] {
+  --bg: #ffffff;
+  /* --bg: #F5F5F3; */
+  /* --bg: #FAFAF7; */
+  --bg-szoveg: #0a0a0a;
+  --bg-szoveg-2: #555555;
+  background-color: var(--bg);
+}
+
+html[data-bg="feher"] body {
+  background-color: var(--bg);
+}
+
+/* Fal, fatyol, sotetito retegek: nincsenek */
+html[data-bg="feher"] .oldal-hatter,
+html[data-bg="feher"] .hero-fatyol,
+html[data-bg="feher"] .tartalom-arnyek,
+html[data-bg="feher"] .fk-felso-sotet,
+html[data-bg="feher"] .aj-sotetito {
+  display: none;
+}
+
+/* Kozvetlenul a hatteren allo vilagos szovegek: sotetek, arnyek nelkul */
+html[data-bg="feher"] .falon-szoveg,
+html[data-bg="feher"] .mozi-cim,
+html[data-bg="feher"] .fk-jatekos-nev,
+html[data-bg="feher"] .fk-fal-cim {
+  color: var(--bg-szoveg);
+  text-shadow: none;
+}
+
+/* Masodlagos sorok (merfoldko alatti szoveg, labjegyzet) */
+html[data-bg="feher"] .falon-szoveg:not(.font-display) {
+  color: var(--bg-szoveg-2);
+}
+
+/* Fiókom: a Kódjaim lenyitoja, az ures allapot es a beallitasok a hatteren */
+html[data-bg="feher"] .fk-kodjaim .fk-korabbiak {
+  border-top-color: rgba(0, 0, 0, 0.12);
+}
+
+html[data-bg="feher"] .fk-kodjaim .fk-korabbiak summary,
+html[data-bg="feher"] .fk-kodjaim .fk-halvany-szoveg {
+  color: var(--bg-szoveg);
+}
+
+html[data-bg="feher"] .fk-kodjaim .fk-ures {
+  border-color: rgba(0, 0, 0, 0.25);
+  color: var(--bg-szoveg);
+}
+
+html[data-bg="feher"] .fk-kodjaim .fk-ures-ikon,
+html[data-bg="feher"] .fk-kodjaim .fk-ures-szoveg {
+  color: var(--bg-szoveg-2);
+}
+
+html[data-bg="feher"] .fk-beallitasok {
+  border-top-color: rgba(0, 0, 0, 0.12);
+  color: var(--bg-szoveg);
+}
+
+html[data-bg="feher"] .fk-beallitas-email,
+html[data-bg="feher"] .fk-beallitasok .fk-kapcsolo-szoveg small {
+  color: var(--bg-szoveg-2);
+}
+
+html[data-bg="feher"] .fk-beallitas-email span,
+html[data-bg="feher"] .fk-beallitas-cim,
+html[data-bg="feher"] .fk-beallitasok .fk-kapcsolo-szoveg {
+  color: var(--bg-szoveg);
+}
+
+html[data-bg="feher"] .fk-beallitas-sor {
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+}
