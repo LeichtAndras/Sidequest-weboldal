@@ -6503,16 +6503,23 @@ html.fs-van {
  * sotetek (#0A0A0A, masodlagos #555).
  * ===================================================================== */
 html[data-bg="feher"] {
-  --bg: #ffffff;
-  /* --bg: #F5F5F3; */
-  /* --bg: #FAFAF7; */
+  /* A logo vilagoskekjenek (#29BCFD) nagyon halvany arnyalata */
+  --bg: #EAF6FD;
+  /* --bg: #F0F8FE; */
+  /* --bg: #E1F2FC; */
+  /* Az oldal alja felé egy kicsit vilagosabb, hogy ne legyen teljesen lapos */
+  --bg-alj: #F5FAFE;
   --bg-szoveg: #0a0a0a;
   --bg-szoveg-2: #555555;
-  background-color: var(--bg);
+  /* Kiemelo szin a logo kekjere (TÖBB gomb, MAI QUEST korvonal, aktiv szuro) */
+  --color-accent: #29BCFD;
+  background-color: var(--bg-alj);
 }
 
 html[data-bg="feher"] body {
+  min-height: 100vh;
   background-color: var(--bg);
+  background-image: linear-gradient(to bottom, var(--bg) 0%, var(--bg-alj) 100%);
 }
 
 /* Fal, fatyol, sotetito retegek: nincsenek */
@@ -6581,7 +6588,7 @@ html[data-bg="feher"] .fk-beallitas-sor {
 /* Fejlec sav gorgetes utan: sotet helyett attetszo feher, vekony szurke also vonallal */
 html[data-bg="feher"] .fs-sav-teli {
   border-bottom-color: rgba(0, 0, 0, 0.12);
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: rgba(234, 246, 253, 0.92);
   box-shadow: none;
 }
 
@@ -6589,4 +6596,34 @@ html[data-bg="feher"] .fs-sav-teli {
    lenne, ezert teli, ugyanaz a szin, mint a fal folott */
 html[data-bg="feher"] .mozi-vissza {
   background-color: rgb(5, 32, 46);
+}
+
+/* Logo csere: az uj logo atlatszo hatteru, ezert nincs keveres es sotet folt */
+.hero-logo-uj,
+.fs-logo-uj {
+  display: none;
+}
+
+/* A regi logo csak lathatatlan, nem tunik el: a fejlec sav a helyzetebol
+   tudja, mikor mutassa a kis logot */
+html[data-bg="feher"] .hero-logo {
+  visibility: hidden;
+}
+
+html[data-bg="feher"] .hero-logo-halo,
+html[data-bg="feher"] .fs-logo-regi {
+  display: none;
+}
+
+html[data-bg="feher"] .hero-logo-uj {
+  display: block;
+  aspect-ratio: 540 / 530;
+  background: url("/sidequest-logo-uj-540.webp") center / contain no-repeat;
+}
+
+html[data-bg="feher"] .fs-logo-uj {
+  display: block;
+  width: 35px;
+  height: 34px;
+  background: url("/sidequest-logo-uj-kicsi.webp") center / contain no-repeat;
 }

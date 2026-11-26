@@ -90,7 +90,8 @@ export default function FejlecSav() {
             tabIndex={logoLathato ? -1 : 0}
             aria-hidden={logoLathato}
           >
-            <img src="/sidequest-logo-kicsi.png" alt="" width={33} height={28} />
+            <img src="/sidequest-logo-kicsi.png" alt="" width={33} height={28} className="fs-logo-regi" />
+            <span className="fs-logo-uj" aria-hidden="true" />
           </a>
         </div>
         <FiokGomb />
