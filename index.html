@@ -4,15 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#05202E" />
-    <!-- Teszt kapcsolo: ?bg=feher sima feher hatter (megjegyzi), ?bg=off visszaallit. Kapcsolo nelkul nincs hatasa. -->
+    <!-- Teszt kapcsolo: ?bg=feher sima feher hatter (megjegyzi), ?bg=off visszaallit. Kapcsolo nelkul nincs hatasa.
+         A telefon billentyuzete ekezetet tehet bele (?bg=fehér), az is ervenyes. Az URL akkor is hat, ha a tarolo nem elerheto. -->
     <script>
       (function () {
+        var p = null, be = false
         try {
-          var p = new URLSearchParams(location.search).get('bg')
+          p = (new URLSearchParams(location.search).get('bg') || '').trim().toLowerCase().replace('é', 'e')
+        } catch (e) {}
+        try {
           if (p === 'feher') localStorage.setItem('sq-bg', 'feher')
           else if (p === 'off') localStorage.removeItem('sq-bg')
-          if (localStorage.getItem('sq-bg') === 'feher') document.documentElement.setAttribute('data-bg', 'feher')
+          be = localStorage.getItem('sq-bg') === 'feher'
         } catch (e) {}
+        if (p === 'feher') be = true
+        else if (p === 'off') be = false
+        if (be) {
+          document.documentElement.setAttribute('data-bg', 'feher')
+          var m = document.querySelector('meta[name="theme-color"]')
+          if (m) m.setAttribute('content', '#ffffff')
+        }
       })()
     </script>
     <!-- MEGOSZTAS ELEJE: a build ezt a reszt csereli le a partner oldalakon -->

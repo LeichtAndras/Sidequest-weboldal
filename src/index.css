@@ -6577,3 +6577,16 @@ html[data-bg="feher"] .fk-beallitasok .fk-kapcsolo-szoveg {
 html[data-bg="feher"] .fk-beallitas-sor {
   border-bottom-color: rgba(0, 0, 0, 0.1);
 }
+
+/* Fejlec sav gorgetes utan: sotet helyett attetszo feher, vekony szurke also vonallal */
+html[data-bg="feher"] .fs-sav-teli {
+  border-bottom-color: rgba(0, 0, 0, 0.12);
+  background-color: rgba(255, 255, 255, 0.9);
+  box-shadow: none;
+}
+
+/* Visszalinkek (ajandek, mozi, drop): az attetszo sotet alap feheren szurke
+   lenne, ezert teli, ugyanaz a szin, mint a fal folott */
+html[data-bg="feher"] .mozi-vissza {
+  background-color: rgb(5, 32, 46);
+}
