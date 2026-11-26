@@ -4,25 +4,34 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#05202E" />
-    <!-- Teszt kapcsolo: ?bg=feher sima feher hatter (megjegyzi), ?bg=off visszaallit. Kapcsolo nelkul nincs hatasa.
-         A telefon billentyuzete ekezetet tehet bele (?bg=fehér), az is ervenyes. Az URL akkor is hat, ha a tarolo nem elerheto. -->
+    <!-- Teszt kapcsolo: ?bg=feher vilagos hatter (megjegyzi), ?bg=off visszaallit. Kapcsolo nelkul nincs hatasa.
+         A telefon billentyuzete ekezetet tehet bele (?bg=fehér), az is ervenyes. Az URL akkor is hat, ha a tarolo nem elerheto.
+         Hattervaltozat: &v=1 Egbolt (alap), &v=2 Papir, &v=3 Vilagoskek; ez is megmarad. -->
     <script>
       (function () {
-        var p = null, be = false
+        var p = null, v = null, be = false, valt = '1'
         try {
-          p = (new URLSearchParams(location.search).get('bg') || '').trim().toLowerCase().replace('é', 'e')
+          var q = new URLSearchParams(location.search)
+          p = (q.get('bg') || '').trim().toLowerCase().replace('é', 'e')
+          v = (q.get('v') || '').trim()
         } catch (e) {}
+        if (v !== '1' && v !== '2' && v !== '3') v = null
         try {
           if (p === 'feher') localStorage.setItem('sq-bg', 'feher')
           else if (p === 'off') localStorage.removeItem('sq-bg')
           be = localStorage.getItem('sq-bg') === 'feher'
+          if (v) localStorage.setItem('sq-bgv', v)
+          valt = localStorage.getItem('sq-bgv') || '1'
         } catch (e) {}
         if (p === 'feher') be = true
         else if (p === 'off') be = false
+        if (v) valt = v
+        if (valt !== '2' && valt !== '3') valt = '1'
         if (be) {
           document.documentElement.setAttribute('data-bg', 'feher')
+          document.documentElement.setAttribute('data-bgv', valt)
           var m = document.querySelector('meta[name="theme-color"]')
-          if (m) m.setAttribute('content', '#EAF6FD')
+          if (m) m.setAttribute('content', { '1': '#29BCFD', '2': '#F3F7FA', '3': '#D6EFFC' }[valt])
         }
       })()
     </script>

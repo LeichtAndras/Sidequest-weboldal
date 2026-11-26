@@ -6503,23 +6503,50 @@ html.fs-van {
  * sotetek (#0A0A0A, masodlagos #555).
  * ===================================================================== */
 html[data-bg="feher"] {
-  /* A logo vilagoskekjenek (#29BCFD) nagyon halvany arnyalata */
-  --bg: #EAF6FD;
-  /* --bg: #F0F8FE; */
-  /* --bg: #E1F2FC; */
-  /* Az oldal alja felé egy kicsit vilagosabb, hogy ne legyen teljesen lapos */
-  --bg-alj: #F5FAFE;
-  --bg-szoveg: #0a0a0a;
-  --bg-szoveg-2: #555555;
+  /* Alap (v=1 Egbolt); a valtozatok lent felulirjak */
+  --bg: #EEF8FE;
+  /* Korabbi probak: #EAF6FD, #F0F8FE, #E1F2FC */
+  --bg-sav: rgba(238, 248, 254, 0.92);
+  /* A hatteren allo szoveg: sotet tengerkek */
+  --bg-szoveg: #05202E;
+  --bg-szoveg-2: rgba(5, 32, 46, 0.72);
   /* Kiemelo szin a logo kekjere (TÖBB gomb, MAI QUEST korvonal, aktiv szuro) */
   --color-accent: #29BCFD;
-  background-color: var(--bg-alj);
+  background-color: var(--bg);
 }
 
 html[data-bg="feher"] body {
   min-height: 100vh;
   background-color: var(--bg);
-  background-image: linear-gradient(to bottom, var(--bg) 0%, var(--bg-alj) 100%);
+}
+
+/* v=1 Egbolt: a felso resz eros kek savja (lent, a hero-nal), utana #EEF8FE */
+
+/* v=2 Papir: hideg tortfeher, nagyon halvany szemcse (legfeljebb 5%) */
+html[data-bg="feher"][data-bgv="2"] {
+  --bg: #F3F7FA;
+  --bg-sav: rgba(243, 247, 250, 0.92);
+}
+
+html[data-bg="feher"][data-bgv="2"] body {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.02  0 0 0 0 0.13  0 0 0 0 0.18  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-size: 180px 180px;
+}
+
+/* v=3 Vilagoskek: tomor kek oldal, a kartyak kerete feher */
+html[data-bg="feher"][data-bgv="3"] {
+  --bg: #D6EFFC;
+  --bg-sav: rgba(214, 239, 252, 0.92);
+}
+
+html[data-bg="feher"][data-bgv="3"] .hk-kartya {
+  border: 2px solid #ffffff;
+  box-shadow: 0 16px 32px -16px rgba(5, 32, 46, 0.45);
+}
+
+html[data-bg="feher"][data-bgv="3"] .kh-polaroid {
+  border-color: #ffffff;
+  box-shadow: 0 16px 32px -14px rgba(5, 32, 46, 0.45);
 }
 
 /* Fal, fatyol, sotetito retegek: nincsenek */
@@ -6588,7 +6615,7 @@ html[data-bg="feher"] .fk-beallitas-sor {
 /* Fejlec sav gorgetes utan: sotet helyett attetszo feher, vekony szurke also vonallal */
 html[data-bg="feher"] .fs-sav-teli {
   border-bottom-color: rgba(0, 0, 0, 0.12);
-  background-color: rgba(234, 246, 253, 0.92);
+  background-color: var(--bg-sav);
   box-shadow: none;
 }
 
@@ -6598,9 +6625,19 @@ html[data-bg="feher"] .mozi-vissza {
   background-color: rgb(5, 32, 46);
 }
 
-/* Logo csere: az uj logo atlatszo hatteru, ezert nincs keveres es sotet folt */
+/* =====================================================================
+ * Fejlec a kapcsoloval: kollazs nelkul, csak az uj logo kozepen, mogotte
+ * lagy kek fenyudvar; alatta a szlogen, utana rogton a Mai Quest.
+ * ===================================================================== */
 .hero-logo-uj,
 .fs-logo-uj {
+  display: none;
+}
+
+/* A fotok (es a regi logo sotet foltja) nincsenek */
+html[data-bg="feher"] .hero-kollazs > div,
+html[data-bg="feher"] .hero-logo-halo,
+html[data-bg="feher"] .fs-logo-regi {
   display: none;
 }
 
@@ -6610,15 +6647,83 @@ html[data-bg="feher"] .hero-logo {
   visibility: hidden;
 }
 
-html[data-bg="feher"] .hero-logo-halo,
-html[data-bg="feher"] .fs-logo-regi {
-  display: none;
+/* A szlogen es a MAI QUEST kozott egyetlen, 32px-es koz: a hero alja adja,
+   a kartyas resz felso paddingja nem */
+html[data-bg="feher"] .hero {
+  padding-bottom: 2rem;
+  /* A fenyudvar szelesebb a kepernyonel; oldalt levagjuk, kulonben a
+     telefon kiszelesitene az oldalt */
+  overflow-x: clip;
+}
+
+html[data-bg="feher"] .tartalom-belso {
+  padding-top: 0;
+}
+
+html.fs-van[data-bg="feher"] .hero {
+  padding-top: calc(3.5rem + env(safe-area-inset-top));
+}
+
+html[data-bg="feher"][data-bgv="1"] .hero {
+  background-image: linear-gradient(to bottom, #29BCFD 0%, #BFE9FD 52%, #EEF8FE 100%);
+}
+
+html[data-bg="feher"] .hero-kollazs {
+  height: auto;
+  display: flex;
+  justify-content: center;
+}
+
+/* Fenyudvar: a logo kekje 25%-on, a sugar ~70%-aig elhalvanyul */
+html[data-bg="feher"] .hero-kollazs::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 440px;
+  height: 440px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(41, 188, 253, 0.25) 0%, rgba(41, 188, 253, 0.12) 40%, rgba(41, 188, 253, 0) 70%);
 }
 
 html[data-bg="feher"] .hero-logo-uj {
+  position: relative;
+  top: auto;
+  left: auto;
+  translate: none;
   display: block;
+  width: 260px;
+  max-width: 72vw;
   aspect-ratio: 540 / 530;
   background: url("/sidequest-logo-uj-540.webp") center / contain no-repeat;
+  filter: drop-shadow(0 12px 30px rgba(5, 32, 46, 0.25));
+  animation: sq-logo-fel 0.5s ease-out both;
+}
+
+@keyframes sq-logo-fel {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-bg="feher"] .hero-logo-uj {
+    animation: none;
+  }
+}
+
+/* A logo kepe alul kb. 15%-nyi (260px-en ~39px) atlatszo udvart tartalmaz;
+   a 12px a lathato logo aljatol szamit */
+html[data-bg="feher"] .hero-szlogen {
+  margin-top: calc(12px - 0.15 * min(260px, 72vw));
+  color: #05202E;
+  text-shadow: none;
 }
 
 html[data-bg="feher"] .fs-logo-uj {
