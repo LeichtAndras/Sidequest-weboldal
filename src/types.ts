@@ -76,6 +76,23 @@ export type Partner = {
   logo?: string
   /** A hely szine (pl. "#d6334a"): erre szinezzuk a fal hatteret logo vagy kep nelkul. */
   brandColor?: string
+  /**
+   * Plusz adat a "pultnál vagyok" megerositesben, a gomb folott (nem kulon
+   * kepernyo): "letszam" (Hányan vagytok?, 1-30, alapbol 2) vagy "ar" (a
+   * kasszanal kapott vegosszeg kedvezmeny elott, Ft). A kodkepernyon nagyban
+   * latszik, es a beváltással egyutt mentodik a havi elszamolashoz.
+   */
+  extraField?: 'letszam' | 'ar' | null
+  /** Egy mondat: mi ez a hely (a bemutato elejen, a foto alatt). */
+  tagline?: string
+  /** Gyors infok ikonnal (idotartam, letszam, ar/fo). Csak valos adat; ami nincs, az kimarad. */
+  infok?: { ikon: 'ido' | 'letszam' | 'ar'; szoveg: string }[]
+  /** "Miért menj?" pontok. Jelenleg nem jelenik meg (a bemutato rovid), ures marad. */
+  miertJo?: string[]
+  /** Nyitvatartas egy sorban, ha megvan (pl. "H-P 14-22, Szo-V 10-22"). */
+  nyitvatartas?: string
+  /** Rovid megjegyzes az ajanlatnal (pl. mire ervenyes es mire nem). */
+  offerNote?: string
   /** Lenyilo resz. Ami ures, az nem jelenik meg. */
   description?: string
   address?: string

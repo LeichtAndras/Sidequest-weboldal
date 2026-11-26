@@ -11,8 +11,14 @@ import {
   igenylesBevaltasa,
   alapBevaltasaAnonim,
   anonimKerese,
+  bevaltasAdatMentese,
+  bevaltasElerheto,
+  belepesNyitasa,
   type AktivBevaltas,
+  type BevaltasExtra,
 } from '../../fiok/fiok'
+import { extraMentese } from '../../fiok/extraMezo'
+import { useExtraMezo } from './ExtraMezo'
 import { budapestiNap } from '../../ajanlat/valasztas'
 import { akcioSzoveg, alapAjanlat, hataridoNap, keretSzoveg, useKinalat } from '../../fiok/kinalat'
 import {
@@ -29,6 +35,7 @@ import BevaltasKepernyo from './BevaltasKepernyo'
 import RegisztracioSor from './RegisztracioSor'
 import { bevalthatoMost, korlatMondat, vanKorlat } from '../../fiok/napkorlat'
 
+import MarkaLogo from './MarkaLogo'
 /** 1 = hetfo ... 7 = vasarnap, budapesti ido szerint. */
 function maiNap(): number {
   const nap = new Date(`${budapestiNap()}T12:00:00Z`).getUTCDay()
@@ -59,6 +66,8 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
   const [, setUtem] = useState(0)
+  // Plusz mezo a megerositesben (partners.json extraField: letszam / ar)
+  const ex = useExtraMezo(partner, kerdes !== null)
 
   const alap = alapAjanlat(kinalat, partner.slug)
   const sajat = (fiok.igenylesek ?? []).filter((c) => c.partner_slug === partner.slug && c.tipus === 'alap')
@@ -148,17 +157,42 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
 
   if (kinalat && !alap && !welcome && !aktivSor) return null
 
-  const indit = async (mit: 'alap' | 'welcome' | 'anonim', igenyles?: string) => {
+  // Ahol a szerver nem engedne (a hely nincs bekapcsolva, es nem tesztelo
+  // lepett be), ott a Beváltom gomb meg sem jelenik. A fejlesztoi szerveren
+  // egy rovid jelzes mutatja, miert.
+  if (!bevaltasElerheto(partner.ujBevaltas, fiok)) {
+    if (!import.meta.env.DEV || fiok.allapot === 'ismeretlen') return null
+    return (
+      <div className="bev-blokk">
+        <p className="bev-elonezet">
+          Előnézet: itt a beváltás még nincs élesítve, csak tesztelő fiókkal működik.{' '}
+          {fiok.allapot === 'kint' ? (
+            <button type="button" className="fiok-szoveggomb" onClick={belepesNyitasa}>
+              Belépés
+            </button>
+          ) : null}
+        </p>
+      </div>
+    )
+  }
+
+  /** extra: a megerositesben megadott letszam / vegosszeg (ujranyitasnal nincs). */
+  const indit = async (mit: 'alap' | 'welcome' | 'anonim', igenyles?: string, extra?: BevaltasExtra | null) => {
     setDolgozik(true)
     setHiba(null)
     try {
       let kepernyo: AktivBevaltas | null = null
       if (mit === 'welcome' && igenyles) kepernyo = await igenylesBevaltasa(igenyles)
-      else if (mit === 'anonim' && alap) {
-        kepernyo = (await alapBevaltasaAnonim(alap.id)).kepernyo
-        // 5 percig ujranyithato, belepes nelkul is
-        if (kepernyo) anonimKepernyoMentese(partner.slug, kepernyo)
-      } else if (alap) kepernyo = (await alapBevaltasa(alap.id)).kepernyo
+      else if (mit === 'anonim' && alap) kepernyo = (await alapBevaltasaAnonim(alap.id)).kepernyo
+      else if (alap) kepernyo = (await alapBevaltasa(alap.id)).kepernyo
+      // A plusz adat a kodkepernyon nagyban, es a beváltással egyutt mentodik
+      if (kepernyo && extra) {
+        kepernyo = { ...kepernyo, extra }
+        extraMentese(kepernyo.id, extra)
+        void bevaltasAdatMentese(kepernyo.id, extra)
+      }
+      // Belepes nelkul 5 percig ujranyithato
+      if (mit === 'anonim' && kepernyo) anonimKepernyoMentese(partner.slug, kepernyo)
       setKerdes(null)
       setAktiv(kepernyo)
     } catch (h) {
@@ -184,7 +218,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   } else if (!belepve) {
     // Ugyanaz a gomb, mint belepve; a regisztracios lap az ajandekkal kezd, de
     // "Regisztráció nélkül folytatom" is van (az alap kedvezmeny mindenkie)
-    felirat = `Beváltom: ${szoveg}`
+    felirat = 'Beváltom'
     kattintas = () => regisztracioBevaltashoz(partner.slug, kinalat)
     // Alatta a koppinthato regisztracios sor (RegisztracioSor)
     regSor = true
@@ -192,7 +226,8 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     felirat = 'Aktív beváltás megnyitása'
     kattintas = () => void indit(aktivSor.tipus === 'welcome' ? 'welcome' : 'alap', aktivSor.id)
   } else if (welcomeMa) {
-    felirat = `Üdvözlő ajándék beváltása: ${welcomeMa.szoveg}`
+    // Az ajandek % nem latszik a gomb folott, ezert itt marad
+    felirat = `Ajándék beváltása: ${welcomeMa.szoveg}`
     megjegyzes = wKorlat
       ? korlatMondat(wKorlat)
       : `Az üdvözlő ajándékod ${hataridoNap(welcomeMa.lejarat)}-ig váltható be.`
@@ -201,15 +236,15 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
       setKerdes('welcome')
     }
   } else if (napiLimit) {
-    felirat = `Beváltom: ${szoveg}`
+    felirat = 'Beváltom'
     tiltva = true
     megjegyzes = 'Ma már beváltottad itt. Holnap újra beválthatod.'
   } else if (maNem) {
-    felirat = `Beváltom: ${szoveg}`
+    felirat = 'Beváltom'
     tiltva = true
     megjegyzes = 'Ez a kedvezmény ma nem érvényes. Nézd meg a feltételeket.'
   } else {
-    felirat = `Beváltom: ${szoveg}`
+    felirat = 'Beváltom'
     tiltva = elfogyott
     kattintas = () => {
       setHiba(null)
@@ -235,6 +270,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
       {megjegyzes ? <p className="bev-hatarido">{megjegyzes}</p> : null}
       {regSor ? <RegisztracioSor kinalat={kinalat} /> : null}
       {hiba && !kerdes ? <p className="mozi-hiba">{hiba}</p> : null}
+      <p className="bev-lepes">Fizetés előtt, a pultnál nyomd meg a Beváltom gombot, és mutasd meg a képernyőt.</p>
 
       {kerdes
         ? createPortal(
@@ -247,16 +283,21 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
                 if (e.target === e.currentTarget && !dolgozik) setKerdes(null)
               }}
             >
+              <MarkaLogo />
               <div className="fiok-lap mozi-oldal-panel">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso">
                   <p className="bev-megerosites-cim">Csak a pultnál nyisd meg, 5 percig érvényes.</p>
-                  <p className="mozi-jelzes">
-                    {kerdes === 'welcome' && welcome
-                      ? `Üdvözlő ajándék, ${partner.name}: ${welcome.szoveg}. Egyszer használható: amint megnyomod, beváltottnak számít, és 5 percig látszik a képernyőn. Mutasd meg a pultnál. 1 kód / foglalás.`
-                      : `${partner.name}: ${szoveg}. Amint megnyomod, beváltottnak számít, és 5 percig látszik a képernyőn. Mutasd meg a pultnál. 1 kód / foglalás.`}
+                  <p className="bev-megerosites-sor">
+                    {`${partner.name}: ${kerdes === 'welcome' && welcome ? welcome.szoveg : szoveg} · 1 kód / foglalás`}
                   </p>
+                  {ex.mezo}
                   {hiba ? <p className="mozi-hiba">{hiba}</p> : null}
-                  <button type="button" className="tn-kapszula mozi-gomb" onClick={() => void indit(kerdes, welcome?.id)} disabled={dolgozik}>
+                  <button
+                    type="button"
+                    className="tn-kapszula mozi-gomb"
+                    onClick={() => void indit(kerdes, welcome?.id, ex.extra)}
+                    disabled={dolgozik || !ex.mehet}
+                  >
                     <span className="tn-gomb-felirat tn-gomb-felirat-sotet">
                       {dolgozik ? 'Pillanat...' : 'A pultnál vagyok, mutasd'}
                     </span>

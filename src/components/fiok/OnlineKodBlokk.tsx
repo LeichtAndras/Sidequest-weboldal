@@ -5,11 +5,19 @@ import type { Partner } from '../../types'
 import CouponCode from '../CouponCode'
 import RegisztracioSor from './RegisztracioSor'
 import { budapestiNap } from '../../ajanlat/valasztas'
-import { FiokHiba, alapBevaltasa, alapBevaltasaAnonim, anonimKerese, bevaltasKerese, useFiok } from '../../fiok/fiok'
+import {
+  FiokHiba,
+  alapBevaltasa,
+  alapBevaltasaAnonim,
+  anonimKerese,
+  bevaltasElerheto,
+  bevaltasKerese,
+  useFiok,
+} from '../../fiok/fiok'
 import { akcioSzoveg, alapAjanlat, keretSzoveg, useKinalat } from '../../fiok/kinalat'
 import { kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
-import { felfedveBeallit } from '../../fiok/felfedes'
 
+import MarkaLogo from './MarkaLogo'
 const ANONIM_KOD = 'sq-anon-kod'
 
 /**
@@ -65,14 +73,16 @@ const DATUM = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', mo
 /**
  * Online partnereknel az alap kedvezmeny kodja, amit foglalaskor kell beirni.
  *
- * Kozos kodnal (Pixity, SIDEQUEST10; korlatlan): nincs megerosites. A
- * "Kódot kérek" koppintasra a kod rogton a gomb helyen latszik (masolas
- * gombbal es a foglalasi oldallal), a vagolapra is kerul ("Kimásolva"). A
- * felfedes igenylesnek szamit a statisztikaban (belepve es nelkule is), de
- * ugyanaz a ember ugyanazon a napon csak egyszer.
+ * Kozos kodnal (partners.json "code", pl. Pixity, Rage Room: SIDEQUEST10;
+ * korlatlan): nincs megerosites es nincs kulon lepes. A kod rogton latszik,
+ * mellette Masolas, alatta egy nagy "Foglalás" gomb: kimasolja a kodot es uj
+ * lapon nyitja a foglalasi oldalt ("Kimásolva" jelzes). Az elso masolas vagy
+ * foglalas igenylesnek szamit a statisztikaban (belepve es nelkule is), de
+ * ugyanaz az ember ugyanazon a napon csak egyszer. Ha ez nem sikerul (pl. a
+ * partner meg nincs bekapcsolva a szerveren), a kod attol meg hasznalhato.
  *
- * Kodbanknal (egyedi kodok, pl. Rage Room): a kod tenyleg fogy, ezert marad
- * a megerosito lap, es csak belepve kerheto.
+ * Kodbanknal (egyedi kodok): a kod tenyleg fogy, ezert marad a megerosito
+ * lap, es csak belepve kerheto.
  */
 export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   const fiok = useFiok()
@@ -80,14 +90,16 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   const [kerdes, setKerdes] = useState(false)
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
-  // Kozos kodnal: a felfedett kod (a gomb helyen) es a rovid "Kimásolva" jelzes
-  const [felfedve, setFelfedve] = useState<string | null>(null)
+  // Kozos kodnal a rovid "Kimásolva" jelzes, es hogy ma mar rogzitettuk-e
   const [jelzes, setJelzes] = useState<string | null>(null)
   const jelzesIdo = useRef<number | undefined>(undefined)
+  const rogzitve = useRef(false)
   useEffect(() => () => window.clearTimeout(jelzesIdo.current), [])
 
   const alap = alapAjanlat(kinalat, partner.slug)
-  const kozos = alap?.kozos === true
+  // A kozos kod a partners.json-bol: szerver nelkul is azonnal latszik
+  const kozosKod = partner.code ?? null
+  const kozos = kozosKod !== null || alap?.kozos === true
   const sajat = (fiok.igenylesek ?? []).filter((c) => c.partner_slug === partner.slug && c.kod)
   const ervenyes = sajat.filter((c) => Date.parse(c.lejarat) > Date.now())
   const maiAlap = sajat.filter((c) => c.tipus === 'alap' && budapestiNap(Date.parse(c.igenyelve)) === budapestiNap())
@@ -111,35 +123,35 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   const elfogyott = alap !== null && alap.szabad < 1
   const napiLimit = Boolean(alap?.napi_limit && maiDarab >= alap.napi_limit)
 
-  /** Kozos kod: felfedes, masolas, jelzes; uj igenyles csak, ha ma meg nem volt. */
-  const felfed = () => {
-    if (!alap || dolgozik) return
-    setHiba(null)
-    // Ma mar felfedte: nincs uj igenyles (belepve a sajat igenylesbol, kulonben a tarolobol)
-    const mar = belepve ? (maiAlap[0]?.kod ?? null) : maiAnonimKod(partner.slug)
-    const kod: Promise<string> = mar
-      ? Promise.resolve(mar)
-      : (belepve ? alapBevaltasa(alap.id) : alapBevaltasaAnonim(alap.id)).then(({ kod: k }) => {
-          if (!k) throw new FiokHiba('Nem sikerült kódot kérni. Próbáld újra.')
-          if (!belepve) anonimKodMentese(partner.slug, k)
-          return k
-        })
-    // A masolast meg a koppintasban kell inditani
-    const masolva = vagolapra(kod)
-    if (!mar) setDolgozik(true)
-    kod
-      .then(async (k) => {
-        setFelfedve(k)
-        // Az also "Időpontfoglalás" gomb eltunik: itt a nagy foglalasi gomb
-        felfedveBeallit(partner.slug)
-        if (await masolva) {
-          setJelzes(`Kimásolva: ${k}`)
-          window.clearTimeout(jelzesIdo.current)
-          jelzesIdo.current = window.setTimeout(() => setJelzes(null), 2200)
-        }
-      })
-      .catch((h) => setHiba(h instanceof FiokHiba ? h.message : 'Nem sikerült kódot kérni. Próbáld újra.'))
-      .finally(() => setDolgozik(false))
+  /**
+   * Kozos kod: az elso masolas / foglalas igenylesnek szamit (statisztika),
+   * naponta egyszer. A hiba nem latszik: a kod attol meg hasznalhato.
+   */
+  const rogzit = () => {
+    if (!alap || rogzitve.current) return
+    rogzitve.current = true
+    if (belepve) {
+      if (maiAlap.length === 0) void alapBevaltasa(alap.id).catch(() => {})
+    } else if (!maiAnonimKod(partner.slug)) {
+      void alapBevaltasaAnonim(alap.id)
+        .then(({ kod }) => anonimKodMentese(partner.slug, kod ?? kozosKod ?? ''))
+        .catch(() => {})
+    }
+  }
+
+  const jelez = (szoveg: string) => {
+    setJelzes(szoveg)
+    window.clearTimeout(jelzesIdo.current)
+    jelzesIdo.current = window.setTimeout(() => setJelzes(null), 2200)
+  }
+
+  /** A Foglalás gomb: a kod a vagolapra (meg a koppintasban), a link uj lapon nyilik. */
+  const foglalas = () => {
+    if (!kozosKod) return
+    rogzit()
+    void vagolapra(Promise.resolve(kozosKod)).then((ok) => {
+      if (ok) jelez(`Kimásolva: ${kozosKod}`)
+    })
   }
 
   // Regisztracio vagy belepes utan (vagy a ?bevaltas=1 cimrol)
@@ -163,9 +175,11 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     if (anonimKeres) anonimKerese(null)
   }, [anonimKeres])
 
-  // A kozos kod alap igenyleset a felfedes mutatja; a lista a tobbi kodot (pl. ajandek)
+  // A kozos kod alap igenyleset a kod maga mutatja; a lista a tobbi kodot (pl. ajandek)
   const listaKodok = ervenyes.filter((c) => !(kozos && c.tipus === 'alap'))
-  if (kinalat && !alap && listaKodok.length === 0) return null
+  if (kinalat && !alap && !kozosKod && listaKodok.length === 0) return null
+  // Egyedi kodot csak ott kerhet, ahol a szerver engedi (kozos kodnal nincs mit tiltani)
+  if (!kozosKod && !bevaltasElerheto(partner.ujBevaltas, fiok)) return null
 
   // Kodbank: megerosites utan kod (csak belepve)
   const kerd = async () => {
@@ -182,13 +196,11 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     }
   }
 
-  let felirat = `Kódot kérek: ${szoveg}`
-  let kattintas: () => void = kozos
-    ? felfed
-    : () => {
-        setHiba(null)
-        setKerdes(true)
-      }
+  let felirat = 'Kódot kérek'
+  let kattintas: () => void = () => {
+    setHiba(null)
+    setKerdes(true)
+  }
   // Kozos kodnal a napi limit nem tilt: ma mar megvan, ujra megmutatjuk
   let tiltva = elfogyott || (!kozos && napiLimit)
   if (betolt) {
@@ -215,27 +227,31 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
           ))
         : null}
 
-      {felfedve ? (
-        // A gomb helyen: a kod nagyban, masolas, foglalas
+      {kozosKod ? (
+        // Kozos kod: rogton latszik, masolassal; a fo gomb a foglalas (kimasolja a kodot)
         <div className="bev-kod-felfedve">
           <p className="bev-kod-cimke">{szoveg}</p>
-          <CouponCode code={felfedve} nagy />
+          {partner.offerNote ? <p className="bev-ajanlat-megj">{partner.offerNote}</p> : null}
+          <CouponCode code={kozosKod} nagy onMasolas={rogzit} />
           {partner.bookingUrl ? (
-            // A kovetkezo lepes: nagy, teljes szelessegu gomb (mint a Kódot kérek), nyillal: kulso oldal
-            <a className="tn-kapszula bev-gomb bev-foglalas-fo" href={partner.bookingUrl} target="_blank" rel="noopener noreferrer">
-              <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
-                Foglalás {partner.name.match(/^[aáeéiíoóöőuúüű]/i) ? 'az' : 'a'} {partner.name} oldalán
-              </span>
+            <a
+              className="tn-kapszula bev-gomb bev-foglalas-fo"
+              href={partner.bookingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={foglalas}
+            >
+              <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">Foglalás</span>
               <svg className="bev-kulso-ikon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <span className="sr-only"> (új lapon nyílik)</span>
+              <span className="sr-only"> {`${partner.name}, új lapon nyílik, a kódot kimásoljuk`}</span>
             </a>
           ) : null}
-          <p className="bev-hatarido">Foglaláskor írd be a kódot. 1 kód / foglalás.</p>
+          <p className="bev-lepes">Foglaláskor írd be a kódot.</p>
         </div>
       ) : alap || !kinalat ? (
-        // Alap ajanlat nelkul csak a meglevo (pl. welcome) kodok latszanak
+        // Kodbank: a kod a megerosites utan jon (csak belepve)
         <button type="button" className="tn-kapszula bev-gomb" onClick={kattintas} disabled={tiltva || dolgozik}>
           <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
             {dolgozik && !kerdes ? 'Pillanat...' : felirat}
@@ -243,7 +259,7 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
         </button>
       ) : null}
 
-      {alap && kinalat && keretSzoveg(alap, kinalat) ? (
+      {alap && kinalat && !kozosKod && keretSzoveg(alap, kinalat) ? (
         <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
       ) : null}
       {alap && akcioSzoveg(alap) ? <p className="bev-akcio">{akcioSzoveg(alap)}</p> : null}
@@ -274,6 +290,7 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
                 if (e.target === e.currentTarget && !dolgozik) setKerdes(false)
               }}
             >
+              <MarkaLogo />
               <div className="fiok-lap mozi-oldal-panel">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso">
                   <p className="bev-megerosites-cim">1 kód / foglalás</p>

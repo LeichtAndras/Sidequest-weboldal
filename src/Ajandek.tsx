@@ -20,6 +20,7 @@ import { partnerek } from './components/fiok/BevaltasFolyamat'
 import AjandekFoglalas from './components/fiok/AjandekFoglalas'
 import { visszaCim, visszaOlvasasa, visszaTorlese } from './fiok/vissza'
 
+import MarkaLogo from './components/fiok/MarkaLogo'
 /**
  * A welcome ajandek valasztasa. Regisztracio utan ide jon a user, es a
  * Fiokom oldalrol is elerheto, amig nem valasztott. Ugyanazok a kartyak es
@@ -402,6 +403,7 @@ export default function Ajandek() {
                 if (e.target === e.currentTarget) lapBezarasa()
               }}
             >
+              <MarkaLogo />
               <div className="fiok-lap mozi-oldal-panel ap-lap">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
                   <span className="ap-fogo" aria-hidden="true" />

@@ -9,6 +9,7 @@ import { szazalek } from './AjandekKartya'
 import { TIPUS, csoport, kepernyoEl, partnerek, usePartnerNev } from './BevaltasFolyamat'
 import KodJegy from './KodJegy'
 
+import MarkaLogo from './MarkaLogo'
 const IDOPONT = new Intl.DateTimeFormat('hu-HU', {
   timeZone: 'Europe/Budapest',
   month: 'long',
@@ -269,6 +270,7 @@ export function Visszaadas({ igenyles }: { igenyles: Igenyles }) {
                 if (e.target === e.currentTarget && !dolgozik) setKerdes(false)
               }}
             >
+              <MarkaLogo />
               <div className="fiok-lap mozi-oldal-panel ap-lap fk-lap">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
                   <span className="ap-fogo" aria-hidden="true" />

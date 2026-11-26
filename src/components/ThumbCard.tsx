@@ -29,7 +29,9 @@ function bevaltasMod(partner: Partner, uj = false) {
 
 function vanReszlet(partner: Partner) {
   return Boolean(
-    partner.description?.trim() ||
+    partner.tagline?.trim() ||
+      partner.miertJo?.length ||
+      partner.description?.trim() ||
       partner.address?.trim() ||
       partner.conditions?.trim() ||
       partner.steps?.some((lepes) => lepes.trim() !== ''),

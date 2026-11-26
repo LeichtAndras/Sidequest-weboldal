@@ -50,6 +50,12 @@ export type Fiok = {
   /** Kert-e heti tippeket e-mailben (profiles.marketing_opt_in). */
   marketing: boolean
   /**
+   * Tesztelo fiok (profiles.tesztelo). A szerver (uj_jogosult) a tesztelonek
+   * a meg ki nem kapcsolt partnernel is engedi a beváltást; a kliens ebbol
+   * tudja, hogy ott is mutathatja a Beváltom gombot.
+   */
+  tesztelo: boolean
+  /**
    * A regisztracios lapon a "Regisztráció nélkül folytatom" gomb ennel a
    * helynel (alap kedvezmeny, belepes nelkul). Null: nincs ilyen gomb.
    */
@@ -108,7 +114,7 @@ export function aktivWelcome(igenylesek: Igenyles[] | null, slug: string): Igeny
   return w?.statusz === 'aktiv' && w.igenyles?.partner_slug === slug ? w.igenyles : null
 }
 
-const KINT = { email: null, keresztnev: null, igenylesek: null, igenylesHiba: false, marketing: false }
+const KINT = { email: null, keresztnev: null, igenylesek: null, igenylesHiba: false, marketing: false, tesztelo: false }
 
 const SZERVER: Fiok = {
   allapot: 'ismeretlen',
@@ -183,6 +189,15 @@ function feliratkozas(f: () => void) {
   indulas()
   return () => figyelok.delete(f)
 }
+
+/**
+ * Mukodik-e ennel a helynel a beváltás ennek a felhasznalonak: a hely be
+ * van kapcsolva (partners.json ujBevaltas, a szerveren partners.uj_bevaltas),
+ * vagy belepett tesztelo (a szerver uj_jogosult fuggvenye ugyanigy dont).
+ * Ha nem, a Beváltom gomb meg sem jelenik.
+ */
+export const bevaltasElerheto = (ujBevaltas: boolean | undefined, fiok: Fiok) =>
+  ujBevaltas === true || (fiok.allapot === 'bent' && fiok.tesztelo)
 
 export function useFiok(): Fiok {
   return useSyncExternalStore(
@@ -264,6 +279,7 @@ export async function profilBetoltese() {
     email: felhasznalo.user.email ?? null,
     keresztnev: (data?.first_name as string | undefined) ?? null,
     marketing: data?.marketing_opt_in === true,
+    tesztelo: data?.tesztelo === true,
   })
   await igenylesekBetoltese()
 }
@@ -293,6 +309,29 @@ export type AktivBevaltas = {
   eltolas: number
   /** Belepes nelkuli beváltás: nincs nev, alatta a regisztracios sor. */
   anonim?: boolean
+  /** A megerositesben megadott letszam vagy vegosszeg (lasd partners.json extraField). */
+  extra?: BevaltasExtra
+}
+
+export type BevaltasExtra = { tipus: 'letszam' | 'ar'; ertek: number }
+
+/**
+ * A beváltás plusz adata (letszam / vegosszeg) a szerverre, a havi
+ * elszamolashoz. A beváltás mar megtortent: ha ez nem sikerul (pl. meg nincs
+ * a szerveren a bevaltas_adat fuggveny), a kepernyo attol meg mukodik.
+ */
+export async function bevaltasAdatMentese(igenyles: string, extra: BevaltasExtra): Promise<boolean> {
+  try {
+    const sb = await sbKliens()
+    const { data, error } = await sb.rpc('bevaltas_adat', {
+      p_igenyles: igenyles,
+      p_letszam: extra.tipus === 'letszam' ? extra.ertek : null,
+      p_vegosszeg: extra.tipus === 'ar' ? extra.ertek : null,
+    })
+    return !error && (data as { statusz?: string } | null)?.statusz === 'ok'
+  } catch {
+    return false
+  }
 }
 
 const BEVALTAS_UZENET: Record<string, string> = {
@@ -554,6 +593,10 @@ export type AdminBevaltas = {
   keresztnev: string | null
   /** Belepes nelkuli beváltás (nevtelen). */
   anonim?: boolean
+  /** A megerositesben megadott letszam (pl. Baltadobálás), ha van. */
+  letszam?: number | null
+  /** A kasszanal kapott vegosszeg kedvezmeny elott, Ft (pl. Yoáron), ha van. */
+  vegosszeg?: number | null
 }
 
 /** Admin: egy hely beváltásai egy honapban (a honap barmelyik napja jo). */

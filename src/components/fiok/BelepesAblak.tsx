@@ -15,6 +15,7 @@ import { funnelEsemeny } from '../../fiok/funnel'
 import { visszaOlvasasa, visszaTorlese } from '../../fiok/vissza'
 import { anonimFolytatas, elutasitottaMost } from '../../fiok/bevaltasKeres'
 
+import MarkaLogo from './MarkaLogo'
 type Lepes = 'email' | 'kod' | 'profil' | 'kesz'
 
 /** Ennyi masodpercig nem lehet uj kodot kerni, hogy ne fussunk bele a korlatba. */
@@ -253,6 +254,7 @@ export default function BelepesAblak() {
       }}
     >
       {/* A keret azert kell, hogy a matrica kilohessen a lap fole: a lap gorog, igy levagna */}
+      <MarkaLogo />
       <div className="bl-keret">
         <span className={`bl-matrica${fiok.ablakCimke ? ' bl-matrica-ajandek' : ''}`} aria-hidden="true">
           {fiok.ablakCimke ?? 'SideQuest'}

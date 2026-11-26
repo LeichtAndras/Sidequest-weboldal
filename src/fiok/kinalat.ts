@@ -83,7 +83,10 @@ export function kinalatFrissitese(): Promise<void> {
       if (uj && Array.isArray(uj.ajanlatok)) {
         // A halozati ido felet hozzaadjuk, igy a szerver ideje pontos marad
         const megjott = Date.now()
-        adat = { ...uj, eltolas: Date.parse(uj.most) - (kuldve + megjott) / 2 }
+        // A teszt ajandek (PROBA Helyszíni) ne latsszon az ajandekok kozott,
+        // akkor sem, ha az adatbazisban meg aktiv (supabase/bevaltas_extra.sql 4.)
+        const ajanlatok = uj.ajanlatok.filter((a) => !(a.tipus === 'welcome' && a.partner_slug.startsWith('proba-')))
+        adat = { ...uj, ajanlatok, eltolas: Date.parse(uj.most) - (kuldve + megjott) / 2 }
         figyelok.forEach((f) => f())
       }
     })

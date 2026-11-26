@@ -38,10 +38,25 @@ function honapok(): string[] {
  * szerint a partner nem kap szemelyes adatot. A nev csak az admin tablaban
  * latszik.
  */
+/** A beváltáskor megadott letszam / vegosszeg (partners.json extraField), ha van. */
+const pluszAdat = (r: AdminBevaltas) =>
+  r.letszam ? `${r.letszam} fő` : r.vegosszeg ? `${new Intl.NumberFormat('hu-HU').format(r.vegosszeg)} Ft` : ''
+
 function csvLetoltes(partner: ListaHely, honap: string, sorok: AdminBevaltas[]) {
   const mezo = (x: string) => `"${x.replace(/"/g, '""')}"`
-  const fej = ['Kód', 'Dátum', 'Idő', 'Kedvezmény', 'Beváltó']
-  const tartalom = [fej, ...sorok.map((r) => [r.kod, r.datum, r.ido, r.szoveg, r.anonim ? 'anonim (nem ellenőrzött)' : 'regisztrált'])]
+  const plusz = sorok.some((r) => r.letszam || r.vegosszeg)
+  const fej = ['Kód', 'Dátum', 'Idő', 'Kedvezmény', 'Beváltó', ...(plusz ? ['Létszám / végösszeg'] : [])]
+  const tartalom = [
+    fej,
+    ...sorok.map((r) => [
+      r.kod,
+      r.datum,
+      r.ido,
+      r.szoveg,
+      r.anonim ? 'anonim (nem ellenőrzött)' : 'regisztrált',
+      ...(plusz ? [pluszAdat(r)] : []),
+    ]),
+  ]
     .map((sor) => sor.map(mezo).join(';'))
     .join('\r\n')
   const url = URL.createObjectURL(new Blob(['\uFEFF' + tartalom], { type: 'text/csv;charset=utf-8' }))
@@ -145,6 +160,7 @@ function HaviLista() {
                   <th>Idő</th>
                   <th>Kedvezmény</th>
                   <th>Név</th>
+                  {sorok.some((r) => r.letszam || r.vegosszeg) ? <th>Létszám / végösszeg</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -155,6 +171,7 @@ function HaviLista() {
                     <td>{r.ido}</td>
                     <td>{r.szoveg}</td>
                     <td>{r.anonim ? 'Anonim, nem ellenőrzött' : r.keresztnev ? nevFormazas(r.keresztnev) : '(törölt fiók)'}</td>
+                    {sorok.some((x) => x.letszam || x.vegosszeg) ? <td>{pluszAdat(r)}</td> : null}
                   </tr>
                 ))}
               </tbody>

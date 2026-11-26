@@ -24,7 +24,7 @@ function gorgethetoOse(cel: EventTarget | null): boolean {
     const stilus = getComputedStyle(elem)
     if (/(auto|scroll)/.test(stilus.overflowY) && elem.scrollHeight > elem.clientHeight + 1) return true
     // Az ablak hatarat nem lepjuk at: azon kivul minden a hatter
-    if (elem.classList.contains('fiok-retes') || elem.classList.contains('bev-kepernyo')) return false
+    if (elem.classList.contains('fiok-retes') || elem.classList.contains('bev-kepernyo') || elem.classList.contains('kk')) return false
     elem = elem.parentElement
   }
   return false

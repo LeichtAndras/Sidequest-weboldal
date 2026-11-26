@@ -40,7 +40,7 @@ export default function Drop() {
   }, [frissitesKell])
 
   return (
-    <div className="relative min-h-dvh">
+    <div className="drop-oldal relative min-h-dvh">
       <div className="oldal-hatter" />
 
       <div className="tartalom-szakasz">

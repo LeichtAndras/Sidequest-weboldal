@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckIcon, CopyIcon } from './Icons'
 
-/** nagy: a kod nagyobb betuvel (pl. a felfedett kozos kod a kartyan). */
-type Props = { code: string; nagy?: boolean }
+/**
+ * nagy: a kod nagyobb betuvel (pl. a kozos kod a kartyan).
+ * onMasolas: a Masolas koppintasakor (pl. a statisztika rogzitese).
+ */
+type Props = { code: string; nagy?: boolean; onMasolas?: () => void }
 
-export default function CouponCode({ code, nagy }: Props) {
+export default function CouponCode({ code, nagy, onMasolas }: Props) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   async function copy() {
+    onMasolas?.()
     try {
       await navigator.clipboard.writeText(code)
     } catch {

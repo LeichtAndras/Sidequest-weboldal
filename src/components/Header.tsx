@@ -73,8 +73,8 @@ export default function Header() {
             fetchPriority="high"
             className="hero-logo absolute top-1/2 left-1/2 z-10 h-auto w-[260px] -translate-x-1/2 -translate-y-1/2"
           />
-          {/* Teszt (?bg=feher): az uj, atlatszo hatteru logo, keveres es sotet folt nelkul.
-              CSS hatterkep, igy kapcsolo nelkul (rejtve) le sem toltodik. */}
+          {/* Az uj, atlatszo hatteru logo (alapbol ez latszik, data-bg="feher"), keveres es
+              sotet folt nelkul. CSS hatterkep, igy ?bg=off eseten (rejtve) le sem toltodik. */}
           <span
             aria-hidden="true"
             className="hero-logo-uj absolute top-1/2 left-1/2 z-10 w-[260px] -translate-x-1/2 -translate-y-1/2"

@@ -3,10 +3,21 @@ import { createPortal } from 'react-dom'
 import partnersData from '../../data/partners.json'
 import type { Partner } from '../../types'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
-import { FiokHiba, alapBevaltasa, igenylesBevaltasa, type AktivBevaltas, type Igenyles } from '../../fiok/fiok'
+import {
+  FiokHiba,
+  alapBevaltasa,
+  bevaltasAdatMentese,
+  igenylesBevaltasa,
+  type AktivBevaltas,
+  type BevaltasExtra,
+  type Igenyles,
+} from '../../fiok/fiok'
+import { extraMentese } from '../../fiok/extraMezo'
+import { useExtraMezo } from './ExtraMezo'
 import { useKinalat } from '../../fiok/kinalat'
 import BevaltasKepernyo from './BevaltasKepernyo'
 
+import MarkaLogo from './MarkaLogo'
 export const partnerek = new Map((partnersData as Partner[]).map((p) => [p.slug, p]))
 
 export const TIPUS: Record<Igenyles['tipus'], string> = { alap: 'Kedvezmény', welcome: 'Üdvözlő ajándék', drop: 'Drop' }
@@ -58,6 +69,8 @@ export function useBevaltas(): {
   const [aktiv, setAktiv] = useState<AktivBevaltas | null>(null)
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
+  // Plusz mezo a megerositesben (partners.json extraField: letszam / ar)
+  const ex = useExtraMezo(kerdes ? partnerek.get(kerdes.partner_slug) : undefined, kerdes !== null)
 
   useEffect(() => {
     if (!kerdes) return
@@ -73,12 +86,18 @@ export function useBevaltas(): {
     }
   }, [kerdes, dolgozik])
 
-  const bevalt = async (c: Igenyles) => {
+  /** extra: a megerositesben megadott letszam / vegosszeg (ujranyitasnal nincs). */
+  const bevalt = async (c: Igenyles, extra?: BevaltasExtra | null) => {
     setDolgozik(true)
     setHiba(null)
     try {
       // Az alap kepernyo ujranyitasa az ajanlattal megy, a tobbi az igenylessel
-      const k = c.tipus === 'alap' ? (await alapBevaltasa(c.offer_id)).kepernyo : await igenylesBevaltasa(c.id)
+      let k = c.tipus === 'alap' ? (await alapBevaltasa(c.offer_id)).kepernyo : await igenylesBevaltasa(c.id)
+      if (k && extra) {
+        k = { ...k, extra }
+        extraMentese(k.id, extra)
+        void bevaltasAdatMentese(k.id, extra)
+      }
       setKerdes(null)
       setAktiv(k)
     } catch (h) {
@@ -107,15 +126,15 @@ export function useBevaltas(): {
                 if (e.target === e.currentTarget && !dolgozik) setKerdes(null)
               }}
             >
+              <MarkaLogo />
               <div className="fiok-lap mozi-oldal-panel ap-lap fk-lap">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
                   <span className="ap-fogo" aria-hidden="true" />
                   <p id="bevaltas-cim" className="bev-megerosites-cim">
                     Csak a pultnál nyisd meg, 5 percig érvényes.
                   </p>
-                  <p className="mozi-jelzes">
-                    {`${TIPUS[kerdes.tipus]}, ${nev(kerdes.partner_slug)}: ${kerdes.szoveg}. Egyszer használható: amint megnyomod, beváltottnak számít, és 5 percig látszik a képernyőn. Mutasd meg a pultnál. 1 kód / foglalás.`}
-                  </p>
+                  <p className="bev-megerosites-sor">{`${nev(kerdes.partner_slug)}: ${kerdes.szoveg} · 1 kód / foglalás`}</p>
+                  {ex.mezo}
                   {hiba ? (
                     <p className="mozi-hiba" role="alert">
                       {hiba}
@@ -124,8 +143,8 @@ export function useBevaltas(): {
                   <button
                     type="button"
                     className="tn-kapszula mozi-gomb ap-cta"
-                    onClick={() => void bevalt(kerdes)}
-                    disabled={dolgozik}
+                    onClick={() => void bevalt(kerdes, ex.extra)}
+                    disabled={dolgozik || !ex.mehet}
                   >
                     {dolgozik ? <span className="ap-porgo" aria-hidden="true" /> : null}
                     <span className="tn-gomb-felirat tn-gomb-felirat-sotet">
@@ -138,7 +157,7 @@ export function useBevaltas(): {
                       className="fiok-szoveggomb fk-szoveggomb"
                       onClick={() => setKerdes(null)}
                       disabled={dolgozik}
-                      autoFocus
+                      autoFocus={kerdes ? partnerek.get(kerdes.partner_slug)?.extraField !== 'ar' : true}
                     >
                       Mégsem
                     </button>

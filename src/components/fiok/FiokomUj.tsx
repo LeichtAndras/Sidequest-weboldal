@@ -23,6 +23,7 @@ import {
 } from '../../fiok/fiok'
 import { hataridoNap, useKinalat } from '../../fiok/kinalat'
 
+import MarkaLogo from './MarkaLogo'
 const NAP_MS = 24 * 60 * 60 * 1000
 
 /**
@@ -476,6 +477,7 @@ function FiokMuveletek() {
                 if (e.target === e.currentTarget && !dolgozik) setKerdes(false)
               }}
             >
+              <MarkaLogo />
               <div className="fiok-lap mozi-oldal-panel ap-lap fk-lap">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
                   <span className="ap-fogo" aria-hidden="true" />

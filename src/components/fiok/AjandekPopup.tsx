@@ -7,6 +7,7 @@ import { visszaTorlese } from '../../fiok/vissza'
 import { elutasitottaMost } from '../../fiok/bevaltasKeres'
 import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
 
+import MarkaLogo from './MarkaLogo'
 const KULCS = 'sq-ajandek-popup'
 /** Bezaras utan ennyi ideig nem jon fel ujra: egy nap. */
 const SZUNET = 24 * 60 * 60 * 1000
@@ -136,6 +137,7 @@ function Ablak({ onBezar }: { onBezar: () => void }) {
         if (e.target === e.currentTarget) mostNem()
       }}
     >
+      <MarkaLogo />
       <div className="fiok-lap mozi-oldal-panel ap-lap">
         <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
           <span className="ap-fogo" aria-hidden="true" />

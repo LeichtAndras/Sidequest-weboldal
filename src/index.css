@@ -1744,7 +1744,6 @@ body {
   }
 }
 
-
 /* ===== Fiok: belepes, Fiokom oldal ===== */
 
 /*
@@ -1922,7 +1921,6 @@ body {
 .fiok-veszely {
   color: #9d1142;
 }
-
 
 /* ===== Beváltás a kasszanal ===== */
 
@@ -2322,7 +2320,6 @@ body {
 .fiok-retes-attetszo {
   background-color: rgba(5, 32, 46, 0.55);
 }
-
 
 /* Az ajanlat szovege a beváltó kepernyon, pl. "2 jegy 1 áráért" */
 .bev-ajanlat {
@@ -4686,293 +4683,7 @@ html.fs-van {
   opacity: 0.35;
 }
 
-/* ===================================================================
- * Kasszai kepernyo (uj rendszer): a hely kartyajabol epitve. Felul a
- * kartya fotoja a sajat sotetitesevel, cimkejevel, matricajaval es
- * nevevel; alatta a kartyak krem resze nagy betukkel. Mogotte a fal,
- * sotetitve, mint az oldal hattere. Mozgas: csak a foto lassu uszasa
- * (es az ora masodpercei).
- * =================================================================== */
-.bk-kepernyo {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100vh;
-  height: 100dvh;
-  padding: calc(3.6rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.bk-kepernyo::before,
-.bk-kepernyo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-.bk-kepernyo::before {
-  background-color: var(--color-ink);
-  background-image: url("/images/hatter/sidequest-fal-900.webp");
-  background-position: center;
-  background-size: cover;
-}
-
-.bk-kepernyo::after {
-  background-color: rgba(5, 32, 46, 0.62);
-}
-
-@media (min-width: 820px) {
-  .bk-kepernyo::before {
-    background-image: url("/images/hatter/sidequest-fal-1500.webp");
-  }
-}
-
-.bk-zaro {
-  position: absolute;
-  top: calc(0.75rem + env(safe-area-inset-top));
-  right: 0.75rem;
-  width: 2.75rem;
-  height: 2.75rem;
-}
-
-/* A kartya, teljes magassagban: felul a foto (~55%), alul a krem resz */
-.bk-lap {
-  display: flex;
-  flex-direction: column;
-  width: min(100%, 420px);
-  height: 100%;
-  max-height: 780px;
-}
-
-.bk-lap:hover {
-  transform: none;
-}
-
-.hk-lap.bk-foto-resz {
-  flex: 0 0 55%;
-  aspect-ratio: auto;
-  min-height: 0;
-}
-
-/* Egyetlen mozgas: a foto lassu, folyamatos uszasa (20 mp) */
-.bk-foto {
-  transform-origin: 50% 50%;
-  animation: bk-uszas 20s ease-in-out infinite;
-}
-
-.bk-matrica {
-  top: 5cqw;
-  right: 5cqw;
-  font-size: 11.5cqw;
-}
-
-.bk-mq-matrica {
-  top: 4.5cqw;
-  right: 4.5cqw;
-  max-width: none;
-}
-
-.bk-mq-matrica .kh-matrica-szam {
-  font-size: 12cqw;
-}
-
-.bk-mq-matrica .kh-matrica-regi {
-  font-size: 5cqw;
-}
-
-.bk-mq-matrica .kh-matrica-alatta {
-  max-width: 34cqw;
-  font-size: 3.6cqw;
-}
-
-.hk-nev.bk-nev {
-  font-size: 10cqw;
-}
-
-.bk-ajanlat {
-  margin: 1.4cqw 0 0;
-  color: #ffffff;
-  font-size: 4.6cqw;
-  font-weight: 700;
-  text-shadow: 0 0.3cqw 1.4cqw rgba(0, 0, 0, 0.6);
-}
-
-/* Krem resz: minden nagy, hogy a pultnal egy meterrol is olvashato legyen.
-   A tartalom a krem resz kozepen, alul egy halvany tipp. */
-.bk-alja {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4cqw 5.5cqw 3.4cqw;
-  background-color: var(--color-cream);
-  color: var(--sotetkek);
-  text-align: center;
-}
-
-/* Fuggolegesen kozepen a tipp feletti helyen; a csoportok kozt egyforma koz */
-.bk-tartalom {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4.4cqw;
-  margin-block: auto;
-}
-
-.bk-csoport {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.bk-keresztnev {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 8.5cqw;
-  line-height: 1.05;
-  overflow-wrap: anywhere;
-}
-
-.bk-ora {
-  margin: 0.4cqw 0 0;
-  font-family: var(--font-display);
-  font-size: 17cqw;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.bk-ervenyes {
-  margin: 0;
-  font-size: 5cqw;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-/* Az utolso percben es lejarat utan rozsa (a kremen is olvashato arnyalat) */
-.bk-ervenyes-vege {
-  color: #c8124f;
-}
-
-/* Azonosito: kis nagybetus cimke felette, alatta a kod nagyban, ritkitva */
-.bk-kod-cimke {
-  margin: 0;
-  font-size: 3.4cqw;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(11, 27, 58, 0.72);
-}
-
-.bk-kod {
-  margin: 0.6cqw 0 0;
-  /* a ritkitas a jobb szelen is hozzaad, ezt egyenlitjuk ki, hogy kozepen legyen */
-  padding-left: 0.22em;
-  font-family: var(--font-display);
-  font-size: 10cqw;
-  letter-spacing: 0.22em;
-  line-height: 1;
-}
-
-/* "SB-047": kevesebb ritkitas, az elotag rozsaszin */
-.bk-kod.bk-kod-uj {
-  padding-left: 0;
-  letter-spacing: 0.04em;
-}
-
-.bk-kod-elotag {
-  color: var(--pink);
-}
-
-/* A mai datum a nev felett: a kiemelt hely pecsetje, kicsiben, a sorban */
-.kh-pecset.bk-datum {
-  position: static;
-  margin: 0 0 2.2cqw;
-  font-size: 3.4cqw;
-  transform: rotate(-3deg);
-}
-
-/* "1 kód / foglalás": sima felirat, nem gomb (nincs keret, nincs hatter) */
-.bk-egy-kod {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.2cqw;
-  margin: 2.2cqw 0 0;
-  font-size: 3.8cqw;
-  font-weight: 600;
-  color: rgba(11, 27, 58, 0.72);
-}
-
-.bk-egy-kod-ikon {
-  flex: none;
-  width: 4cqw;
-  height: 4cqw;
-}
-
-.bk-tipp {
-  margin: 0;
-  font-size: 3.6cqw;
-  font-weight: 500;
-  color: rgba(11, 27, 58, 0.72);
-}
-
 /* Alacsony kepernyon (pl. 360x640) kisebb betuk a krem reszen, hogy legyen levego */
-@media (max-height: 700px) {
-  .bk-alja {
-    padding-top: 3cqw;
-    padding-bottom: 2.6cqw;
-  }
-
-  .bk-tartalom {
-    gap: 3.4cqw;
-  }
-
-  .bk-keresztnev {
-    font-size: 7.4cqw;
-  }
-
-  .bk-ora {
-    font-size: 15cqw;
-  }
-
-  .bk-ervenyes {
-    font-size: 4.6cqw;
-  }
-
-  .bk-kod {
-    font-size: 8.6cqw;
-  }
-
-  .bk-egy-kod {
-    margin-top: 1.6cqw;
-  }
-}
-
-/* Lejart: a foto megall es szurke, az ervenyesseg piros */
-.bk-lejart .bk-foto {
-  animation-play-state: paused;
-  filter: grayscale(1);
-}
-
-
-
-@keyframes bk-uszas {
-  0%,
-  100% {
-    transform: scale(1.04) translate(0, 0);
-  }
-
-  50% {
-    transform: scale(1.12) translate(-2.5%, -1.5%);
-  }
-}
 
 /* ---- Admin: havi lista helyenkent ---- */
 .ad-szurok {
@@ -5216,16 +4927,6 @@ html.fs-van {
   margin-top: 0.6rem;
 }
 
-/* Belepes nelkuli beváltás: egy kis sor a kasszai kepernyo aljan */
-.bk-anonim-sor {
-  margin: 0.35rem 0 0;
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: center;
-  color: rgba(11, 27, 58, 0.7);
-}
-
 /* A regisztracios lapon: "Regisztráció nélkül folytatom" */
 .bl-folytatas {
   display: flex;
@@ -5353,344 +5054,9 @@ html.fs-van {
  * fejlec, es a kepernyo "el" (lukteto pont, athalado fenycsik).
  * ===================================================================== */
 
-/* Vekony fotos fejlec (~25%): cimke es a hely neve, matrica nincs */
-.hk-lap.bk-foto-resz {
-  flex: 0 0 25%;
-}
-
-.hk-nev.bk-nev {
-  font-size: 8.4cqw;
-}
-
-.bk-lap {
-  position: relative;
-}
-
-.bk-alja {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.bk-tartalom,
-.bk-tipp,
-.bk-anonim-sor {
-  position: relative;
-  z-index: 1;
-}
-
-.bk-tartalom {
-  gap: 3.2cqw;
-}
-
-/* A kedvezmeny: a legnagyobb elem, rozsaszin, sotetkek korvonallal */
-.bk-kedvezmeny {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 24cqw;
-  line-height: 0.92;
-  color: var(--pink);
-  -webkit-text-stroke: 0.55cqw var(--sotetkek);
-  paint-order: stroke fill;
-  transform: rotate(-2deg);
-}
-
-/* Jelveny nelkul (pl. "2 fő 1 áráért") a szoveg, kisebben */
-.bk-kedvezmeny.bk-kedvezmeny-szoveg {
-  max-width: 82cqw;
-  font-size: 9.5cqw;
-  line-height: 1.05;
-  text-transform: uppercase;
-  -webkit-text-stroke: 0.3cqw var(--sotetkek);
-}
-
-.bk-kedvezmeny-regi {
-  font-family: var(--font-display);
-  font-size: 6cqw;
-  color: rgba(11, 27, 58, 0.55);
-}
-
-.bk-mq-sor {
-  margin: 1.6cqw 0 0;
-  font-size: 3.8cqw;
-  font-weight: 800;
-  color: #c8124f;
-}
-
-.bk-feltetel {
-  max-width: 78cqw;
-  margin: 1.8cqw 0 0;
-  font-size: 3.4cqw;
-  font-weight: 600;
-  line-height: 1.3;
-  color: rgba(11, 27, 58, 0.72);
-}
-
-.kh-pecset.bk-datum {
-  margin-bottom: 1.6cqw;
-}
-
-.bk-keresztnev {
-  font-size: 7.4cqw;
-}
-
-/* Elo ora: mellette lukteto "ÉLŐ" jelzes */
-.bk-ora-sor {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2.4cqw;
-  margin-top: 0.6cqw;
-}
-
-.bk-ora-sor .bk-ora {
-  margin: 0;
-  font-size: 13.5cqw;
-}
-
-.bk-elo {
-  display: inline-flex;
-  align-items: center;
-  gap: 1.2cqw;
-  padding: 0.9cqw 1.9cqw;
-  border: 0.5cqw solid #c8124f;
-  border-radius: 99px;
-  color: #c8124f;
-  font-family: var(--font-display);
-  font-size: 3.2cqw;
-  letter-spacing: 0.06em;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-/* A pont csokkentett mozgasnal is luktet: ez a kepernyokep elleni vedelem */
-.bk-elo-pont {
-  width: 2.4cqw;
-  height: 2.4cqw;
-  border-radius: 50%;
-  background-color: #e0174f;
-  animation: bk-lukteto 1.1s ease-in-out infinite;
-}
-
-/* Lassan athalado fenycsik a krem reszen (BKK-jegy szeru) */
-.bk-fenycsik {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: linear-gradient(
-    112deg,
-    transparent 30%,
-    rgba(255, 45, 120, 0.07) 42%,
-    rgba(54, 185, 240, 0.13) 50%,
-    rgba(255, 45, 120, 0.07) 58%,
-    transparent 70%
-  );
-  background-size: 260% 100%;
-  background-repeat: no-repeat;
-  animation: bk-sopres 5.5s linear infinite;
-}
-
-@keyframes bk-lukteto {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0.25;
-    transform: scale(0.7);
-  }
-}
-
-@keyframes bk-sopres {
-  from {
-    background-position: 130% 0;
-  }
-
-  to {
-    background-position: -30% 0;
-  }
-}
-
-@keyframes bk-fenyvaltas {
-  from {
-    opacity: 0.25;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
 /* Csokkentett mozgas: a csik all (kozepen), csak lassan feny valt; a pont jar */
-@media (prefers-reduced-motion: reduce) {
-  .bk-fenycsik {
-    background-position: 50% 0;
-    animation: bk-fenyvaltas 3s ease-in-out infinite alternate;
-  }
-
-  .bk-foto {
-    animation: none;
-  }
-}
-
-/* Lejart: szurke, minden megall, piros pecset, az azonosito athuzva */
-.bk-lejart .bk-foto-resz,
-.bk-lejart .bk-alja {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-.bk-lejart .bk-fenycsik,
-.bk-lejart .bk-foto,
-.bk-lejart .bk-elo-pont {
-  animation: none;
-}
-
-.bk-lejart .bk-kod {
-  opacity: 0.6;
-  text-decoration: line-through;
-  text-decoration-thickness: 0.7cqw;
-}
-
-.bk-lejart-pecset {
-  position: absolute;
-  top: 56%;
-  left: 50%;
-  z-index: 3;
-  margin: 0;
-  padding: 1.2cqw 4.5cqw;
-  border: 1.3cqw solid #d4002f;
-  border-radius: 2.4cqw;
-  background-color: rgba(255, 252, 243, 0.88);
-  box-shadow:
-    inset 0 0 0 1cqw rgba(255, 252, 243, 0.88),
-    inset 0 0 0 1.6cqw #d4002f;
-  color: #d4002f;
-  font-family: var(--font-display);
-  font-size: 17cqw;
-  letter-spacing: 0.06em;
-  line-height: 1;
-  text-transform: uppercase;
-  transform: translate(-50%, -50%) rotate(-12deg);
-  pointer-events: none;
-}
 
 /* Kis kepernyon (pl. 360x640) minden kisebb, hogy elferjen */
-@media (max-height: 700px) {
-  .hk-lap.bk-foto-resz {
-    flex-basis: 21%;
-  }
-
-  .hk-nev.bk-nev {
-    font-size: 7.4cqw;
-  }
-
-  .bk-tartalom {
-    gap: 2.2cqw;
-  }
-
-  .bk-kedvezmeny {
-    font-size: 19cqw;
-  }
-
-  .bk-kedvezmeny.bk-kedvezmeny-szoveg {
-    font-size: 8cqw;
-  }
-
-  .bk-feltetel {
-    margin-top: 1.2cqw;
-    font-size: 3.2cqw;
-  }
-
-  .kh-pecset.bk-datum {
-    margin-bottom: 1.2cqw;
-  }
-
-  .bk-keresztnev {
-    font-size: 6.4cqw;
-  }
-
-  .bk-ora-sor .bk-ora {
-    font-size: 11.5cqw;
-  }
-
-  .bk-kod {
-    font-size: 7.6cqw;
-  }
-}
-
-/* =====================================================================
- * Kasszai kepernyo, 3. valtozat: nincs holt ter. A kartya a tartalomhoz
- * igazodik (kozepen all), a nagy elemek a kepernyo magassagaval nonek
- * (svh), de a kartya szelessege (cqw) felulrol korlatozza oket, igy
- * 360x640-en is elfer gorgetes nelkul. A blokkok kozott egyforma koz.
- * ===================================================================== */
-.bk-lap {
-  --bk-koz: clamp(10px, 2.1svh, 20px);
-  height: auto;
-  max-height: 100%;
-}
-
-.hk-lap.bk-foto-resz {
-  flex: 0 0 auto;
-  height: clamp(84px, 15svh, 150px);
-}
-
-.hk-nev.bk-nev {
-  font-size: min(8.4cqw, 3.8svh);
-}
-
-.bk-alja {
-  flex: 0 1 auto;
-  justify-content: flex-start;
-  padding: var(--bk-koz) 5.5cqw var(--bk-koz);
-}
-
-.bk-tartalom {
-  gap: var(--bk-koz);
-  margin-block: 0;
-}
-
-/* "Mutasd meg a pultnál." kozvetlenul a tartalom alatt, ugyanakkora kozzel */
-.bk-tipp {
-  margin-top: var(--bk-koz);
-}
-
-.bk-kedvezmeny {
-  font-size: min(36cqw, 13.5svh);
-}
-
-.bk-kedvezmeny.bk-kedvezmeny-szoveg {
-  font-size: min(11cqw, 5svh);
-}
-
-.bk-keresztnev {
-  font-size: min(8cqw, 3.5svh);
-}
-
-.bk-ora-sor .bk-ora {
-  font-size: min(18cqw, 8svh);
-}
-
-.bk-elo {
-  font-size: min(3.4cqw, 1.5svh);
-}
-
-.bk-elo-pont {
-  width: min(2.6cqw, 1.15svh);
-  height: min(2.6cqw, 1.15svh);
-}
-
-.bk-kod {
-  font-size: min(10.5cqw, 4.4svh);
-}
-
-.bk-lejart-pecset {
-  font-size: min(18cqw, 8svh);
-}
 
 /* =====================================================================
  * Fiókom, jatek-stilus: a jatekos "felszerelese". Nincs szemoldok cimke,
@@ -6497,10 +5863,10 @@ html.fs-van {
 }
 
 /* =====================================================================
- * TESZT: sima hatter a fal helyett (?bg=feher, a localStorage-ben marad;
- * ?bg=off visszaallit). Kapcsolo nelkul semmi nem valtozik. A kartyak
- * ugyanazok; csak a kozvetlenul a hatteren allo vilagos szovegek lesznek
- * sotetek (#0A0A0A, masodlagos #555).
+ * Vilagos hatter a fal helyett. Ez az ALAPERTELMEZETT: az index.html a
+ * <html>-re teszi (data-bg="feher" data-bgv="1"). Teszteleshez ?bg=off a
+ * regi grafitis fal, &v=2 / &v=3 a tobbi valtozat. A kartyak ugyanazok; a
+ * kozvetlenul a hatteren allo szovegek sotet tengerkekek (#05202E).
  * ===================================================================== */
 html[data-bg="feher"] {
   /* Alap (v=1 Egbolt); a valtozatok lent felulirjak */
@@ -6726,9 +6092,755 @@ html[data-bg="feher"] .hero-szlogen {
   text-shadow: none;
 }
 
+/* A sav kis logoja: az uj logo eles, udvar nelkuli valtozata (a
+   sidequest-logo-uj.png-bol, 3x felbontas), teljesen atlatszatlan */
 html[data-bg="feher"] .fs-logo-uj {
   display: block;
-  width: 35px;
+  width: 41px;
   height: 34px;
-  background: url("/sidequest-logo-uj-kicsi.webp") center / contain no-repeat;
+  opacity: 1;
+  background: url("/sidequest-logo-uj-fejlec.webp") center / contain no-repeat;
+}
+
+/* =====================================================================
+ * MARKA HATTER: egy helyen, minden teljes kepernyos es ablakos reszhez
+ * (beváltás kepernyo, "pultnál vagyok" megerosites, kodkepernyo,
+ * regisztracio / ajandek lap, drop). A logo kekje (#29BCFD -> #1C8FD6),
+ * rajta egyetlen kis, cache-elt csempe: feher SideQuest logo ~70px, 7%,
+ * -12 fokban, atlosan ismetelve. Statikus. Sima elemen a .marka-hatter
+ * osztaly, az ablakok ::before retegen ugyanez a valtozo.
+ * ===================================================================== */
+:root {
+  --marka-minta: url("/marka-minta.png") 0 0 / 170px 150px repeat;
+  --marka-szinatmenet: linear-gradient(to bottom, #29BCFD 0%, #1C8FD6 100%);
+  --marka-hatter: var(--marka-minta), var(--marka-szinatmenet);
+}
+
+.marka-hatter,
+html[data-bg="feher"] .fiok-retes::before {
+  inset: 0;
+  filter: none;
+  background: var(--marka-hatter);
+}
+
+/* A kek ne fakuljon szurkebe: az ablakok sotetitese ki */
+html[data-bg="feher"] .fiok-retes::after {
+  background-color: transparent;
+}
+
+html[data-bg="feher"] .fiok-retes-attetszo {
+  background-color: transparent;
+}
+
+/* Az also lap folotti ures hely kozepen a teljes logo (~150px), ha a hely
+   legalabb 140px; kulonben nem latszik. A lap ugyanugy alul marad. */
+.marka-logo-hely {
+  display: none;
+}
+
+html[data-bg="feher"] .fiok-retes {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+html[data-bg="feher"] .marka-logo-hely {
+  display: block;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  pointer-events: none;
+}
+
+.marka-logo {
+  display: none;
+}
+
+@container (min-height: 140px) {
+  .marka-logo {
+    display: block;
+    width: min(150px, 80cqh);
+    aspect-ratio: 540 / 530;
+    margin: 0 auto;
+    position: relative;
+    top: 50%;
+    transform: translateY(-50%);
+    background: url("/sidequest-logo-uj-540.webp") center / contain no-repeat;
+    filter: drop-shadow(0 10px 22px rgba(5, 32, 46, 0.3));
+  }
+}
+
+@media (min-width: 640px) {
+  html[data-bg="feher"] .fiok-retes {
+    justify-content: center;
+  }
+
+  html[data-bg="feher"] .marka-logo-hely {
+    flex: 0 0 auto;
+    height: 180px;
+  }
+}
+
+/* Drop oldal: ugyanaz a marka hatter. A cim es a visszalink a hatteren all,
+   ezert a minta csak alattuk kezdodik (a szoveg alatt soha nincs minta). */
+html[data-bg="feher"] .drop-oldal .oldal-hatter {
+  display: block;
+  /* A vilagos oldal hattere a body-n van; a -1-es reteget eltakarna */
+  z-index: 0;
+  background: var(--marka-szinatmenet);
+}
+
+html[data-bg="feher"] .drop-oldal .oldal-hatter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--marka-minta);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 200px, #000 270px);
+  mask-image: linear-gradient(to bottom, transparent 0, transparent 200px, #000 270px);
+}
+
+/* =====================================================================
+ * Beváltás plusz mezo (partners.json extraField) a megerositesben, a gomb
+ * folott: letszam lepteto vagy vegosszeg. Nagy koppintasi feluletek.
+ * ===================================================================== */
+.ex-mezo {
+  margin: 0.9rem 0 1rem;
+  text-align: center;
+}
+
+.ex-cim {
+  display: block;
+  margin: 0 0 0.6rem;
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--sotetkek);
+}
+
+.ex-lepteto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+}
+
+.ex-lepes {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: none;
+  border: 3px solid var(--sotetkek);
+  border-radius: 999px;
+  background-color: #ffffff;
+  box-shadow: 0 3px 0 var(--sotetkek);
+  color: var(--sotetkek);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ex-lepes svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.ex-lepes:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--sotetkek);
+}
+
+.ex-lepes:disabled {
+  opacity: 0.35;
+}
+
+.ex-ertek {
+  min-width: 5.5rem;
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--sotetkek);
+}
+
+.ex-ertek span {
+  font-size: 1.3rem;
+}
+
+.ex-ar-sor {
+  position: relative;
+}
+
+.ex-ar {
+  width: 100%;
+  height: 3.75rem;
+  padding: 0 3.2rem 0 1rem;
+  border: 3px solid var(--sotetkek);
+  border-radius: 16px;
+  background-color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  text-align: center;
+  color: var(--sotetkek);
+}
+
+.ex-ar:focus {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.ex-ar::placeholder {
+  color: rgba(11, 27, 58, 0.3);
+}
+
+.ex-ar-egyseg {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  transform: translateY(-50%);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: rgba(11, 27, 58, 0.6);
+}
+
+/* =====================================================================
+ * Partner bemutato (a TÖBB alatt es a partner oldalon): eloszor a hely,
+ * aztan a kedvezmeny, vegul a cim. Ami ures, az nem jelenik meg.
+ * ===================================================================== */
+.pb-tagline {
+  margin: 0;
+  font-size: 4.9cqw;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.pb-infok {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 2cqw;
+  margin: 4cqw 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1cqw;
+  padding: 2.6cqw 1.6cqw;
+  border: 0.55cqw solid var(--sotetkek);
+  border-radius: 12px;
+  background-color: #ffffff;
+  font-size: 3.6cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.pb-info-ikon {
+  width: 6cqw;
+  height: 6cqw;
+  flex: none;
+}
+
+.pb-panel-kep {
+  margin-top: 4.5cqw;
+}
+
+.pb-kedvezmeny {
+  margin-top: 5.5cqw;
+  padding-top: 5cqw;
+  border-top: 0.55cqw dashed rgba(11, 27, 58, 0.28);
+}
+
+.pb-kedv-fej {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  margin-bottom: 3cqw;
+}
+
+.pb-kedv-fej .kedv-matrica {
+  font-size: 9cqw;
+}
+
+.pb-kedv-szoveg {
+  font-size: 3.8cqw;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pb-hely {
+  margin-top: 5cqw;
+  padding-top: 4.5cqw;
+  border-top: 0.55cqw dashed rgba(11, 27, 58, 0.28);
+}
+
+.pb-cim-sor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3cqw;
+}
+
+.pb-utvonal {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4.2cqw;
+  border: 0.55cqw solid var(--sotetkek);
+  border-radius: 999px;
+  background-color: #ffffff;
+  box-shadow: 0 0.8cqw 0 var(--sotetkek);
+  font-size: 3.9cqw;
+  font-weight: 800;
+  color: var(--sotetkek);
+  text-decoration: none;
+}
+
+.pb-utvonal:active {
+  transform: translateY(0.5cqw);
+  box-shadow: 0 0.3cqw 0 var(--sotetkek);
+}
+
+.pb-nyitva {
+  margin-top: 3cqw;
+}
+
+.pb-nyitva .pb-info-ikon {
+  width: 4.4cqw;
+  height: 4.4cqw;
+  transform: translateY(0.4cqw);
+}
+
+/* Online kodnal az ajanlat rovid megjegyzese (mire ervenyes) */
+.bev-ajanlat-megj {
+  margin: 0 0 2.5cqw;
+  font-size: 3.7cqw;
+  line-height: 1.45;
+  color: rgba(11, 27, 58, 0.82);
+}
+
+/* Az uj rendszerben a beváltás egyetlen lepese, a gomb / kod alatt */
+.bev-lepes {
+  margin: 2.6cqw 0 0;
+  font-size: 4cqw;
+  line-height: 1.45;
+  color: var(--sotetkek);
+}
+
+/* A megerosites egyetlen sora: "SugárMozi: 20% kedvezmény · 1 kód / foglalás" */
+.bev-megerosites-sor {
+  margin: 0.4rem 0 0.2rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+/* Csak a fejlesztoi szerveren: miert nincs Beváltom gomb */
+.bev-elonezet {
+  margin: 0;
+  padding: 2.6cqw 3cqw;
+  border: 0.45cqw dashed rgba(11, 27, 58, 0.4);
+  border-radius: 12px;
+  font-size: 3.6cqw;
+  line-height: 1.45;
+  color: rgba(11, 27, 58, 0.8);
+}
+
+/* =====================================================================
+ * KODKEPERNYO (beváltás utan, a pultnal): a tobbi ablakkal azonos marka
+ * hatter, az oldal kartya-stilusa (krem, 3px sotetkek korvonal, kemeny
+ * eltolt arnyek, mint a MAI QUEST kartyan). Gorgetes nelkul 393x852-n es
+ * 360x640-en is. Ket betutipus: display (a hely neve, a kedvezmeny), sans
+ * (minden mas). Betumeret-szintek: --kk-xl (kedvezmeny), --kk-l (ora),
+ * --kk-m (nev, azonosito, pirula), --kk-s (kis sorok).
+ * ===================================================================== */
+.kk {
+  --kk-sotet: #05202E;
+  --kk-krem: #FFFCF3;
+  --kk-arnyek: 6px 7px 0 var(--kk-sotet);
+  --kk-xl: clamp(56px, 10.4svh, 88px);
+  --kk-l: clamp(40px, 7svh, 60px);
+  --kk-m: clamp(22px, 3.3svh, 28px);
+  --kk-s: 13px;
+  --kk-koz: clamp(8px, 2.3svh, 22px);
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--marka-hatter);
+  color: var(--kk-sotet);
+  font-family: var(--font-sans);
+}
+
+/* A regi grafitis fal mellett (?bg=off) egyszinu sotet */
+html:not([data-bg="feher"]) .kk {
+  background: var(--kk-sotet);
+}
+
+.kk-belso {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: 100%;
+  margin: 0 auto;
+  /* jobbra 7px-et hagyunk a kemeny arnyeknak */
+  padding: calc(env(safe-area-inset-top) + 6px) 23px calc(env(safe-area-inset-bottom) + 16px) 16px;
+}
+
+/* A fejlec alatti resz: fuggolegesen kozepen, egyenletes kozokkel */
+.kk-tartalom {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--kk-koz);
+  padding: var(--kk-koz) 0 7px;
+}
+
+/* 1. Felso sor: kis logo, bezaras */
+.kk-fejlec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.kk-logo {
+  display: block;
+  width: auto;
+  height: 28px;
+}
+
+/* Bezaras: krem kor sotetkek korvonallal, mint a regisztracios lapon */
+.kk-zaro {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -4px;
+  border: 2px solid var(--kk-sotet);
+  border-radius: 999px;
+  background-color: var(--kk-krem);
+  box-shadow: 0 3px 0 var(--kk-sotet);
+  color: var(--kk-sotet);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kk-zaro svg {
+  width: 20px;
+  height: 20px;
+}
+
+.kk-zaro:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--kk-sotet);
+}
+
+/* 2. A hely fotoja a nevvel */
+.kk-foto-sav {
+  position: relative;
+  flex: none;
+  height: clamp(84px, 14svh, 120px);
+  overflow: hidden;
+  border: 3px solid var(--kk-sotet);
+  border-radius: 16px;
+  background-color: #0e3a4f;
+  box-shadow: var(--kk-arnyek);
+}
+
+.kk-foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kk-foto-sav::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(5, 32, 46, 0.8) 0%, rgba(5, 32, 46, 0) 70%);
+}
+
+.kk-nev {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 10px;
+  z-index: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--kk-m);
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+/* 3. A kedvezmeny, a MAI QUEST felirat stilusaban: feher kitoltes, vekony
+   vilagoskek es vastag sotetkek korvonal, kemeny arnyek; egyenesen */
+.kk-kedvezmeny-resz {
+  text-align: center;
+}
+
+.kk-kedvezmeny {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--kk-xl);
+  line-height: 1;
+  filter: drop-shadow(0 4px 0 var(--kk-sotet));
+  /* a vastag korvonal kilog a betubol: ennyi hely kell alatta */
+  margin-bottom: 0.16em;
+}
+
+.kk-kedvezmeny-hatso,
+.kk-kedvezmeny-elso {
+  display: block;
+  paint-order: stroke fill;
+}
+
+.kk-kedvezmeny-hatso {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  -webkit-text-stroke: 0.2em var(--kk-sotet);
+}
+
+.kk-kedvezmeny-elso {
+  position: relative;
+  color: #ffffff;
+  -webkit-text-stroke: 0.08em var(--color-accent);
+}
+
+/* Szoveges kedvezmeny (pl. "2 jegy 1 áráért"): kisebb, hogy kiferjen */
+.kk-kedvezmeny-szoveg {
+  font-size: var(--kk-l);
+}
+
+.kk-kicsi {
+  margin: 6px 0 0;
+  font-size: var(--kk-s);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--kk-sotet);
+}
+
+.kk-feltetel {
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+/* Letszam / vegosszeg: krem pirula, sotetkek korvonal es szoveg */
+.kk-plusz {
+  display: inline-block;
+  margin: 10px 0 0;
+  padding: 2px 20px;
+  border: 3px solid var(--kk-sotet);
+  border-radius: 999px;
+  background-color: var(--kk-krem);
+  box-shadow: 0 4px 0 var(--kk-sotet);
+  font-size: var(--kk-m);
+  font-weight: 800;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--kk-sotet);
+}
+
+/* 4. Az elo kartya: krem, korvonallal es kemeny arnyekkal */
+.kk-elo-kartya {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(10px, 1.8svh, 16px) 16px clamp(10px, 1.6svh, 14px);
+  border: 3px solid var(--kk-sotet);
+  border-radius: 20px;
+  background-color: var(--kk-krem);
+  box-shadow: var(--kk-arnyek);
+  color: var(--kk-sotet);
+}
+
+.kk-elo-sor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--kk-s);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kk-pont {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background-color: #22c55e;
+}
+
+/* A pulzalas a kepernyokep elleni vedelem resze: csokkentett mozgasnal is jar */
+.kk-pont::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: #22c55e;
+  animation: kk-pulzal 1.4s ease-out infinite;
+}
+
+@keyframes kk-pulzal {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.kk-ora {
+  margin: clamp(2px, 0.7svh, 6px) 0 clamp(6px, 1.2svh, 10px);
+  font-size: var(--kk-l);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.kk-ora-lejart {
+  color: #e5484d;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.kk-ido-sor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Sotetkek csik halvany kek savon */
+.kk-csik {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: rgba(41, 188, 253, 0.3);
+}
+
+.kk-csik-toltes {
+  display: block;
+  height: 100%;
+  background-color: var(--kk-sotet);
+  transform-origin: left center;
+  transition: transform 0.25s linear;
+}
+
+.kk-hatra {
+  flex: none;
+  min-width: 4.6em;
+  font-size: var(--kk-s);
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 5. Az azonosito a kartya aljan, perforacio (szaggatott vonal) alatt */
+.kk-azonosito {
+  margin: clamp(10px, 1.6svh, 14px) -16px 0;
+  padding: clamp(8px, 1.4svh, 12px) 16px 0;
+  border-top: 2px dashed rgba(5, 32, 46, 0.4);
+  text-align: center;
+}
+
+.kk-cimke {
+  margin: 0;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.kk-kod-sor {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin: 2px 0 0;
+}
+
+.kk-kod {
+  font-size: var(--kk-m);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.kk-nev-kicsi {
+  margin: 0;
+  opacity: 0.75;
+}
+
+/* Atuszo fenycsik 3 mp-enkent (kepernyokep ellen) */
+.kk-fenycsik {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(41, 188, 253, 0.22) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: kk-fenycsik 3s ease-in-out infinite;
+}
+
+.kk-elo-kartya > :not(.kk-fenycsik) {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes kk-fenycsik {
+  0% {
+    transform: translateX(-100%);
+  }
+  55%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-fenycsik {
+    display: none;
+  }
+}
+
+/* Lejart: messzirol is egyertelmu. Szurke hatter minta nelkul, szurke
+   kartya es foto, piros LEJÁRT, nincs pont, ures csik. */
+.kk.kk-lejart,
+html:not([data-bg="feher"]) .kk.kk-lejart {
+  background: #8a9ba5;
+}
+
+.kk-lejart .kk-elo-kartya {
+  background-color: #d5dade;
+}
+
+.kk-lejart .kk-foto {
+  filter: grayscale(1);
+}
+
+.kk-lejart .kk-fenycsik {
+  display: none;
 }

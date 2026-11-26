@@ -17,6 +17,7 @@ import { partnerek } from './BevaltasFolyamat'
 import BevaltasKepernyo from './BevaltasKepernyo'
 import Visszaszamlalo from './Visszaszamlalo'
 
+import MarkaLogo from './MarkaLogo'
 const BEVALTVA = new Intl.DateTimeFormat('hu-HU', {
   timeZone: 'Europe/Budapest',
   month: 'long',
@@ -215,6 +216,7 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
                 if (e.target === e.currentTarget && !dolgozik) setKerdes(false)
               }}
             >
+              <MarkaLogo />
               <div className="fiok-lap mozi-oldal-panel">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso">
                   <p className="bev-megerosites-cim">Csak a pultnál nyisd meg, 5 percig érvényes.</p>
@@ -250,6 +252,7 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
                 if (e.target === e.currentTarget && !dolgozik) setIgenyKerdes(false)
               }}
             >
+              <MarkaLogo />
               <div className="fiok-lap mozi-oldal-panel ap-lap">
                 <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
                   <span className="ap-fogo" aria-hidden="true" />
