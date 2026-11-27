@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { createPortal } from 'react-dom'
 import type { Partner } from '../../types'
+import { foglalos } from '../../partner'
 import {
   FiokHiba,
   aktivWelcome,
@@ -20,7 +21,7 @@ import {
 import { extraMentese } from '../../fiok/extraMezo'
 import { useExtraMezo } from './ExtraMezo'
 import { budapestiNap } from '../../ajanlat/valasztas'
-import { akcioSzoveg, alapAjanlat, hataridoNap, keretSzoveg, useKinalat } from '../../fiok/kinalat'
+import { alapAjanlat, hataridoNap, keretSzoveg, useKinalat } from '../../fiok/kinalat'
 import {
   anonimKepernyo,
   anonimKepernyoMentese,
@@ -160,10 +161,18 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   // Ahol a szerver nem engedne (a hely nincs bekapcsolva, es nem tesztelo
   // lepett be), ott a Beváltom gomb meg sem jelenik. A fejlesztoi szerveren
   // egy rovid jelzes mutatja, miert.
+  // A bemutato "Hogyan" listajanak lepese (a szamot a lista adja)
+  const lepesSzoveg =
+    partner.bevaltasLepes?.trim() ||
+    (foglalos(partner)
+      ? 'A helyszínen, fizetés előtt nyomd meg, és mutasd meg a pultnál.'
+      : 'A pultnál, fizetés előtt nyomd meg, és mutasd meg a képernyőt.')
+
   if (!bevaltasElerheto(partner.ujBevaltas, fiok)) {
     if (!import.meta.env.DEV || fiok.allapot === 'ismeretlen') return null
     return (
-      <div className="bev-blokk">
+      <li className="pb-lepes bev-blokk">
+        <p className="pb-lepes-szoveg">{lepesSzoveg}</p>
         <p className="bev-elonezet">
           Előnézet: itt a beváltás még nincs élesítve, csak tesztelő fiókkal működik.{' '}
           {fiok.allapot === 'kint' ? (
@@ -172,7 +181,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
             </button>
           ) : null}
         </p>
-      </div>
+      </li>
     )
   }
 
@@ -258,7 +267,8 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
   }
 
   return (
-    <div className="bev-blokk">
+    <li className="pb-lepes bev-blokk">
+      <p className="pb-lepes-szoveg">{lepesSzoveg}</p>
       <button type="button" className="tn-kapszula bev-gomb" onClick={kattintas} disabled={tiltva || dolgozik}>
         <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">{felirat}</span>
       </button>
@@ -266,11 +276,9 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
       {alap && kinalat && !welcomeMa && keretSzoveg(alap, kinalat) ? (
         <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
       ) : null}
-      {alap && akcioSzoveg(alap) ? <p className="bev-akcio">{akcioSzoveg(alap)}</p> : null}
       {megjegyzes ? <p className="bev-hatarido">{megjegyzes}</p> : null}
       {regSor ? <RegisztracioSor kinalat={kinalat} /> : null}
       {hiba && !kerdes ? <p className="mozi-hiba">{hiba}</p> : null}
-      <p className="bev-lepes">Fizetés előtt, a pultnál nyomd meg a Beváltom gombot, és mutasd meg a képernyőt.</p>
 
       {kerdes
         ? createPortal(
@@ -315,6 +323,6 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
         : null}
 
       {aktiv ? <BevaltasKepernyo bevaltas={aktiv} onBezar={() => setAktiv(null)} /> : null}
-    </div>
+    </li>
   )
 }

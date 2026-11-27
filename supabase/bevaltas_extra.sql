@@ -20,6 +20,9 @@
 --   6. Rage Room: kozos kod SIDEQUEST10 (mint a Pixity), korlat nelkul, es
 --      a szerver kapcsolo be. Az elo oldalon nincs hatasa, amig a
 --      partners.json ujBevaltas kapcsoloja nincs elesitve (push).
+--   7. Leonoria Kvízbox es Yoáron: a szerver kapcsolo be (launch lista).
+--   8. Kattintasnaplo (kattintasok tabla, kattintas_naplo RPC): Pixity,
+--      Rage Room, Magic Rooms Masolas / Foglalás gombja.
 -- =====================================================================
 
 -- 1. Uj mezok
@@ -149,10 +152,42 @@ where slug ilike '%indoor%' or slug ilike '%padel%' or name ilike '%indoor budap
 update public.offers set kozos_kod = 'SIDEQUEST10' where partner_slug = 'rage-room-budapest' and tipus = 'alap';
 update public.partners set uj_bevaltas = true where slug = 'rage-room-budapest';
 
--- ---------------------------------------------------------------------
--- 7. NEM RESZE a futtatasnak, kulon dontes: a Yoáron es a Leonoria Kvízbox
---    plusz mezoje csak akkor mukodik elesben, ha ott is az uj beváltás fut
---    (itt a szerver kapcsolo, a partners.json-ban az ujBevaltas). A Yoáron
---    az indulasbol eddig kimaradt.
--- update public.partners set uj_bevaltas = true where slug in ('yoaron', 'leonoria-kvizbox');
--- ---------------------------------------------------------------------
+-- 7. Launch partnerlista: az uj beváltás a Leonoria Kvízboxnal (letszam) es a
+--    Yoáronnal (vegosszeg) is. Az elo oldalon a partners.json ujBevaltas
+--    kapcsoloja (push) kapcsolja be a gombot; a szerver eddig is csak ezt nezi.
+update public.partners set uj_bevaltas = true where slug in ('leonoria-kvizbox', 'yoaron');
+
+-- 8. Kattintasnaplo: online kodos es kozlemenyes helyeknel (Pixity, Rage Room,
+--    Magic Rooms) a Masolas es a Foglalás gomb. Csak partner, gomb, ido:
+--    szemelyes adat (user ID, IP) nincs. A user semmit nem lat belole;
+--    olvasni csak a Supabase feluleten (vagy service role-lal) lehet.
+create table if not exists public.kattintasok (
+  id bigint generated always as identity primary key,
+  partner_slug text not null references public.partners (slug),
+  gomb text not null check (gomb in ('masolas', 'foglalas')),
+  ido timestamptz not null default now()
+);
+create index if not exists kattintasok_partner_ido on public.kattintasok (partner_slug, ido);
+
+alter table public.kattintasok enable row level security;
+revoke all on public.kattintasok from anon, authenticated;
+
+create or replace function public.kattintas_naplo(p_partner text, p_gomb text)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_gomb not in ('masolas', 'foglalas') then
+    return json_build_object('statusz', 'ervenytelen');
+  end if;
+  if not exists (select 1 from public.partners where slug = p_partner and active) then
+    return json_build_object('statusz', 'ervenytelen');
+  end if;
+  insert into public.kattintasok (partner_slug, gomb) values (p_partner, p_gomb);
+  return json_build_object('statusz', 'ok');
+end;
+$$;
+revoke execute on function public.kattintas_naplo(text, text) from public;
+grant execute on function public.kattintas_naplo(text, text) to anon, authenticated;

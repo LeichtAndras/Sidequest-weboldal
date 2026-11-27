@@ -17,3 +17,17 @@ export function ujPartner(partner: Partner, most: number = Date.now()) {
   const eltelt = (most - datum) / 86_400_000
   return eltelt <= UJ_NAPOK
 }
+
+/**
+ * Foglalos hely-e a bemutato "Hogyan" lepeseihez: elobb foglalni kell
+ * (booking "kotelezo"), vagy ajanlott, de konkret foglalasi tudnivaloval
+ * (bookingNote, pl. Baltadobálás: "Online legalább 24 órával előtte…"), vagy
+ * sajat foglalasi lepessel (foglalasLepes, pl. Sugár Bowling).
+ * Ilyenkor ket lepes van (foglalas, aztan Beváltom), kulonben egy.
+ */
+export function foglalos(partner: Partner) {
+  return (
+    partner.booking === 'kotelezo' ||
+    (partner.booking === 'ajanlott' && Boolean(partner.bookingNote?.trim() || partner.foglalasLepes?.trim()))
+  )
+}

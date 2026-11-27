@@ -6844,3 +6844,206 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
 .kk-lejart .kk-fenycsik {
   display: none;
 }
+
+/* =====================================================================
+ * Partner bemutato: kedvezmeny sor, "Így működik" lepesek, masodlagos
+ * (korvonalas) gombok. A lepes szama CSS szamlalo, igy a beváltó blokkok
+ * (BevaltasBlokk, OnlineKodBlokk) maguk is lepeskent illeszkednek.
+ * ===================================================================== */
+.pb-kedv-sor {
+  margin: 0;
+  font-size: 4.3cqw;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.pb-feltetel {
+  margin: 1.6cqw 0 0;
+  font-size: 3.6cqw;
+  line-height: 1.45;
+  color: rgba(11, 27, 58, 0.75);
+}
+
+.pb-hogyan {
+  margin-top: 5cqw;
+  padding-top: 4.5cqw;
+  border-top: 0.55cqw dashed rgba(11, 27, 58, 0.28);
+}
+
+.pb-szekcio-cim {
+  margin: 0;
+  font-size: 3.6cqw;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(11, 27, 58, 0.75);
+}
+
+.pb-lepesek {
+  margin: 3cqw 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pb-lepes;
+  display: flex;
+  flex-direction: column;
+  gap: 5cqw;
+}
+
+.pb-lepes {
+  position: relative;
+  min-height: 7.4cqw;
+  padding-left: 10cqw;
+  counter-increment: pb-lepes;
+}
+
+.pb-lepes.bev-blokk {
+  margin-bottom: 0;
+}
+
+/* Lepes szama: kis pink kor matrica, mint eddig */
+.pb-lepes::before {
+  content: counter(pb-lepes);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 7.4cqw;
+  height: 7.4cqw;
+  border: 0.65cqw solid var(--sotetkek);
+  border-radius: 999px;
+  background-color: var(--pink);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 3.8cqw;
+  line-height: 1;
+}
+
+.pb-lepes-szoveg {
+  margin: 0 0 2.6cqw;
+  padding-top: 0.6cqw;
+  font-size: 4.3cqw;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.pb-lepes-megj {
+  margin: -1.6cqw 0 2.6cqw;
+  font-size: 3.6cqw;
+  line-height: 1.45;
+  color: rgba(11, 27, 58, 0.75);
+}
+
+/* A lepesben a kod sorai */
+.pb-lepes .bev-kod-sor {
+  margin-bottom: 3cqw;
+}
+
+/* Masodlagos gomb: korvonalas, krem alapon; nem versenyez a fo gombbal */
+.pb-masodlagos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6cqw;
+  min-height: 44px;
+  padding: 0 4.6cqw;
+  border: 0.55cqw solid var(--sotetkek);
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--sotetkek);
+  font-family: var(--font-display);
+  font-size: 4cqw;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pb-masodlagos:active {
+  background-color: rgba(11, 27, 58, 0.06);
+}
+
+.pb-masodlagos-ikon {
+  width: 4.4cqw;
+  height: 4.4cqw;
+  flex: none;
+}
+
+.pb-masodlagos-sor {
+  margin-top: 4cqw;
+}
+
+.pb-megosztas {
+  width: 100%;
+  margin-top: 5.5cqw;
+}
+
+/* A lepesben keskenyebb a hely: a kod zsugorodhat, a Masolas gomb mindig latszik */
+.pb-lepes code {
+  min-width: 0;
+  font-size: 5cqw;
+  letter-spacing: 0.06em;
+}
+
+/* Szamozatlan sor a lepesek kozott (pl. masodlagos foglalas gomb) */
+.pb-lepes-extra {
+  padding-left: 10cqw;
+  margin-top: -2cqw;
+}
+
+/* Kozlemenyes hely: a kod kiemelve a szovegben (nem kuponmezo) */
+.pb-kozlemeny-kod {
+  display: inline-block;
+  padding: 0 1.6cqw;
+  border-radius: 6px;
+  background-color: rgba(41, 188, 253, 0.22);
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.pb-masolas {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  text-transform: none;
+  font-size: 3.9cqw;
+}
+
+/* Aktiv udvozlo ajandek kodja (pl. Pixity −40%): kiemelt blokk az alap kod folott */
+.bev-ajandek-blokk {
+  margin: 0 0 4cqw;
+  padding: 3.4cqw;
+  border: 0.65cqw solid var(--sotetkek);
+  border-radius: 14px;
+  background-color: #ffffff;
+  box-shadow: 0 1cqw 0 var(--pink);
+}
+
+.bev-ajandek-cim {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 5cqw;
+  line-height: 1.15;
+  color: var(--pink);
+}
+
+.bev-ajandek-sor {
+  margin: 1cqw 0 2.6cqw;
+  font-size: 3.6cqw;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(11, 27, 58, 0.8);
+}
+
+.bev-alap-cimke {
+  margin: 0 0 1.6cqw;
+}
+
+/* Az ajandek dobozaban meg keskenyebb a hely */
+.bev-ajandek-blokk code {
+  min-width: 0;
+  font-size: 4.4cqw;
+  letter-spacing: 0.04em;
+}

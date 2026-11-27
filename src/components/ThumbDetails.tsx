@@ -1,20 +1,21 @@
+import { useEffect, useRef, useState } from 'react'
 import type { Partner } from '../types'
-import Felirat from './Felirat'
 import CouponCode from './CouponCode'
 import ShareButton from './ShareButton'
-import { CalendarIcon, InfoIcon, MapPinIcon } from './Icons'
+import { CheckIcon, CopyIcon, MapPinIcon } from './Icons'
 import BevaltasBlokk from './fiok/BevaltasBlokk'
 import OnlineKodBlokk from './fiok/OnlineKodBlokk'
 import KedvezmenyMatrica from './fiok/KedvezmenyMatrica'
 import { useUjRendszer } from '../fiok/kapcsolo'
-import { alapAjanlat, useKinalat } from '../fiok/kinalat'
+import { useFiok } from '../fiok/fiok'
+import { kattintasNaplo } from '../fiok/kattintas'
+import { alapAjanlat, hataridoNap, useKinalat, type Ajanlat } from '../fiok/kinalat'
+import { foglalos } from '../partner'
 
-const terkepLink = (cim: string) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cim)}`
+const terkepLink = (cim: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cim)}`
 
 /** Utvonaltervezes a Google Mapsben (telefonon az alkalmazasban nyilik). */
-const utvonalLink = (cim: string) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(cim)}`
+const utvonalLink = (cim: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(cim)}`
 
 /** "10%" -> "−10%"; mas szabad szoveg (pl. "2=1") marad. */
 function matricaSzoveg(jelveny: string): string {
@@ -42,42 +43,234 @@ function InfoIkon({ ikon }: { ikon: 'ido' | 'letszam' | 'ar' }) {
       </>
     )
   return (
-    <svg className="pb-info-ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      className="pb-info-ikon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       {ut}
     </svg>
   )
 }
 
+/** Masodlagos, korvonalas gomb kulso oldalra (uj lapon), nyillal. */
+function KulsoGomb({ href, felirat, onClick }: { href: string; felirat: string; onClick?: () => void }) {
+  return (
+    <a className="pb-masodlagos" href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}>
+      <span>{felirat}</span>
+      <svg className="pb-masodlagos-ikon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M7 17 17 7M9 7h8v8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="sr-only"> (új lapon)</span>
+    </a>
+  )
+}
+
+/** "a jegy árából" -> "A jegy árából." */
+function mireMondat(mire: string | null | undefined): string | null {
+  const t = mire?.trim()
+  return t ? `${t[0].toUpperCase()}${t.slice(1)}.` : null
+}
+
 /**
- * A lenyitott resz (es a partner oldal): eloszor a hely, aztan a kedvezmeny.
- * Uj ember 5 mp alatt ertse meg, mi ez:
- *   1. foto a nevvel (a kartya maga)
- *   2. egy mondat: mi ez (tagline; ha nincs, a leiras)
- *   3. gyors infok ikonnal (idotartam, letszam, ar/fo), csak valos adat
- *   4. a kedvezmeny matricaval, a beváltás / foglalas gombbal, egy soros lepessel
- *   5. cim + Útvonal (Google Maps), nyitvatartas
+ * Meddig: ha most akcio van, a vege es utana a sima kedvezmeny
+ * ("December 6-ig −25%, utána −10%."). Vege nelkul nem irunk semmit.
+ */
+function meddigMondat(alap: Ajanlat | null, sima: string): string | null {
+  if (!alap?.akcio_ig || !alap.jelveny) return null
+  const nap = hataridoNap(`${alap.akcio_ig}T12:00:00Z`)
+  const most = matricaSzoveg(alap.jelveny)
+  const utana = matricaSzoveg(sima)
+  const eleje = `${nap[0].toUpperCase()}${nap.slice(1)}-ig ${most}`
+  return utana !== most ? `${eleje}, utána ${utana}.` : `${eleje}.`
+}
+
+/**
+ * A "Hogyan" lepesek tipusa:
+ *   kozlemeny: utalasi kozlemeny koddal (Magic Rooms): nincs Beváltom, nincs kodkepernyo
+ *   uj:        bekapcsolt uj beváltás (pultnal: Beváltom; online: kod + Foglalás)
+ *   elonezet:  ?uj=1 elonezet ki nem kapcsolt helynel: tesztelonek az uj, masnak a regi lepesek
+ *   regi:      a partners.json "steps" lepesei
+ */
+export function lepesTipus(partner: Partner, uj: boolean): 'kozlemeny' | 'uj' | 'elonezet' | 'regi' {
+  if (partner.kozlemenyKod) return 'kozlemeny'
+  if (!uj) return 'regi'
+  return partner.ujBevaltas === true ? 'uj' : 'elonezet'
+}
+
+const foglalasFelirata = (partner: Partner) => partner.bookingLabel ?? 'Időpontfoglalás'
+
+/** Szamozatlan sor a lepesek kozott (pl. masodlagos foglalas gomb). */
+function FoglalasSor({ partner }: { partner: Partner }) {
+  return partner.bookingUrl ? (
+    <li className="pb-lepes-extra">
+      <KulsoGomb href={partner.bookingUrl} felirat={foglalasFelirata(partner)} />
+    </li>
+  ) : null
+}
+
+/** Uj beváltás: pultnal (foglalos helyen elobb a foglalas), vagy online kod. */
+function UjLepesek({ partner }: { partner: Partner }) {
+  if (partner.redemptionMode === 'online_kod') return <OnlineKodBlokk partner={partner} />
+  const kettoLepes = foglalos(partner)
+  return (
+    <>
+      {kettoLepes && partner.bookingUrl ? (
+        <li className="pb-lepes">
+          <p className="pb-lepes-szoveg">{partner.foglalasLepes?.trim() || 'Foglalj időpontot'}</p>
+          {partner.bookingNote ? <p className="pb-lepes-megj">{partner.bookingNote}</p> : null}
+          <KulsoGomb href={partner.bookingUrl} felirat={foglalasFelirata(partner)} />
+        </li>
+      ) : null}
+      <BevaltasBlokk partner={partner} />
+      {/* Foglalas nelkuli helyen a foglalas csak masodlagos lehetoseg */}
+      {!kettoLepes ? <FoglalasSor partner={partner} /> : null}
+    </>
+  )
+}
+
+/** A partners.json sajat lepesei (regi rendszer), a foglalas masodlagos gombkent. */
+function RegiLepesek({ partner }: { partner: Partner }) {
+  const lepesek = partner.steps?.filter((lepes) => lepes.trim() !== '') ?? []
+  // Sajat foglalasi lepes (pl. SugárMozi): elso lepeskent, a gombbal benne
+  const foglalasLepes = partner.foglalasLepes?.trim() && partner.bookingUrl ? partner.foglalasLepes.trim() : null
+  return (
+    <>
+      {foglalasLepes ? (
+        <li className="pb-lepes">
+          <p className="pb-lepes-szoveg">{foglalasLepes}</p>
+          <KulsoGomb href={partner.bookingUrl!} felirat={foglalasFelirata(partner)} />
+        </li>
+      ) : null}
+      {lepesek.map((lepes, index) => (
+        <li key={index} className="pb-lepes">
+          <p className="pb-lepes-szoveg">{lepes}</p>
+          {/* A regi rendszerben a kozos kod az utolso lepesnel */}
+          {partner.code && index === lepesek.length - 1 ? <CouponCode code={partner.code} /> : null}
+        </li>
+      ))}
+      {!foglalasLepes ? <FoglalasSor partner={partner} /> : null}
+    </>
+  )
+}
+
+/**
+ * Elonezetben (?uj=1) egy meg ki nem kapcsolt helynel: a belepett tesztelo
+ * az uj lepeseket latja (a szerver neki engedi), mindenki mas a regieket.
+ * Csak itt kerdezzuk a fiokot, igy a regi kartya nem indit Supabase hivast.
+ */
+function ElonezetLepesek({ partner }: { partner: Partner }) {
+  const fiok = useFiok()
+  return fiok.allapot === 'bent' && fiok.tesztelo ? <UjLepesek partner={partner} /> : <RegiLepesek partner={partner} />
+}
+
+/**
+ * Kozlemenyes hely (Magic Rooms): foglalas, utalas a koddal a kozlemenyben,
+ * a kedvezmeny a helyszinen. A kod kiemelve, Masolas gombbal, de nem
+ * kuponmezo; nincs Beváltom es nincs kodkepernyo. A Masolas es a foglalas
+ * kattintasa a kattintasnaploba megy (a user nem lat belole semmit).
+ */
+function KozlemenyLepesek({ partner }: { partner: Partner }) {
+  const [elso, , harmadik] = partner.steps ?? []
+  const kod = partner.kozlemenyKod ?? ''
+  return (
+    <>
+      <li className="pb-lepes">
+        <p className="pb-lepes-szoveg">{elso?.trim() || 'Foglalj időpontot'}</p>
+        {partner.bookingUrl ? (
+          <KulsoGomb
+            href={partner.bookingUrl}
+            felirat={foglalasFelirata(partner)}
+            onClick={() => kattintasNaplo(partner.slug, 'foglalas')}
+          />
+        ) : null}
+      </li>
+      <li className="pb-lepes">
+        <p className="pb-lepes-szoveg">
+          Az utalás közleményébe írd be: <strong className="pb-kozlemeny-kod">{kod}</strong>
+        </p>
+        <MasolasGomb szoveg={kod} onMasolas={() => kattintasNaplo(partner.slug, 'masolas')} />
+      </li>
+      <li className="pb-lepes">
+        <p className="pb-lepes-szoveg">{harmadik?.trim() || 'A kedvezményt a helyszínen kapod meg.'}</p>
+      </li>
+    </>
+  )
+}
+
+/** Kis, korvonalas Masolas gomb (nem kuponmezo). */
+function MasolasGomb({ szoveg, onMasolas }: { szoveg: string; onMasolas?: () => void }) {
+  const [kesz, setKesz] = useState(false)
+  const ido = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(ido.current), [])
+  const masol = async () => {
+    onMasolas?.()
+    try {
+      await navigator.clipboard.writeText(szoveg)
+    } catch {
+      return
+    }
+    setKesz(true)
+    window.clearTimeout(ido.current)
+    ido.current = window.setTimeout(() => setKesz(false), 2000)
+  }
+  return (
+    <button type="button" className="pb-masodlagos pb-masolas" onClick={() => void masol()} aria-live="polite">
+      {kesz ? <CheckIcon className="pb-masodlagos-ikon" /> : <CopyIcon className="pb-masodlagos-ikon" />}
+      <span>{kesz ? 'Kimásolva' : 'Másolás'}</span>
+    </button>
+  )
+}
+
+/**
+ * A lenyitott resz (es a partner oldal), minden partnernel ugyanaz a rovid
+ * szerkezet:
+ *   1. Mi ez: egy mondat, mit csinalsz ott (tagline)
+ *   2. Kedvezmeny: a szam, mire es meddig ("December 6-ig −25%, utána −10%."),
+ *      alatta kisebben a feltetel
+ *   3. Hogyan: szamozott lepesek, a gomb a lepesben. Foglalos helynel
+ *      (lasd foglalos()) elobb a foglalas, aztan a Beváltom; foglalas
+ *      nelkul egy lepes; online kodnal a kod, aztan a Foglalás.
+ *   4. Cim + Útvonal (Google Maps), nyitvatartas
+ *   5. Megosztas, masodlagos gombkent
  * Ami ures, az nem jelenik meg.
  */
 export default function ThumbDetails({ partner }: { partner: Partner }) {
   const uj = useUjRendszer(partner)
   const kinalat = useKinalat()
-  // Kozos online kodnal a kod alatt mar ott a nagy Foglalás gomb
-  const kozosKodBlokk = uj && partner.redemptionMode === 'online_kod' && Boolean(partner.code)
-  // Az uj rendszerben a lepes egyetlen sor a Beváltom / kod alatt (a blokkokban);
-  // a regi rendszerben a partner sajat lepesei maradnak
-  const lepesek: string[] = uj && partner.redemptionMode ? [] : (partner.steps?.filter((lepes) => lepes.trim() !== '') ?? [])
+  const alap = uj ? alapAjanlat(kinalat, partner.slug) : null
   // A matrica az uj rendszerben az adatbazis ajanlatabol (pl. akcios 25%), kulonben a partners.json-bol
-  const jelveny = uj ? (alapAjanlat(kinalat, partner.slug)?.jelveny ?? (kinalat ? null : partner.discount)) : partner.discount
+  const jelveny = uj ? (alap?.jelveny ?? (kinalat ? null : partner.discount)) : partner.discount
   const infok = partner.infok?.filter((i) => i.szoveg.trim() !== '') ?? []
   const mondat = partner.tagline?.trim() || null
+  const kedvezmenySor = [
+    mireMondat(partner.kedvezmenyMire),
+    partner.kedvezmenyMikor?.trim(),
+    meddigMondat(alap, partner.discount),
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const feltetel = [partner.conditions?.trim(), alap?.feltetel?.trim()].filter(Boolean).join(' ')
+  const tipus = lepesTipus(partner, uj)
 
   return (
     <div className="tn-panel-belso">
-      {/* 2. Mi ez a hely */}
+      {/* 1. Mi ez: egy mondat, mit csinalsz ott */}
       {mondat ? <p className="pb-tagline">{mondat}</p> : null}
       {!mondat && partner.description ? <p className="tn-panel-szoveg">{partner.description}</p> : null}
 
-      {/* 3. Gyors infok */}
       {infok.length > 0 ? (
         <ul className="pb-infok">
           {infok.map((i) => (
@@ -101,66 +294,48 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         />
       ) : null}
 
-      {/* 4. A kedvezmeny: matrica, beváltás / kod, foglalas, feltetel */}
-      <section className="pb-kedvezmeny" aria-label="SideQuest kedvezmény">
-        {jelveny ? (
-          <div className="pb-kedv-fej">
-            <KedvezmenyMatrica>{matricaSzoveg(jelveny)}</KedvezmenyMatrica>
-            <span className="pb-kedv-szoveg">SideQuest kedvezmény</span>
-          </div>
-        ) : null}
+      {/* 2. Kedvezmeny: a szam, mire es meddig, feltetel kisebben */}
+      {/* Ami nincs kitoltve (mire, meddig, feltetel), az nem jelenik meg; ures szakasz sem */}
+      {jelveny || kedvezmenySor || feltetel ? (
+        <section className="pb-kedvezmeny" aria-label="SideQuest kedvezmény">
+          {jelveny ? (
+            <div className="pb-kedv-fej">
+              <KedvezmenyMatrica>{matricaSzoveg(jelveny)}</KedvezmenyMatrica>
+              <span className="pb-kedv-szoveg">SideQuest kedvezmény</span>
+            </div>
+          ) : null}
+          {kedvezmenySor ? <p className="pb-kedv-sor">{kedvezmenySor}</p> : null}
+          {feltetel ? <p className="pb-feltetel">{feltetel}</p> : null}
+        </section>
+      ) : null}
 
-        {/* Helyszini partnernel gombnyomasos beváltás, online partnernel kod */}
-        {uj && partner.redemptionMode === 'helyszini' ? <BevaltasBlokk partner={partner} /> : null}
-        {uj && partner.redemptionMode === 'online_kod' ? <OnlineKodBlokk partner={partner} /> : null}
-
-        {/* A regi rendszerben a kozos kod itt latszik */}
-        {partner.code && !(uj && partner.redemptionMode === 'online_kod') ? (
-          <div className="tn-panel-blokk">
-            <CouponCode code={partner.code} />
-          </div>
-        ) : null}
-
-        {/* A hely sajat foglalasi oldala, uj lapon */}
-        {partner.bookingUrl && !kozosKodBlokk ? (
-          <div className="tn-panel-blokk">
-            <a href={partner.bookingUrl} target="_blank" rel="noopener noreferrer" className="tn-kapszula tn-kapszula-panel">
-              <CalendarIcon className="tn-kapszula-ikon" />
-              <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '4.4cqw' }}>
-                {partner.bookingLabel ?? 'Időpontfoglalás'}
-              </span>
-            </a>
-          </div>
-        ) : null}
-
-        {lepesek.length > 0 ? (
-          <div className="tn-panel-blokk">
-            <Felirat szoveg="A beváltás lépései" kicsi valtozat="sotet" style={{ fontSize: '4.8cqw' }} />
-            <ol className="tn-lepesek">
-              {lepesek.map((lepes, index) => (
-                <li key={index} className="tn-lepes">
-                  <span className="tn-lepes-szam">{index + 1}</span>
-                  <span>{lepes}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        ) : null}
-
-        {partner.conditions ? (
-          <p className="tn-feltetel">
-            <InfoIcon className="tn-panel-ikon" />
-            <span>{partner.conditions}</span>
-          </p>
-        ) : null}
+      {/* 3. Hogyan: szamozott lepesek, a gomb a lepesben */}
+      <section className="pb-hogyan" aria-label="Így működik">
+        <h3 className="pb-szekcio-cim">Így működik</h3>
+        <ol className="pb-lepesek">
+          {tipus === 'kozlemeny' ? (
+            <KozlemenyLepesek partner={partner} />
+          ) : tipus === 'uj' ? (
+            <UjLepesek partner={partner} />
+          ) : tipus === 'elonezet' ? (
+            <ElonezetLepesek partner={partner} />
+          ) : (
+            <RegiLepesek partner={partner} />
+          )}
+        </ol>
       </section>
 
-      {/* 5. Hol van: cim (terkep), Útvonal, nyitvatartas */}
+      {/* 4. Hol van: cim (terkep), Útvonal, nyitvatartas */}
       {partner.address || partner.nyitvatartas ? (
         <div className="pb-hely">
           {partner.address ? (
             <div className="pb-cim-sor">
-              <a className="tn-panel-sor tn-cim-link" href={terkepLink(partner.address)} target="_blank" rel="noopener noreferrer">
+              <a
+                className="tn-panel-sor tn-cim-link"
+                href={terkepLink(partner.address)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <MapPinIcon className="tn-panel-ikon" />
                 <span>{partner.address}</span>
               </a>
@@ -179,15 +354,12 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         </div>
       ) : null}
 
+      {/* 5. Megosztas: masodlagos, korvonalas, nem versenyez a Beváltommal */}
       <ShareButton
         partner={partner}
-        className="tn-kapszula tn-kapszula-panel tn-kapszula-megosztas"
-        ikonOsztaly="tn-kapszula-ikon"
-        felirat={(szoveg) => (
-          <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '4.4cqw' }}>
-            {szoveg}
-          </span>
-        )}
+        className="pb-masodlagos pb-megosztas"
+        ikonOsztaly="pb-masodlagos-ikon"
+        felirat={(szoveg) => <span>{szoveg}</span>}
       />
     </div>
   )

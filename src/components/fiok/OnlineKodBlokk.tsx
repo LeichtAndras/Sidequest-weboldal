@@ -3,6 +3,7 @@ import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { createPortal } from 'react-dom'
 import type { Partner } from '../../types'
 import CouponCode from '../CouponCode'
+import { kattintasNaplo } from '../../fiok/kattintas'
 import RegisztracioSor from './RegisztracioSor'
 import { budapestiNap } from '../../ajanlat/valasztas'
 import {
@@ -14,7 +15,7 @@ import {
   bevaltasKerese,
   useFiok,
 } from '../../fiok/fiok'
-import { akcioSzoveg, alapAjanlat, keretSzoveg, useKinalat } from '../../fiok/kinalat'
+import { alapAjanlat, keretSzoveg, useKinalat } from '../../fiok/kinalat'
 import { kartyaMutatasa, regisztracioBevaltashoz, useBevaltasCimbol } from '../../fiok/bevaltasKeres'
 
 import MarkaLogo from './MarkaLogo'
@@ -68,6 +69,22 @@ async function vagolapra(kod: Promise<string>): Promise<boolean> {
   }
 }
 
+/** "40% a foglalás teljes árából" -> "−40%" (ha nincs benne %, a szoveg maga). */
+function ajandekJelveny(szoveg: string): string {
+  const m = szoveg.match(/(\d+)\s?%/)
+  return m ? `−${m[1]}%` : szoveg
+}
+
+/** "40% a foglalás teljes árából" -> "a foglalás teljes árából" (ami a % utan all). */
+function ajandekReszlet(szoveg: string): string | null {
+  const m = szoveg.match(/\d+\s?%\s*(.+)$/)
+  const t = m?.[1]?.replace(/^kedvezmény\b\s*/i, '').trim()
+  return t ? t : null
+}
+
+/** Belepve van-e (keresztnevvel), mint a blokk tobbi resze. */
+const belepveFiok = (f: { allapot: string; keresztnev: string | null }) => f.allapot === 'bent' && f.keresztnev !== null
+
 const DATUM = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: 'long', day: 'numeric' })
 
 /**
@@ -101,7 +118,11 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   const kozosKod = partner.code ?? null
   const kozos = kozosKod !== null || alap?.kozos === true
   const sajat = (fiok.igenylesek ?? []).filter((c) => c.partner_slug === partner.slug && c.kod)
-  const ervenyes = sajat.filter((c) => Date.parse(c.lejarat) > Date.now())
+  // A visszaadott ("Mégsem kell") kod mar nem a useré, akkor sem, ha meg nem jart le
+  const ervenyes = sajat.filter((c) => Date.parse(c.lejarat) > Date.now() && !c.visszaadva)
+  // Aktiv udvozlo ajandek (pl. Pixity SIDEQUEST40): kiemelt blokk az alap kod folott
+  const ajandek = belepveFiok(fiok) ? (ervenyes.find((c) => c.tipus === 'welcome') ?? null) : null
+  const ajandekAjanlat = ajandek ? (kinalat?.ajanlatok.find((a) => a.id === ajandek.offer_id) ?? null) : null
   const maiAlap = sajat.filter((c) => c.tipus === 'alap' && budapestiNap(Date.parse(c.igenyelve)) === budapestiNap())
   const maiDarab = maiAlap.length
 
@@ -146,12 +167,21 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   }
 
   /** A Foglalás gomb: a kod a vagolapra (meg a koppintasban), a link uj lapon nyilik. */
+  /** A Foglalás gomb: aktiv ajandeknal az ajandek kodja, kulonben a kozos kod kerul a vagolapra. */
   const foglalas = () => {
-    if (!kozosKod) return
-    rogzit()
-    void vagolapra(Promise.resolve(kozosKod)).then((ok) => {
-      if (ok) jelez(`Kimásolva: ${kozosKod}`)
+    kattintasNaplo(partner.slug, 'foglalas')
+    const kod = ajandek?.kod ?? kozosKod
+    if (!kod) return
+    if (!ajandek) rogzit()
+    void vagolapra(Promise.resolve(kod)).then((ok) => {
+      if (ok) jelez(`Kimásolva: ${kod}`)
     })
+  }
+
+  /** A kozos kod Masolas gombja: statisztika (naponta egyszer) es kattintasnaplo. */
+  const masolas = () => {
+    kattintasNaplo(partner.slug, 'masolas')
+    rogzit()
   }
 
   // Regisztracio vagy belepes utan (vagy a ?bevaltas=1 cimrol)
@@ -176,7 +206,7 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   }, [anonimKeres])
 
   // A kozos kod alap igenyleset a kod maga mutatja; a lista a tobbi kodot (pl. ajandek)
-  const listaKodok = ervenyes.filter((c) => !(kozos && c.tipus === 'alap'))
+  const listaKodok = ervenyes.filter((c) => !(kozos && c.tipus === 'alap') && c.id !== ajandek?.id)
   if (kinalat && !alap && !kozosKod && listaKodok.length === 0) return null
   // Egyedi kodot csak ott kerhet, ahol a szerver engedi (kozos kodnal nincs mit tiltani)
   if (!kozosKod && !bevaltasElerheto(partner.ujBevaltas, fiok)) return null
@@ -212,106 +242,128 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     tiltva = false
   }
 
+  // A bemutato "Hogyan" listajanak ket lepese (a szamot a lista adja):
+  // 1. a kod (kozos kodnal rogton, masolassal), 2. foglalaskor beirni
+  const foglalasGomb = partner.bookingUrl ? (
+    <a
+      className="tn-kapszula bev-gomb bev-foglalas-fo"
+      href={partner.bookingUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={kozosKod ? foglalas : undefined}
+    >
+      <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">Foglalás</span>
+      <svg className="bev-kulso-ikon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="sr-only">{kozosKod ? ` ${partner.name}, új lapon nyílik, a kódot kimásoljuk` : ` ${partner.name}, új lapon nyílik`}</span>
+    </a>
+  ) : null
+
   return (
-    <div className="bev-blokk">
-      {belepve
-        ? listaKodok.map((c) => (
-            <div key={c.id} className="bev-kod-sor">
-              <p className="bev-kod-cimke">
-                {c.tipus === 'welcome' ? `Üdvözlő ajándék: ${c.szoveg}` : c.szoveg}
-                <span> · {DATUM.format(new Date(Date.parse(c.lejarat) - 1000)).replace(/\.$/, '')}-ig</span>
-              </p>
-              <CouponCode code={c.kod!} />
-              <p className="bev-egy-kod">1 kód / foglalás</p>
-            </div>
-          ))
-        : null}
+    <>
+      <li className="pb-lepes bev-blokk">
+        <p className="pb-lepes-szoveg">{kozosKod ? 'Másold ki a kódot' : 'Kérd a kódot'}</p>
 
-      {kozosKod ? (
-        // Kozos kod: rogton latszik, masolassal; a fo gomb a foglalas (kimasolja a kodot)
-        <div className="bev-kod-felfedve">
-          <p className="bev-kod-cimke">{szoveg}</p>
-          {partner.offerNote ? <p className="bev-ajanlat-megj">{partner.offerNote}</p> : null}
-          <CouponCode code={kozosKod} nagy onMasolas={rogzit} />
-          {partner.bookingUrl ? (
-            <a
-              className="tn-kapszula bev-gomb bev-foglalas-fo"
-              href={partner.bookingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={foglalas}
-            >
-              <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">Foglalás</span>
-              <svg className="bev-kulso-ikon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="sr-only"> {`${partner.name}, új lapon nyílik, a kódot kimásoljuk`}</span>
-            </a>
-          ) : null}
-          <p className="bev-lepes">Foglaláskor írd be a kódot.</p>
-        </div>
-      ) : alap || !kinalat ? (
-        // Kodbank: a kod a megerosites utan jon (csak belepve)
-        <button type="button" className="tn-kapszula bev-gomb" onClick={kattintas} disabled={tiltva || dolgozik}>
-          <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
-            {dolgozik && !kerdes ? 'Pillanat...' : felirat}
-          </span>
-        </button>
-      ) : null}
+        {/* Aktiv udvozlo ajandek: kiemelve, a valodi lejarattal (legkesobb dec. 20.) */}
+        {ajandek?.kod ? (
+          <div className="bev-ajandek-blokk">
+            <p className="bev-ajandek-cim">Üdvözlő ajándékod: {ajandekJelveny(ajandek.szoveg)}</p>
+            <p className="bev-ajandek-sor">
+              {[
+                ajandekReszlet(ajandek.szoveg),
+                `${DATUM.format(new Date(Date.parse(ajandek.lejarat) - 1000)).replace(/\.$/, '')}-ig érvényes`,
+                ajandekAjanlat?.feltetel?.trim(),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            <CouponCode code={ajandek.kod} nagy onMasolas={() => kattintasNaplo(partner.slug, 'masolas')} />
+          </div>
+        ) : null}
 
-      {alap && kinalat && !kozosKod && keretSzoveg(alap, kinalat) ? (
-        <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
-      ) : null}
-      {alap && akcioSzoveg(alap) ? <p className="bev-akcio">{akcioSzoveg(alap)}</p> : null}
-      {!betolt && !belepve ? <RegisztracioSor kinalat={kinalat} /> : null}
-      {belepve && napiLimit && !kozos ? <p className="bev-hatarido">Ma már kértél kódot. Holnap kérhetsz újat.</p> : null}
+        {belepve
+          ? listaKodok.map((c) => (
+              <div key={c.id} className="bev-kod-sor">
+                <p className="bev-kod-cimke">
+                  {c.tipus === 'welcome' ? `Üdvözlő ajándék: ${c.szoveg}` : c.szoveg}
+                  <span> · {DATUM.format(new Date(Date.parse(c.lejarat) - 1000)).replace(/\.$/, '')}-ig</span>
+                </p>
+                <CouponCode code={c.kod!} />
+              </div>
+            ))
+          : null}
 
-      {/* A foglalasi gomb (Időpontfoglalás) a kartya reszleteiben is ott van, belepve es nelkule is */}
+        {kozosKod ? (
+          // Kozos kod: rogton latszik, masolassal (ajandek mellett "Alap kedvezmény" felirattal)
+          <>
+            {ajandek?.kod ? <p className="bev-kod-cimke bev-alap-cimke">Alap kedvezmény: {alap?.jelveny ?? partner.discount}</p> : null}
+            <CouponCode code={kozosKod} nagy={!ajandek?.kod} onMasolas={masolas} />
+          </>
+        ) : alap || !kinalat ? (
+          // Kodbank: a kod a megerosites utan jon (csak belepve)
+          <button type="button" className="tn-kapszula bev-gomb" onClick={kattintas} disabled={tiltva || dolgozik}>
+            <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
+              {dolgozik && !kerdes ? 'Pillanat...' : felirat}
+            </span>
+          </button>
+        ) : null}
 
-      {hiba && !kerdes ? <p className="mozi-hiba">{hiba}</p> : null}
+        {alap && kinalat && !kozosKod && keretSzoveg(alap, kinalat) ? (
+          <p className={`bev-keret${elfogyott ? ' bev-keret-elfogyott' : ''}`}>{keretSzoveg(alap, kinalat)}</p>
+        ) : null}
+        {belepve && napiLimit && !kozos ? <p className="bev-hatarido">Ma már kértél kódot. Holnap kérhetsz újat.</p> : null}
+        {hiba && !kerdes ? <p className="mozi-hiba">{hiba}</p> : null}
 
-      {jelzes
-        ? createPortal(
-            <div className="kod-jelzes" role="status">
-              {jelzes}
-            </div>,
-            document.body,
-          )
-        : null}
+        {jelzes
+          ? createPortal(
+              <div className="kod-jelzes" role="status">
+                {jelzes}
+              </div>,
+              document.body,
+            )
+          : null}
 
-      {kerdes
-        ? createPortal(
-            <div
-              className="fiok-retes"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Kód kérése"
-              onClick={(e) => {
-                if (e.target === e.currentTarget && !dolgozik) setKerdes(false)
-              }}
-            >
-              <MarkaLogo />
-              <div className="fiok-lap mozi-oldal-panel">
-                <div className="tn-panel-belso mozi-panel fiok-lap-belso">
-                  <p className="bev-megerosites-cim">1 kód / foglalás</p>
-                  <p className="mozi-jelzes">
-                    {`${partner.name}: ${szoveg}. Akkor kérd, ha foglalni akarsz: amint megkapod, felhasználtnak számít. A kódot foglaláskor írd be.`}
-                  </p>
-                  {hiba ? <p className="mozi-hiba">{hiba}</p> : null}
-                  <button type="button" className="tn-kapszula mozi-gomb" onClick={() => void kerd()} disabled={dolgozik}>
-                    <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{dolgozik ? 'Pillanat...' : 'Kérem a kódot'}</span>
-                  </button>
-                  <div className="fiok-masodlagos">
-                    <button type="button" className="fiok-szoveggomb" onClick={() => setKerdes(false)} disabled={dolgozik}>
-                      Mégsem
+        {kerdes
+          ? createPortal(
+              <div
+                className="fiok-retes"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Kód kérése"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget && !dolgozik) setKerdes(false)
+                }}
+              >
+                <MarkaLogo />
+                <div className="fiok-lap mozi-oldal-panel">
+                  <div className="tn-panel-belso mozi-panel fiok-lap-belso">
+                    <p className="bev-megerosites-cim">1 kód / foglalás</p>
+                    <p className="mozi-jelzes">
+                      {`${partner.name}: ${szoveg}. Akkor kérd, ha foglalni akarsz: amint megkapod, felhasználtnak számít. A kódot foglaláskor írd be.`}
+                    </p>
+                    {hiba ? <p className="mozi-hiba">{hiba}</p> : null}
+                    <button type="button" className="tn-kapszula mozi-gomb" onClick={() => void kerd()} disabled={dolgozik}>
+                      <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{dolgozik ? 'Pillanat...' : 'Kérem a kódot'}</span>
                     </button>
+                    <div className="fiok-masodlagos">
+                      <button type="button" className="fiok-szoveggomb" onClick={() => setKerdes(false)} disabled={dolgozik}>
+                        Mégsem
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
-    </div>
+              </div>,
+              document.body,
+            )
+          : null}
+      </li>
+
+      <li className="pb-lepes">
+        <p className="pb-lepes-szoveg">Foglaláskor írd be</p>
+        {foglalasGomb}
+        {!betolt && !belepve ? <RegisztracioSor kinalat={kinalat} /> : null}
+      </li>
+    </>
   )
 }

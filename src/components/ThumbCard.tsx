@@ -15,9 +15,13 @@ type Props = {
 
 /** A bevaltas modja: harom lehetoseg, mindig ugyanazokkal a szavakkal. */
 function bevaltasMod(partner: Partner, uj = false) {
+  // Kozlemenyes hely (Magic Rooms): a kod az utalas kozlemenyebe kerul
+  if (partner.kozlemenyKod) return { szoveg: 'Kód a közleménybe', Ikon: TagIcon }
   // Az uj, fiokos rendszerben ket mod van: pult vagy online kod (a Pixity
   // kodja kozos, nem szemelyes)
-  if (uj) {
+  // Elonezetben (?uj=1) a meg ki nem kapcsolt hely a sajat (regi) lepeseit
+  // mutatja, ezert a cimkeje is a regi marad
+  if (uj && partner.ujBevaltas === true) {
     return partner.redemptionMode === 'online_kod'
       ? { szoveg: 'Online kód', Ikon: TagIcon }
       : { szoveg: 'Beváltás a pultnál', Ikon: TagIcon }

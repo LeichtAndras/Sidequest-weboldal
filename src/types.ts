@@ -24,6 +24,14 @@ export type Partner = {
    * beváltási lepesek az uj rendszerben.
    */
   booking?: 'kotelezo' | 'ajanlott' | 'nincs'
+  /**
+   * A bemutato foglalasi lepesenek szovege, ha nem az alap "Foglalj időpontot"
+   * (pl. Sugár Bowling: "Ajánlott előre pályát foglalni…"). Ha van, a hely
+   * ket lepeses (foglalas, aztan Beváltom).
+   */
+  foglalasLepes?: string
+  /** A Beváltom lepes szovege, ha nem az alap (pl. Yoáron: "A kasszánál… írd be a végösszeget…"). */
+  bevaltasLepes?: string
   /** A foglalasi gomb felirata, ha nem "Időpontfoglalás" (pl. "Jegyvásárlás", "Asztalfoglalás"). */
   bookingLabel?: string
   /** Foglalasi tudnivalo az ajandek mellett (pl. "Online legalább 24 órával előtte foglalj, aznapra telefonon."). */
@@ -83,16 +91,27 @@ export type Partner = {
    * latszik, es a beváltással egyutt mentodik a havi elszamolashoz.
    */
   extraField?: 'letszam' | 'ar' | null
-  /** Egy mondat: mi ez a hely (a bemutato elejen, a foto alatt). */
+  /** "Mi ez": egy mondat, mit csinalsz ott (a bemutato elejen, a foto alatt). */
   tagline?: string
+  /**
+   * Mire vonatkozik a kedvezmeny, pl. "a jegy árából", "fejenként", "a teljes
+   * árból". Csak ha biztosan tudjuk; null: nem latszik.
+   */
+  kedvezmenyMire?: string | null
+  /** Mikor ervenyes, ha korlatozott (pl. "Csak hétköznap."), a kedvezmeny soraban. */
+  kedvezmenyMikor?: string | null
+  /**
+   * Kozlemenyes beváltás (pl. Magic Rooms): az utalas kozlemenyebe irando kod.
+   * Ha van, a hely sem pultnal beváltós, sem online kodos: nincs Beváltom gomb
+   * es nincs kodkepernyo, a kedvezmenyt a helyszinen adjak.
+   */
+  kozlemenyKod?: string | null
   /** Gyors infok ikonnal (idotartam, letszam, ar/fo). Csak valos adat; ami nincs, az kimarad. */
   infok?: { ikon: 'ido' | 'letszam' | 'ar'; szoveg: string }[]
   /** "Miért menj?" pontok. Jelenleg nem jelenik meg (a bemutato rovid), ures marad. */
   miertJo?: string[]
   /** Nyitvatartas egy sorban, ha megvan (pl. "H-P 14-22, Szo-V 10-22"). */
   nyitvatartas?: string
-  /** Rovid megjegyzes az ajanlatnal (pl. mire ervenyes es mire nem). */
-  offerNote?: string
   /** Lenyilo resz. Ami ures, az nem jelenik meg. */
   description?: string
   address?: string
