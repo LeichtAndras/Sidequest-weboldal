@@ -47,6 +47,10 @@ create function pg_temp.utolso(p_nev text, p_ajanlat bigint) returns uuid langua
   select c.id from public.claims c join f on f.id = c.user_id where f.nev = p_nev and c.offer_id = p_ajanlat order by c.igenyelve desc limit 1
 $$;
 
+-- A user (tesztelo) fiokja, a vegso takaritas-ellenorzeshez
+create temp table en on commit drop as
+  select user_id as id from public.claims where rovid_kod = 'T97H' and tipus = 'welcome' and user_id is not null limit 1;
+
 -- Az indulaskori allapot: a user (tesztelo) Pixity valasztasa a 23:55-os takaritassal torlodik
 delete from public.claims c using public.profiles p where p.id = c.user_id and p.tesztelo;
 
@@ -204,6 +208,49 @@ select pg_temp.r('Admin: drop igenyles', 'true', (select (exists (select 1 from 
 select pg_temp.r('Admin: drop beváltás (PK-001)', 'true', (select (exists (select 1 from json_array_elements(j->'sorok') x where x->>'esemeny' = 'bevaltas' and x->>'tipus' = 'drop' and x->>'kod' like 'PK-%'))::text from m));
 select pg_temp.r('Admin: foglalas kattintas', 'true', (select (exists (select 1 from json_array_elements(j->'partnerek') x where x->>'tipus' = 'kattintas' and x->>'esemeny' = 'foglalas'))::text from m));
 select pg_temp.r('Admin: CSV sorokban nincs e-mail / nev', 'true', (select (j->'sorok')::text not like '%@%' and (j->'sorok')::text not like '%Teszt%' from m)::text);
+
+-- ---------------------------------------------------------------------
+-- 12. Budapesti nap: a "ma igényelték" es az admin napi szamai Europe/Budapest
+--     szerint nullazodnak, nem UTC szerint
+-- ---------------------------------------------------------------------
+create temp table nap_elotte on commit drop as
+  select (a->>'ma_igenyelt')::int as db from json_array_elements(public.kinalat()->'ajanlatok') a where a->>'partner_slug' = 'sugar-bowling' and a->>'tipus' = 'alap';
+-- Ma 00:30 Budapest (UTC-ben meg az elozo nap 23:30): MAI
+insert into public.claims (user_id, offer_id, partner_slug, tipus, szoveg, bevaltva, igenyelve, lejarat, anonim)
+values (null, pg_temp.alap('sugar-bowling'), 'sugar-bowling', 'alap', 'teszt',
+        ((now() at time zone 'Europe/Budapest')::date + time '00:30') at time zone 'Europe/Budapest',
+        ((now() at time zone 'Europe/Budapest')::date + time '00:30') at time zone 'Europe/Budapest',
+        now() + interval '5 minutes', true);
+-- Tegnap 23:30 Budapest: NEM mai
+insert into public.claims (user_id, offer_id, partner_slug, tipus, szoveg, bevaltva, igenyelve, lejarat, anonim)
+values (null, pg_temp.alap('sugar-bowling'), 'sugar-bowling', 'alap', 'teszt',
+        ((now() at time zone 'Europe/Budapest')::date - 1 + time '23:30') at time zone 'Europe/Budapest',
+        ((now() at time zone 'Europe/Budapest')::date - 1 + time '23:30') at time zone 'Europe/Budapest',
+        now() + interval '5 minutes', true);
+select pg_temp.r('Ma igényelték: Budapest 00:30 mai, tegnap 23:30 nem (+1)', '1',
+  ((select (a->>'ma_igenyelt')::int from json_array_elements(public.kinalat()->'ajanlatok') a where a->>'partner_slug' = 'sugar-bowling' and a->>'tipus' = 'alap')
+   - (select db from nap_elotte))::text);
+select pg_temp.mint('admin-teszt');
+create temp table m2 on commit drop as select public.admin_meres((now() at time zone 'Europe/Budapest')::date) as j;
+select pg_temp.r('Admin napi: a 00:30-as beváltás a mai budapesti napon', 'true',
+  (select (exists (select 1 from json_array_elements(j->'sorok') x where x->>'partner' = 'sugar-bowling'
+     and x->>'ido' = to_char((now() at time zone 'Europe/Budapest')::date, 'YYYY-MM-DD') || ' 00:30'))::text from m2));
+select pg_temp.r('Admin napi: a tegnap 23:30-as a tegnapi budapesti napon', 'true',
+  (select (exists (select 1 from json_array_elements(j->'sorok') x where x->>'partner' = 'sugar-bowling'
+     and x->>'ido' = to_char((now() at time zone 'Europe/Budapest')::date - 1, 'YYYY-MM-DD') || ' 23:30'))::text from m2));
+
+-- ---------------------------------------------------------------------
+-- 13. A 23:55-os takaritas (a valodi fuggveny): a tesztelo jeloles marad,
+--     csak a sorok torlodnek
+-- ---------------------------------------------------------------------
+insert into public.claims (user_id, offer_id, partner_slug, tipus, szoveg, bevaltva, lejarat)
+select en.id, pg_temp.alap('pixity'), 'pixity', 'alap', 'teszt', now(), now() + interval '7 days' from en;
+select pg_temp.r('Takaritas elott: a fiokomnak van sora', 'true', (select (count(*) > 0)::text from public.claims c join en on en.id = c.user_id));
+select public.indulas_takaritas();
+select pg_temp.r('Takaritas utan: a soraim torolve', '0', (select count(*)::text from public.claims c join en on en.id = c.user_id));
+select pg_temp.r('Takaritas utan: a tesztelo jelolesem megmaradt', 'true', (select p.tesztelo::text from public.profiles p join en on en.id = p.id));
+select pg_temp.r('Takaritas utan: maradt igenyles (mind teszt volt)', '0', (select count(*)::text from public.claims));
+select pg_temp.r('Takaritas utan: naplo sor', 'takaritas', (select lepes from public.indulas_naplo order by id desc limit 1));
 
 select json_agg(json_build_object('n', n, 'eset', eset, 'vart', vart, 'kapott', kapott, 'rendben', rendben) order by n) as eredmeny,
        count(*) filter (where not rendben) as hibas
