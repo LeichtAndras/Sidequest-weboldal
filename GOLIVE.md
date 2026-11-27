@@ -67,7 +67,7 @@ a `main` (`ce6fe4a`) feletti összes commit (`git log origin/main..uj-design`, 2
   | Magic Rooms | közleményes (1KVD25 az utalás közleményébe) |
   | SugárMozi | pultnál beváltós (① Jegyfoglalás ↗ ② BEVÁLTOM; „Csak a pénztárban vásárolt jegyre…”) |
   | TimeHeist | pultnál beváltós (① időpontfoglalás ↗ ② BEVÁLTOM) |
-  | Szelfimúzeum | pultnál beváltós (BEVÁLTOM, alatta Jegyvásárlás ↗) |
+  | Szelfimúzeum | pultnál beváltós (① Jegyvásárlás ↗ ② BEVÁLTOM; „Csak a pénztárban vásárolt jegyre érvényes.”) |
   | Base Bar | pultnál beváltós (BEVÁLTOM, alatta Asztalfoglalás ↗) |
 
 - **Kattintásnapló**: Pixity, Rage Room, Magic Rooms Másolás / Foglalás
@@ -87,11 +87,11 @@ kezdő dátum: a push az indulás.
 
 ### Sorrend
 
-0. [ ] **A négy új pultnál beváltós hely szerver kapcsolója**:
+0. [x] **A négy új pultnál beváltós hely szerver kapcsolója**:
    `supabase/negy_partner.sql` (SugárMozi, TimeHeist, Szelfimúzeum, Base Bar
-   `uj_bevaltas = true`; a user OK-jával, előtte rollbackes próba). Nélküle
-   ezeknél a Beváltom hibát ad („Ennél a helynél még nem működik a
-   beváltás.”), kivéve a tesztelőket.
+   `uj_bevaltas = true`). 2026-11-27-én lefutott (a user OK-jával, előtte
+   rollbackes próba); utána az élő oldal 22 oldala két szélességben bájtra
+   azonos, 0 Supabase-hívás.
 1. [ ] **Teszt adatok törlése**: `supabase/teszt_torles.sql` (a user
    2026-11-27-én jóváhagyta; péntek este, **közvetlenül az élesítés előtt**
    fut, korábban nem): előbb a 0. rész (csak olvas), aztán rollbackes

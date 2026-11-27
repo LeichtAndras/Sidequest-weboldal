@@ -143,10 +143,11 @@
     "redemptionMode": "helyszini",
     "extraField": null,
     "kozlemenyKod": null,
-    "booking": "nincs",
+    "booking": "ajanlott",
     "bookingUrl": "https://szelfimuzeum.hu/jegyek/belepojegy-origin/",
     "bookingLabel": "Jegyvásárlás",
     "ujBevaltas": true,
+    "foglalasLepes": "Ajánlott előre jegyet foglalni.",
     "bevaltasLepes": "A pénztárnál, fizetés előtt nyomd meg, és mutasd meg a képernyőt.",
     "category": "Élmény",
     "dailyPick": false,
@@ -165,7 +166,7 @@
       "Mondd a pénztárnál, hogy SideQuest",
       "A kedvezményt a jegy árából vonják le"
     ],
-    "conditions": "",
+    "conditions": "Csak a pénztárban vásárolt jegyre érvényes.",
     "venue": "szelfimuzeum.webp"
   },
   {
