@@ -43,7 +43,8 @@
     "kozlemenyKod": "1KVD25",
     "booking": "kotelezo",
     "bookingUrl": "https://magicrooms.hu/foglalas/",
-    "ujBevaltas": false,
+    "ujBevaltas": true,
+    "bevaltasLepes": "A helyszínen, fizetés előtt nyomd meg, és mutasd meg a képernyőt.",
     "category": "Szoba",
     "openDays": [
       1,
@@ -67,7 +68,7 @@
       "Az utalás közleményébe írd be: 1KVD25",
       "A kedvezményt a helyszínen kapod meg."
     ],
-    "conditions": "A kedvezményt a helyszínen kapod meg.",
+    "conditions": "",
     "venue": "magic-rooms.webp"
   },
   {

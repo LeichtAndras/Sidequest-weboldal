@@ -19,8 +19,9 @@ type Props = {
 function bevaltasMod(partner: Partner, uj = false) {
   // Csak dropos hely (pl. Padel King): alap kedvezmeny nincs, a drop a lenyeg
   if (uj && partner.csakDrop) return { szoveg: 'Limitált drop', Ikon: TagIcon }
-  // Kozlemenyes hely (Magic Rooms): a kod az utalas kozlemenyebe kerul
-  if (partner.kozlemenyKod) return { szoveg: 'Kód a közleménybe', Ikon: TagIcon }
+  // Kozlemenyes hely (Magic Rooms): a regi rendszerben a kod az utalas
+  // kozlemenyebe kerul; az uj rendszerben pultnal is beváltós (lent)
+  if (partner.kozlemenyKod && !(uj && partner.ujBevaltas === true)) return { szoveg: 'Kód a közleménybe', Ikon: TagIcon }
   // Az uj, fiokos rendszerben ket mod van: pult vagy online kod (a Pixity
   // kodja kozos, nem szemelyes)
   // Elonezetben (?uj=1) a meg ki nem kapcsolt hely a sajat (regi) lepeseit

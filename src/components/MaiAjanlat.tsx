@@ -21,8 +21,9 @@ const hatasAzonnal = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** Ugyanaz a harom lehetoseg, mint a helyszinkartyan, lasd ThumbCard. */
 function bevaltasMod(partner: Partner, uj = false) {
-  // Kozlemenyes hely (Magic Rooms): a kod az utalas kozlemenyebe kerul
-  if (partner.kozlemenyKod) return { szoveg: 'Kód a közleménybe', Ikon: TagIcon }
+  // Kozlemenyes hely (Magic Rooms): a regi rendszerben a kod az utalas
+  // kozlemenyebe kerul; az uj rendszerben pultnal is beváltós (lent)
+  if (partner.kozlemenyKod && !(uj && partner.ujBevaltas === true)) return { szoveg: 'Kód a közleménybe', Ikon: TagIcon }
   // Az uj, fiokos rendszerben ket mod van: pult vagy online kod (a Pixity
   // kodja kozos, nem szemelyes)
   // Elonezetben (?uj=1) a meg ki nem kapcsolt hely a sajat (regi) lepeseit

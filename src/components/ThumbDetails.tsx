@@ -162,11 +162,12 @@ function ElonezetLepesek({ partner }: { partner: Partner }) {
 
 /**
  * Kozlemenyes hely (Magic Rooms): foglalas, utalas a koddal a kozlemenyben,
- * a kedvezmeny a helyszinen. A kod kiemelve, Masolas gombbal, de nem
+ * a helyszinen pedig (az uj rendszerben) Beváltom, ugyanazzal a megerositessel
+ * es kodkepernyovel, mint a tobbi pultnal beváltós helyen. A kod kiemelve, Masolas gombbal, de nem
  * kuponmezo; nincs Beváltom es nincs kodkepernyo. A Masolas es a foglalas
  * kattintasa a kattintasnaploba megy (a user nem lat belole semmit).
  */
-function KozlemenyLepesek({ partner }: { partner: Partner }) {
+function KozlemenyLepesek({ partner, uj }: { partner: Partner; uj: boolean }) {
   const [elso, , harmadik] = partner.steps ?? []
   const kod = partner.kozlemenyKod ?? ''
   return (
@@ -187,9 +188,15 @@ function KozlemenyLepesek({ partner }: { partner: Partner }) {
         </p>
         <MasolasGomb szoveg={kod} onMasolas={() => kattintasNaplo(partner.slug, 'masolas')} />
       </li>
-      <li className="pb-lepes">
-        <p className="pb-lepes-szoveg">{harmadik?.trim() || 'A kedvezményt a helyszínen kapod meg.'}</p>
-      </li>
+      {/* Az uj rendszerben a harmadik lepes a Beváltom (megerosites, kodkepernyo),
+          kulonben a partners.json lepese */}
+      {uj ? (
+        <BevaltasBlokk partner={partner} />
+      ) : (
+        <li className="pb-lepes">
+          <p className="pb-lepes-szoveg">{harmadik?.trim() || 'A kedvezményt a helyszínen kapod meg.'}</p>
+        </li>
+      )}
     </>
   )
 }
@@ -342,7 +349,7 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         ) : (
         <ol className="pb-lepesek">
           {tipus === 'kozlemeny' ? (
-            <KozlemenyLepesek partner={partner} />
+            <KozlemenyLepesek partner={partner} uj={uj} />
           ) : tipus === 'uj' ? (
             <UjLepesek partner={partner} />
           ) : tipus === 'elonezet' ? (
