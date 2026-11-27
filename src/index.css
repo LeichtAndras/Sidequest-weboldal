@@ -7227,3 +7227,16 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
   padding-left: 4.4cqw;
   list-style: disc;
 }
+
+/* Idoszakos akcio a drop oldalon (pl. Baltadobálás 25%): a Beváltom blokk szam nelkul */
+.drop-akcio-lepes {
+  margin-top: 0;
+}
+
+.drop-akcio-lepes > .pb-lepes {
+  padding-left: 0;
+}
+
+.drop-akcio-lepes > .pb-lepes::before {
+  display: none;
+}

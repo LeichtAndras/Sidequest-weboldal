@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 import BelepesAblak from './components/fiok/BelepesAblak'
 import DropTetel from './components/fiok/DropTetel'
+import AkcioTetel from './components/fiok/AkcioTetel'
+import { partnerek } from './components/fiok/BevaltasFolyamat'
+import { useUjRendszer } from './fiok/kapcsolo'
 import { dropAllapot, kinalatFrissitese, useKinalat, useSzerverIdo, type Ajanlat } from './fiok/kinalat'
 
 const SORREND = { elo: 0, kozelgo: 1, lezart: 2 }
@@ -27,6 +30,18 @@ export default function Drop() {
         SORREND[dropAllapot(x, most)] - SORREND[dropAllapot(y, most)] ||
         Date.parse(x.drop_kezdes!) - Date.parse(y.drop_kezdes!),
     )
+
+  // Idoszakos akciok (pl. Baltadobálás 25% dec. 6-ig): a partner alap
+  // ajanlata, amig az akcio tart (a szerver csak addig kuldi az akcio_ig-et).
+  // Felul, mert most futnak. Csak pultnal beváltós, bekapcsolt partnernel.
+  const akciok = (kinalat?.ajanlatok ?? []).filter(
+    (a) =>
+      a.tipus === 'alap' &&
+      Boolean(a.akcio_ig) &&
+      a.mod === 'helyszini' &&
+      partnerek.get(a.partner_slug)?.ujBevaltas === true,
+  )
+  const vanAkcio = useUjRendszer() && akciok.length > 0
 
   const frissitesKell = dropok.some((a: Ajanlat) => {
     const allapot = dropAllapot(a, most)
@@ -60,9 +75,11 @@ export default function Drop() {
               </p>
 
               {kinalat === null ? <p className="mozi-jelzes">Betöltés...</p> : null}
-              {kinalat !== null && dropok.length === 0 ? (
+              {kinalat !== null && dropok.length === 0 && !vanAkcio ? (
                 <p className="mozi-jelzes">Most nincs meghirdetett drop. Nézz vissza később.</p>
               ) : null}
+
+              {kinalat && vanAkcio ? akciok.map((a) => <AkcioTetel key={a.id} ajanlat={a} />) : null}
 
               {kinalat
                 ? dropok.map((a) => <DropTetel key={a.id} ajanlat={a} most={most} />)

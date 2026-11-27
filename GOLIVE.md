@@ -108,8 +108,25 @@ kezdő dátum: a push az indulás.
 5. [ ] **Push**: `git push origin uj-design:main` (a merge után gyors
    előrelépés). A GitHub Actions „Deploy to GitHub Pages” fut, kb. 1 perc.
 6. [ ] **Élesítés utáni ellenőrzés** (lásd E).
+7. [ ] **Padel King: rejtett → false**, csak miután a partner megerősítette a
+   beváltás módját (pultnál, fizetés előtt, kódképernyővel). Addig a ma esti
+   élesítés után is rejtett: csak tesztelő látja (`?uj=1`), a szerveren is
+   csak tesztelő igényelhet (`partners.uj_bevaltas = false`). Lépések:
+   a `src/data/partners.json`-ban a `padel-king-savoya` sornál `"rejtett": false`
+   és `"ujBevaltas": true`, a szerveren (a user OK-jával)
+   `update public.partners set uj_bevaltas = true where slug = 'padel-king-savoya';`,
+   aztán push. A `supabase/padel_king_teszt.sql` C része (teszt igénylések
+   törlése) addig ne fusson.
 
 ### C) Ami nem élesedik, nyitott pontok
+
+- **Padel King Savoya** (2026-11-27): a partner és a drop az adatbázisban van
+  (`supabase/padel_king.sql` lefutott, előtte rollbackes próba; 25%, 20 db,
+  péntektől vasárnapig, kód 7 napig, legkésőbb jan. 15., 24 óra várakozás),
+  de rejtett, lásd a 7. lépést.
+- **Drop oldal**: felül a Baltadobálás 25% (a partner saját Beváltom gombja,
+  ugyanaz a kódképernyő és naplózás, belépés nélkül is; dec. 7-től magától
+  eltűnik), alatta a Padel King (csak tesztelőnek).
 
 - **Google Sheet szinkron nincs** (sem a repóban, sem az adatbázisban;
   2026-11-27-én ellenőrizve: csak belső triggerek, nincs pg_net / http /
