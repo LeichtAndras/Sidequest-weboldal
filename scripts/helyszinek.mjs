@@ -35,9 +35,10 @@ const HELYSZINEK = {
   'leonoria-kvizbox': { forras: 'leonoria-uj.jpg', fokusz: 0.35 },
   'base-bar': { forras: 'base-bar-v2.jpg', fokusz: 0.45 },
   'pixity': { forras: 'pixity-v2.jpg', fokusz: 0.5, fenyero: 1.18, kontraszt: 1.08 },
-  // A forras mar a bekeretezett rajzrol levagott 4:3-as resz, keret es fal
-  // nelkul. Az enyhe vilagositas a papir szurkeseget viszi el.
-  'yoaron': { forras: 'yoaron.jpg', fokusz: 0.5, fenyero: 1.07, kontraszt: 1.04 },
+  // Allo foto a boltrol (2026-11-27): boltiv csillarral, a hatso ajtoiv es a
+  // ruhasorok; a 0.35 a fenti boltivet es a sorok kozepet tartja benne.
+  // (A korabbi rajz: yoaron-regi*.webp.)
+  'yoaron': { forras: 'yoaron-uj.webp', fokusz: 0.35 },
   // Allo foto (2026-11-27): a ket sarga sisak, a jobb oldali arc es az uto
   // benne; a "RA" graffiti felul reszben levagodhat. (A korabbi bika logo:
   // rage-room-budapest-regi*.webp.)
