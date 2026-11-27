@@ -91,12 +91,12 @@ const DATUM = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', mo
  * Online partnereknel az alap kedvezmeny kodja, amit foglalaskor kell beirni.
  *
  * Kozos kodnal (partners.json "code", pl. Pixity, Rage Room: SIDEQUEST10;
- * korlatlan): nincs megerosites es nincs kulon lepes. A kod rogton latszik,
- * mellette Masolas, alatta egy nagy "Foglalás" gomb: kimasolja a kodot es uj
- * lapon nyitja a foglalasi oldalt ("Kimásolva" jelzes). Az elso masolas vagy
- * foglalas igenylesnek szamit a statisztikaban (belepve es nelkule is), de
- * ugyanaz az ember ugyanazon a napon csak egyszer. Ha ez nem sikerul (pl. a
- * partner meg nincs bekapcsolva a szerveren), a kod attol meg hasznalhato.
+ * korlatlan): a kod elobb nem latszik, csak az "Aktiválom" utan. Az
+ * aktivalas ugyanaz a beváltás, mint a tobbi partnernel (belepve es nelkule
+ * is), igy partnerenkent, datummal bekerul a statisztikaba. Utana a kod
+ * Masolassal latszik, es a "Foglalás" gomb kimasolja es uj lapon nyitja a
+ * foglalasi oldalt. Kodkepernyo nincs (online fizetnek). Aki ma mar
+ * aktivalt, annak a kod rogton latszik.
  *
  * Kodbanknal (egyedi kodok): a kod tenyleg fogy, ezert marad a megerosito
  * lap, es csak belepve kerheto.
@@ -107,10 +107,12 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   const [kerdes, setKerdes] = useState(false)
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
-  // Kozos kodnal a rovid "Kimásolva" jelzes, es hogy ma mar rogzitettuk-e
+  // Kozos kodnal a rovid "Kimásolva" jelzes, es az eppen aktivalt kod
   const [jelzes, setJelzes] = useState<string | null>(null)
   const jelzesIdo = useRef<number | undefined>(undefined)
-  const rogzitve = useRef(false)
+  const [frissKod, setFrissKod] = useState<string | null>(null)
+  // Belepes nelkul a ma mar aktivalt kod a tarolobol (csak a bongeszoben, hidratalas utan)
+  const [anonimKod, setAnonimKod] = useState<string | null>(null)
   useEffect(() => () => window.clearTimeout(jelzesIdo.current), [])
 
   const alap = alapAjanlat(kinalat, partner.slug)
@@ -144,20 +146,40 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   const elfogyott = alap !== null && alap.szabad < 1
   const napiLimit = Boolean(alap?.napi_limit && maiDarab >= alap.napi_limit)
 
+  useEffect(() => {
+    if (!belepve) setAnonimKod(maiAnonimKod(partner.slug))
+  }, [belepve, partner.slug])
+
+  // A ma mar aktivalt kozos kod: rogton latszik, ujra aktivalni nem kell
+  const aktivKod = frissKod ?? (belepve ? (maiAlap.length > 0 ? (maiAlap.find((c) => c.kod)?.kod ?? kozosKod) : null) : anonimKod)
+
   /**
-   * Kozos kod: az elso masolas / foglalas igenylesnek szamit (statisztika),
-   * naponta egyszer. A hiba nem latszik: a kod attol meg hasznalhato.
+   * Kozos kod aktivalasa (Aktiválom): ugyanaz a beváltás, mint a tobbi
+   * partnernel (alap_bevaltas, belepes nelkul alap_bevaltas_anonim), igy
+   * minden aktivalas partnerenkent, datummal bekerul a statisztikaba es az
+   * admin listaba. A kod csak ezutan latszik, es a vagolapra is kerul.
+   * Kodkepernyo nincs: ezeknel a helyeknel online fizetnek.
    */
-  const rogzit = () => {
-    if (!alap || rogzitve.current) return
-    rogzitve.current = true
-    if (belepve) {
-      if (maiAlap.length === 0) void alapBevaltasa(alap.id).catch(() => {})
-    } else if (!maiAnonimKod(partner.slug)) {
-      void alapBevaltasaAnonim(alap.id)
-        .then(({ kod }) => anonimKodMentese(partner.slug, kod ?? kozosKod ?? ''))
-        .catch(() => {})
-    }
+  const aktival = () => {
+    if (!alap || dolgozik) return
+    setHiba(null)
+    setDolgozik(true)
+    const kod: Promise<string> = (belepve ? alapBevaltasa(alap.id) : alapBevaltasaAnonim(alap.id)).then(({ kod: k }) => {
+      // A beváltás rögzült; ha a szerver nem kuldott kodot, a kozos kod ervenyes
+      const vegso = k ?? kozosKod
+      if (!vegso) throw new FiokHiba('Nem sikerült aktiválni a kódot. Próbáld újra.')
+      if (!belepve) anonimKodMentese(partner.slug, vegso)
+      return vegso
+    })
+    // A masolast meg a koppintasban kell inditani (iOS)
+    const masolva = vagolapra(kod)
+    kod
+      .then(async (k) => {
+        setFrissKod(k)
+        if (await masolva) jelez(`Aktiválva és kimásolva: ${k}`)
+      })
+      .catch((h) => setHiba(h instanceof FiokHiba ? h.message : 'Nem sikerült aktiválni a kódot. Próbáld újra.'))
+      .finally(() => setDolgozik(false))
   }
 
   const jelez = (szoveg: string) => {
@@ -166,23 +188,21 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
     jelzesIdo.current = window.setTimeout(() => setJelzes(null), 2200)
   }
 
-  /** A Foglalás gomb: a kod a vagolapra (meg a koppintasban), a link uj lapon nyilik. */
-  /** A Foglalás gomb: aktiv ajandeknal az ajandek kodja, kulonben a kozos kod kerul a vagolapra. */
+  /**
+   * A Foglalás gomb (uj lapon): aktiv ajandeknal az ajandek kodja, kulonben
+   * a mar aktivalt kozos kod kerul a vagolapra; aktivalas elott csak a link.
+   */
   const foglalas = () => {
     kattintasNaplo(partner.slug, 'foglalas')
-    const kod = ajandek?.kod ?? kozosKod
+    const kod = ajandek?.kod ?? aktivKod
     if (!kod) return
-    if (!ajandek) rogzit()
     void vagolapra(Promise.resolve(kod)).then((ok) => {
       if (ok) jelez(`Kimásolva: ${kod}`)
     })
   }
 
-  /** A kozos kod Masolas gombja: statisztika (naponta egyszer) es kattintasnaplo. */
-  const masolas = () => {
-    kattintasNaplo(partner.slug, 'masolas')
-    rogzit()
-  }
+  /** A kozos kod Masolas gombja: kattintasnaplo (az aktivalas mar rogzitett). */
+  const masolas = () => kattintasNaplo(partner.slug, 'masolas')
 
   // Regisztracio vagy belepes utan (vagy a ?bevaltas=1 cimrol)
   const keres = fiok.bevaltasKeres === partner.slug
@@ -244,16 +264,18 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
 
   // A bemutato "Hogyan" listajanak ket lepese (a szamot a lista adja):
   // 1. a kod (kozos kodnal rogton, masolassal), 2. foglalaskor beirni
+  // Aktivalas elott a foglalas csak masodlagos (a fo gomb az Aktiválom)
+  const foglalasFo = !kozosKod || Boolean(aktivKod) || Boolean(ajandek?.kod)
   const foglalasGomb = partner.bookingUrl ? (
     <a
-      className="tn-kapszula bev-gomb bev-foglalas-fo"
+      className={foglalasFo ? 'tn-kapszula bev-gomb bev-foglalas-fo' : 'pb-masodlagos'}
       href={partner.bookingUrl}
       target="_blank"
       rel="noopener noreferrer"
       onClick={kozosKod ? foglalas : undefined}
     >
-      <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">Foglalás</span>
-      <svg className="bev-kulso-ikon" viewBox="0 0 24 24" aria-hidden="true">
+      <span className={foglalasFo ? 'tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat' : undefined}>Foglalás</span>
+      <svg className={foglalasFo ? 'bev-kulso-ikon' : 'pb-masodlagos-ikon'} viewBox="0 0 24 24" aria-hidden="true">
         <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="sr-only">{kozosKod ? ` ${partner.name}, új lapon nyílik, a kódot kimásoljuk` : ` ${partner.name}, új lapon nyílik`}</span>
@@ -263,7 +285,7 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
   return (
     <>
       <li className="pb-lepes bev-blokk">
-        <p className="pb-lepes-szoveg">{kozosKod ? 'Másold ki a kódot' : 'Kérd a kódot'}</p>
+        <p className="pb-lepes-szoveg">{kozosKod ? (aktivKod ? 'Másold ki a kódot' : 'Aktiváld a kódot') : 'Kérd a kódot'}</p>
 
         {/* Aktiv udvozlo ajandek: kiemelve, a valodi lejarattal (legkesobb dec. 20.) */}
         {ajandek?.kod ? (
@@ -294,11 +316,21 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
             ))
           : null}
 
-        {kozosKod ? (
-          // Kozos kod: rogton latszik, masolassal (ajandek mellett "Alap kedvezmény" felirattal)
+        {kozosKod && aktivKod ? (
+          // Aktivalt kozos kod: masolassal (ajandek mellett "Alap kedvezmény" felirattal)
           <>
             {ajandek?.kod ? <p className="bev-kod-cimke bev-alap-cimke">Alap kedvezmény: {alap?.jelveny ?? partner.discount}</p> : null}
-            <CouponCode code={kozosKod} nagy={!ajandek?.kod} onMasolas={masolas} />
+            <CouponCode code={aktivKod} nagy={!ajandek?.kod} onMasolas={masolas} />
+          </>
+        ) : kozosKod ? (
+          // Kozos kod aktivalas elott: a kod meg nem latszik
+          <>
+            {ajandek?.kod ? <p className="bev-kod-cimke bev-alap-cimke">Alap kedvezmény: {alap?.jelveny ?? partner.discount}</p> : null}
+            <button type="button" className="tn-kapszula bev-gomb" onClick={aktival} disabled={betolt || dolgozik || !alap}>
+              <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
+                {betolt ? 'Betöltés...' : dolgozik ? 'Pillanat...' : 'Aktiválom'}
+              </span>
+            </button>
           </>
         ) : alap || !kinalat ? (
           // Kodbank: a kod a megerosites utan jon (csak belepve)
