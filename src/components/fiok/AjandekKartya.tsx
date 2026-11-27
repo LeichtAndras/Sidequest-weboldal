@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react'
 import partnersData from '../../data/partners.json'
 import type { Partner } from '../../types'
 import { ajandekAllapot, type Ajanlat } from '../../fiok/kinalat'
+import { useFomo } from '../../fiok/fomo'
+import { FomoPecset, KeszletSzalag, LimitaltJelveny } from './Fomo'
 
 const partnerek = new Map((partnersData as Partner[]).map((p) => [p.slug, p]))
 
@@ -55,6 +57,7 @@ type Props = {
  */
 export default function AjandekKartya({ ajanlat, max, onClick, kijelolt, elfogyott, alsoSor, statikus, disabled }: Props) {
   const partner = partnerek.get(ajanlat.partner_slug)
+  const fomo = useFomo()
   const kep = partner?.venue ? `/venues/${partner.venue.replace(/(\.\w+)$/, '-640$1')}` : null
   const keves = ajanlat.szabad <= 3
   const sz = szazalek(ajanlat)
@@ -64,6 +67,7 @@ export default function AjandekKartya({ ajanlat, max, onClick, kijelolt, elfogyo
     'ap-ajandek',
     kijelolt ? 'ap-ajandek-kijelolt' : '',
     elfogyott ? 'ap-ajandek-elfogyott' : '',
+    fomo && elfogyott ? 'fomo-szurke' : '',
     statikus ? 'ap-ajandek-statikus' : '',
   ]
     .filter(Boolean)
@@ -75,8 +79,13 @@ export default function AjandekKartya({ ajanlat, max, onClick, kijelolt, elfogyo
       <span className="ap-ajandek-nev">{ajanlat.partner}</span>
       {/* A matricaban csak a szam all; a teljes ajanlat a kepolvasonak */}
       <span className="sr-only">{ajanlat.szoveg}</span>
+      {fomo && !statikus ? <LimitaltJelveny className="ap-limitalt" /> : null}
+      {fomo && elfogyott ? <FomoPecset fajta={alsoSor === 'Lejárt' ? 'lejart' : 'elfogyott'} /> : null}
       {alsoSor || elfogyott ? (
         <span className="ap-also-sor">{alsoSor ?? 'Elfogyott'}</span>
+      ) : fomo ? (
+        // FOMO: "MÁR CSAK N MARADT" a kozos szalaggal
+        <KeszletSzalag n={ajanlat.szabad} egyseg="maradt" className="ap-fomo-keszlet" />
       ) : (
         // Csak a maradek, az osszes darabszam nem latszik (csik sem)
         <span className={`ap-keszlet${keves ? ' ap-keszlet-keves' : ''}`}>Még {ajanlat.szabad} maradt</span>

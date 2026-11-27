@@ -22,6 +22,7 @@ import { visszaCim, visszaOlvasasa, visszaTorlese } from './fiok/vissza'
 
 import MarkaLogo from './components/fiok/MarkaLogo'
 import { partnerSorrend } from './partner'
+import { ajandekokLatva, useFomo } from './fiok/fomo'
 /**
  * A welcome ajandek valasztasa. Regisztracio utan ide jon a user, es a
  * Fiokom oldalrol is elerheto, amig nem valasztott. Ugyanazok a kartyak es
@@ -90,6 +91,13 @@ export default function Ajandek() {
   useEffect(() => {
     void kinalatFrissitese()
   }, [])
+
+  // FOMO: a megnyitott ajandekok latottak (a Fiókom gomb piros pottya eltunik)
+  const fomo = useFomo()
+  useEffect(() => {
+    if (!fomo || !kinalat) return
+    ajandekokLatva(kinalat.ajanlatok.filter((a) => a.tipus === 'welcome').map((a) => a.id))
+  }, [fomo, kinalat])
 
   // Ha egy hely beváltás gombjarol jott regisztralni, oda visz vissza
   const [vissza, setVissza] = useState<string | null>(null)
@@ -493,6 +501,21 @@ export default function Ajandek() {
                           Mégsem
                         </button>
                       </div>
+                      {/* FOMO: nem kell most valasztani; az adatbazisba nem ir semmit */}
+                      {fomo ? (
+                        <a
+                          className="aj-varok"
+                          href="/"
+                          onClick={(e) => {
+                            if (window.history.length > 1) {
+                              e.preventDefault()
+                              window.history.back()
+                            }
+                          }}
+                        >
+                          Várok egy jobbra, új partnerek jönnek
+                        </a>
+                      ) : null}
                     </>
                   )}
                 </div>
@@ -610,14 +633,14 @@ function partnerNev(ajanlatok: Ajanlat[], slug: string): string | null {
 /**
  * A feltetelek egy sorban a kartya alatt: Baltadobalas "Csak hétfőtől
  * csütörtökig váltható be (...)", Pixity "Legfeljebb 6 fő foglalásonként.
- * 14 napig érvényes, legkésőbb december 20-ig."
+ * Az igényléstől 7 napod van felhasználni, legkésőbb december 20-ig."
  */
 function ajandekInfo(a: Ajanlat): string {
   const reszek: string[] = []
   if (vanKorlat(a)) reszek.push(korlatMondat(a))
   if (a.feltetel) reszek.push(a.feltetel)
   if (!vanKorlat(a) && a.bevalthato_ig) {
-    reszek.push(`${a.ervenyes_nap} napig érvényes, legkésőbb ${hataridoNap(a.bevalthato_ig)}-ig.`)
+    reszek.push(`Az igényléstől ${a.ervenyes_nap} napod van felhasználni, legkésőbb ${hataridoNap(a.bevalthato_ig)}-ig.`)
   }
   return reszek.join(' ')
 }

@@ -11,6 +11,9 @@ import {
   useSzerverIdo,
 } from '../../fiok/kinalat'
 import { tesztKinalat } from '../../fiok/teszt'
+import { fomoElemek, naptariNapok, rovidNev, useFomo, useKeszletFrissites, type FomoElem } from '../../fiok/fomo'
+import { szazalek } from './AjandekKartya'
+import { latottAjandekok } from '../../fiok/fomo'
 
 const ket = (n: number) => String(n).padStart(2, '0')
 
@@ -103,6 +106,7 @@ export default function FejlecSav() {
 function DropGomb() {
   const kinalat = tesztKinalat(useKinalat())
   const most = useSzerverIdo(kinalat?.eltolas ?? 0)
+  const fomo = useFomo()
   const drop = kiemeltDrop(kinalat, most)
   const allapot = !kinalat ? 'betolt' : !drop ? 'nincs' : dropAllapot(drop, most)
 
@@ -119,6 +123,14 @@ function DropGomb() {
       return () => window.clearTimeout(ido)
     }
   }, [allapot, indulas]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // FOMO (elonezetben): a legkisebb keszletu elo drop (vagy az akcio), valtakozo szoveggel
+  if (fomo && kinalat) {
+    const elo = fomoElemek(kinalat.ajanlatok, most).filter((e) => !e.elfogyott)
+    const dropok = elo.filter((e) => e.fajta === 'drop').sort((x, y) => x.ajanlat.szabad - y.ajanlat.szabad)
+    const valasztott = dropok[0] ?? elo[0]
+    if (valasztott) return <FomoDropGomb elem={valasztott} most={most} />
+  }
 
   if (allapot === 'elo' && drop) {
     return (
@@ -159,9 +171,64 @@ function DropGomb() {
   )
 }
 
+/**
+ * A drop gomb FOMO valtozata: pulzalo "elo" gyuru a potty korul, 2-3 mp-enkent
+ * felvillano fenyglória, es 3 mp-enkent valto szoveg: "DROP ÉLŐ" -> "MÁR CSAK
+ * 20" -> "−25% PADEL" (akcional: "−25% BALTA · MÉG 9 NAP"). Csokkentett
+ * mozgasnal nem valt, egyben latszik. Legalabb 44 px magas. A fooldalon a
+ * Mai Drophoz gorget, mashol a /drop/ oldalra visz.
+ */
+function FomoDropGomb({ elem, most }: { elem: FomoElem; most: number }) {
+  const a = elem.ajanlat
+  useKeszletFrissites(elem.fajta === 'drop')
+  const sz = szazalek(a)
+  const nev = rovidNev(a.partner_slug, a.partner)
+  const szovegek =
+    elem.fajta === 'drop'
+      ? ['Drop élő', `Már csak ${a.szabad}`, `${sz !== null ? `−${sz}% ` : ''}${nev}`]
+      : ['Drop élő', `${sz !== null ? `−${sz}% ` : ''}${nev} · még ${elem.ig ? naptariNapok(elem.ig, most) : ''} nap`]
+  const [i, setI] = useState(0)
+  const [keves, setKeves] = useState(false)
+  useEffect(() => {
+    const m = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    if (m?.matches) {
+      setKeves(true)
+      return
+    }
+    const ido = window.setInterval(() => setI((x) => x + 1), 3000)
+    return () => window.clearInterval(ido)
+  }, [])
+  const szoveg = keves ? szovegek.slice(0, 2).join(' · ') : szovegek[i % szovegek.length]
+  return (
+    <a
+      href="/drop/"
+      className="fs-gomb fs-drop-elo fs-fomo"
+      aria-label={`Drop élő: ${szovegek.join(', ')}`}
+      onClick={(e) => {
+        // A fooldalon a Mai Drop kartyahoz gorget
+        const cel = document.getElementById('kiemelt-cim')
+        if (!cel) return
+        e.preventDefault()
+        cel.scrollIntoView({ behavior: keves ? 'auto' : 'smooth', block: 'start' })
+      }}
+    >
+      <span className="fs-pont fs-pont-gyuru" aria-hidden="true" />
+      <span className="fs-fomo-szoveg" key={keves ? 'all' : i} aria-hidden="true">
+        {szoveg}
+      </span>
+    </a>
+  )
+}
+
 function FiokGomb() {
   const fiok = useFiok()
   const kinalat = useKinalat()
+  const fomo = useFomo()
+  // A tarolot csak a bongeszoben olvassuk (hidratalas utan)
+  const [latott, setLatott] = useState<Set<number>>(() => new Set())
+  useEffect(() => {
+    if (fomo) setLatott(latottAjandekok())
+  }, [fomo])
 
   if (fiok.allapot === 'ismeretlen') {
     return <span className="fs-gomb fs-fiok-hely fs-betolt" aria-hidden="true" />
@@ -192,6 +259,11 @@ function FiokGomb() {
   const vanAjandek = (kinalat?.ajanlatok ?? []).some((a) => a.tipus === 'welcome' && a.szabad > 0)
   const teendo = (valaszthat(w) && vanAjandek ? 1 : 0) + (fiok.igenylesek ?? []).filter(nyitott).length
   const kezdo = (fiok.keresztnev ?? fiok.email ?? '?').trim().charAt(0).toLocaleUpperCase('hu-HU')
+  // FOMO: piros potty, ha van uj (meg nem latott) ajandek, amig meg nem nyitja az /ajandek/ oldalt
+  const ujAjandek =
+    fomo &&
+    valaszthat(w) &&
+    (kinalat?.ajanlatok ?? []).some((a) => a.tipus === 'welcome' && a.szabad > 0 && !latott.has(a.id))
 
   return (
     <a
@@ -204,6 +276,7 @@ function FiokGomb() {
       </span>
       Fiókom
       {teendo > 0 ? <AjandekJelveny db={teendo} /> : null}
+      {ujAjandek ? <span className="fs-uj-potty" aria-label="Új ajándék" /> : null}
     </a>
   )
 }

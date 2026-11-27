@@ -9,6 +9,7 @@ import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
 
 import MarkaLogo from './MarkaLogo'
 import { partnerSorrend } from '../../partner'
+import { regisztraltJelolese, regisztraltMar, useFomo } from '../../fiok/fomo'
 const KULCS = 'sq-ajandek-popup'
 /** Bezaras utan ennyi ideig nem jon fel ujra: egy nap. */
 const SZUNET = 24 * 60 * 60 * 1000
@@ -43,12 +44,19 @@ function bezartaMost() {
  */
 export default function AjandekPopup() {
   const fiok = useFiok()
+  const fomo = useFomo()
   const [szabad, setSzabad] = useState(false)
+
+  // Aki mar volt belepve ebben a bongeszoben, annak nem jon fel ujra (FOMO kapcsolo mogott)
+  useEffect(() => {
+    if (fiok.allapot === 'bent') regisztraltJelolese()
+    if (fomo && regisztraltMar()) setSzabad(false)
+  }, [fiok.allapot, fomo])
 
   // A tarolot csak a bongeszoben olvassuk, a hidratalas utan
   useEffect(() => {
     const ut = window.location.pathname.replace(/^\/+|\/+$/g, '')
-    if (!TILTOTT.includes(ut) && !nemregBezarta()) setSzabad(true)
+    if (!TILTOTT.includes(ut) && !nemregBezarta() && !(fomo && regisztraltMar())) setSzabad(true)
   }, [])
 
   if (!szabad || fiok.allapot !== 'kint' || fiok.ablak) return null

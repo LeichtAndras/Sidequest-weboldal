@@ -19,6 +19,8 @@ import Visszaszamlalo from './Visszaszamlalo'
 
 import MarkaLogo from './MarkaLogo'
 import KulsoGomb from '../KulsoGomb'
+import { oraPercMp, useFomo } from '../../fiok/fomo'
+import { FomoSzalagok, LimitaltJelveny, MaIgenyelt } from './Fomo'
 
 const ket = (n: number) => String(n).padStart(2, '0')
 
@@ -53,8 +55,20 @@ const BEVALTVA = new Intl.DateTimeFormat('hu-HU', {
  * beagyazott: a partner oldalon, a "Hogyan" reszben (nev, ajanlat es
  * feltetel nelkul, azok ott a kedvezmeny reszben vannak).
  */
-export default function DropTetel({ ajanlat, most, beagyazott = false }: { ajanlat: Ajanlat; most: number; beagyazott?: boolean }) {
+export default function DropTetel({
+  ajanlat,
+  most,
+  beagyazott = false,
+  kompakt = false,
+}: {
+  ajanlat: Ajanlat
+  most: number
+  beagyazott?: boolean
+  /** A partner oldal kiemelt blokkjaban: keszlet sor es lepesek nelkul (azok kulon vannak) */
+  kompakt?: boolean
+}) {
   const fiok = useFiok()
+  const fomo = useFomo()
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
   const [kerdes, setKerdes] = useState(false)
@@ -101,7 +115,10 @@ export default function DropTetel({ ajanlat, most, beagyazott = false }: { ajanl
   const hely = partnerek.get(ajanlat.partner_slug)
   const foglalas = hely?.bookingUrl
   // Foglalos helynel a kod alatt ket lepes: foglalas (kulso gomb), aztan Beváltom
-  const foglalasLepes = hely?.booking === 'kotelezo' && foglalas ? (hely.foglalasLepes?.trim() || 'Foglalj időpontot') : null
+  const foglalasLepes =
+    !kompakt && hely?.booking === 'kotelezo' && foglalas ? (hely.foglalasLepes?.trim() || 'Foglalj időpontot') : null
+  // FOMO: az igenyelt kodbol hatralevo ido ("Még 6 napod van beváltani", alatta ora:perc:mp)
+  const kodHatra = fomo && sajat && !sajat.bevaltva && !sajat.kod ? Date.parse(sajat.lejarat) - most : null
   const feltetelek = (ajanlat.feltetel ?? '')
     .split('\n')
     .map((f) => f.trim())
@@ -162,6 +179,12 @@ export default function DropTetel({ ajanlat, most, beagyazott = false }: { ajanl
           <h2 className="tn-panel-cim">
             <Felirat szoveg={ajanlat.partner} kicsi valtozat="sotet" className="mozi-fejlec" />
           </h2>
+          {fomo ? (
+            <div className="drop-fomo">
+              <LimitaltJelveny />
+              {allapot === 'elo' ? <FomoSzalagok ajanlat={ajanlat} most={most} /> : null}
+            </div>
+          ) : null}
           <p className="drop-ajanlat">
             {ajanlat.jelveny ? <span className="drop-jelveny">{ajanlat.jelveny}</span> : null}
             {ajanlat.szoveg}
@@ -209,7 +232,8 @@ export default function DropTetel({ ajanlat, most, beagyazott = false }: { ajanl
 
       {allapot === 'elo' && !sajat && !varakozik ? (
         <>
-          <p className="bev-keret">Még {ajanlat.szabad} maradt</p>
+          {/* FOMO-ban a keszlet a szalagon (vagy a partner oldal blokkjaban nagyban) */}
+          {fomo || kompakt ? null : <p className="bev-keret">Még {ajanlat.szabad} maradt</p>}
           <button
             type="button"
             className="tn-kapszula bev-gomb"
@@ -230,6 +254,7 @@ export default function DropTetel({ ajanlat, most, beagyazott = false }: { ajanl
               {dolgozik ? 'Pillanat...' : belepve ? 'Igénylem' : 'Lépj be az igényléshez'}
             </span>
           </button>
+          {fomo && !kompakt ? <MaIgenyelt ajanlat={ajanlat} /> : null}
           <p className="drop-szabaly">
             {ismetelheto
               ? `Egyszerre egy kódod lehet. Felhasználás vagy lejárat után ${ajanlat.varakozas_ora} óra múlva újra igényelheted.`
@@ -274,6 +299,17 @@ export default function DropTetel({ ajanlat, most, beagyazott = false }: { ajanl
                       ? 'Megvan! A pultnál váltod be.'
                       : `Megvan! ${hataridoNap(sajat.lejarat)}-ig váltsd be a pultnál.`}
               </p>
+              {kodHatra !== null && kodHatra > 0 && !kepernyoEl ? (
+                <p className="drop-kod-hatra" role="timer" aria-live="off">
+                  {kodHatra > 86400e3
+                    ? `Még ${Math.floor(kodHatra / 86400e3)} napod van beváltani`
+                    : 'Ma lejár a kódod!'}
+                  <span className="drop-kod-ora">
+                    {kodHatra > 86400e3 ? `${Math.floor(kodHatra / 86400e3)} nap ` : ''}
+                    {oraPercMp(kodHatra % 86400e3)}
+                  </span>
+                </p>
+              ) : null}
               {foglalasLepes && !kepernyoEl ? (
                 // Foglalos hely: 1. foglalas, 2. Beváltom (a pultnal)
                 <ol className="pb-lepesek drop-lepesek">

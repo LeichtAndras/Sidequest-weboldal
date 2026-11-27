@@ -12,6 +12,8 @@ import { kiemelesFrissitese, useKiemeles, type MaiExtra } from '../../fiok/kieme
 import { alapAjanlat, dropAllapot, useKinalat, useSzerverIdo, type Ajanlat } from '../../fiok/kinalat'
 import { tesztKepNelkul, tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
 import { szazalek } from './AjandekKartya'
+import MaiDrop from './MaiDrop'
+import { fomoElemek, useFomo } from '../../fiok/fomo'
 import { honapNap, napPecset } from '../../fiok/datum'
 
 const partnerek = partnersData as Partner[]
@@ -156,6 +158,14 @@ export default function KiemeltHely() {
     figyelo.observe(elem)
     return () => figyelo.disconnect()
   }, [questSlug])
+
+  // FOMO (elonezetben): a most futo dropok es akciok egy valtakozo Mai Drop kartyan
+  const fomo = useFomo()
+  const fomoLista = useMemo(
+    () => (fomo && kinalat ? fomoElemek(kinalat.ajanlatok, most) : []),
+    [fomo, kinalat, Math.floor(most / 1000)], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  if (fomo && kinalat && fomoLista.length > 0) return <MaiDrop elemek={fomoLista} kinalat={kinalat} most={most} />
 
   if (!tartalom) {
     return (

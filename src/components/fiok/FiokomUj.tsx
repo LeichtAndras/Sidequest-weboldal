@@ -21,7 +21,48 @@ import {
   type Igenyles,
   type WelcomeAllapot,
 } from '../../fiok/fiok'
-import { hataridoNap, useKinalat } from '../../fiok/kinalat'
+import { ajandekAllapot, hataridoNap, useKinalat, useSzerverIdo } from '../../fiok/kinalat'
+import { naptariNapok, oraPercMp, useFomo } from '../../fiok/fomo'
+import type { Ajanlat } from '../../fiok/kinalat'
+
+const NAPON = ['', 'Hétfőn', 'Kedden', 'Szerdán', 'Csütörtökön', 'Pénteken', 'Szombaton', 'Vasárnap']
+const NAPIG = ['', 'hétfőig', 'keddig', 'szerdáig', 'csütörtökig', 'péntekig', 'szombatig', 'vasárnapig']
+
+/** A het napja budapesti ido szerint, 1 = hetfo. */
+function hetNapja(ms: number): number {
+  const nev = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Budapest', weekday: 'short' }).format(ms)
+  return ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(nev)
+}
+
+/**
+ * FOMO a napkorlatos ajandeknal (Baltadobálás 50%, nov. 30. - dec. 3., hetfotol
+ * csutortokig): az ablak elott "Hétfőn indul! Foglalj MA időpontot, ...", az
+ * ablakban "Már csak X napod van, csak csütörtökig!", az utolso napon
+ * visszaszamlalas ejfelig. Csak valodi datumokbol.
+ */
+function NapkorlatFomo({ a, most }: { a: Ajanlat; most: number }) {
+  const tol = a.bevalthato_tol ? Date.parse(a.bevalthato_tol) : null
+  const ig = a.bevalthato_ig ? Date.parse(a.bevalthato_ig) : null
+  if (tol !== null && most < tol) {
+    const kozel = tol - most < 7 * NAP_MS
+    return (
+      <p className="kj-sor kj-sor-eros fk-fomo-sor">
+        {kozel ? `${NAPON[hetNapja(tol)]} indul!` : `Indul: ${hataridoNap(a.bevalthato_tol!)}.`} Foglalj MA időpontot, online
+        legalább 24 órával előre kell.
+      </p>
+    )
+  }
+  if (ig !== null && most <= ig) {
+    const napok = naptariNapok(ig, most)
+    // Az utolso napon a felso "MA LEJÁR" sav es a visszaszamlalas mar elmondja
+    return napok <= 0 ? null : (
+      <p className="kj-sor kj-sor-eros fk-fomo-sor">
+        Már csak {napok + 1} napod van, csak {NAPIG[hetNapja(ig)]}!
+      </p>
+    )
+  }
+  return null
+}
 
 import MarkaLogo from './MarkaLogo'
 const NAP_MS = 24 * 60 * 60 * 1000
@@ -212,11 +253,22 @@ function Ajandek({
 }) {
   const kinalat = useKinalat()
   const nev = usePartnerNev()
+  const fomo = useFomo()
+  const most = useSzerverIdo(kinalat?.eltolas ?? 0, fomo && w?.statusz === 'aktiv')
   if (!w) return null
 
   // Meg nem valasztott: ugyanaz a jegy, sotet valtozat, a legnagyobb ajandek %-aval
   if (w.statusz === 'nincs') {
     const max = legnagyobbSzazalek((kinalat?.ajanlatok ?? []).filter((a) => a.tipus === 'welcome'))
+    // FOMO: ha minden elfogyott vagy lejart, kartya helyett egy mondat
+    const vanSzabad = (kinalat?.ajanlatok ?? []).some((a) => a.tipus === 'welcome' && ajandekAllapot(a, most) === 'szabad')
+    if (fomo && kinalat && !vanSzabad) {
+      return (
+        <section className="fk-ajandek-szakasz" aria-label="Üdvözlő ajándék">
+          <p className="fk-szoveg fk-nincs-ajandek">Most nincs elérhető ajándék, szólunk, ha lesz új.</p>
+        </section>
+      )
+    }
     return (
       <section className="fk-ajandek-szakasz" aria-labelledby="ajandek-cim">
         <KodJegy
@@ -227,9 +279,13 @@ function Ajandek({
           kedvezmeny={max !== null ? `${max}%` : null}
           kedvezmenyFelette={max !== null ? 'akár' : undefined}
         >
-          <p className="fk-szoveg">Egyszeri ajándék a regisztrációért: válassz egy helyet, és ott beváltod a kedvezményt.</p>
+          <p className="fk-szoveg">
+            {fomo
+              ? 'Még vár rád egy üdvözlő ajándék. Új partnereknél is választhatsz majd.'
+              : 'Egyszeri ajándék a regisztrációért: válassz egy helyet, és ott beváltod a kedvezményt.'}
+          </p>
           <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href="/ajandek/">
-            <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Ajándék választása</span>
+            <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{fomo ? 'Megnézem' : 'Ajándék választása'}</span>
             <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true">
               <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -257,6 +313,9 @@ function Ajandek({
     const napok = hatraNap(c.lejarat)
     const hatra = napok <= 1 ? `Utolsó nap: ${hataridoNap(c.lejarat)}` : `Még ${napok} nap · ${hataridoNap(c.lejarat)}-ig`
     const foglalas = partnerek.get(c.partner_slug)?.bookingUrl
+    // FOMO: elo visszaszamlalas a lejaratig, az utolso 24 oraban felul sav
+    const lejarIg = Date.parse(c.lejarat) - most
+    const elotteNapkorlat = Boolean(korlat && !c.kod && korlat.bevalthato_tol && most < Date.parse(korlat.bevalthato_tol))
     return (
       <section className="fk-ajandek-szakasz" aria-label="Üdvözlő ajándék">
         <KodJegy
@@ -268,7 +327,17 @@ function Ajandek({
           kedvezmeny={sz !== null ? `−${sz}%` : null}
           pecset="aktiv"
         >
-          <p className="kj-sor kj-sor-eros">{hatra}</p>
+          {fomo && lejarIg > 0 && lejarIg < NAP_MS ? <p className="fk-fomo-sav">Ma lejár, ne hagyd elveszni!</p> : null}
+          {fomo && lejarIg > 0 ? (
+            <p className="kj-sor kj-sor-eros fk-fomo-ido" role="timer" aria-live="off">
+              {lejarIg >= NAP_MS ? `Még ${Math.floor(lejarIg / NAP_MS)} nap ` : 'Még '}
+              <span className="fomo-ora">{oraPercMp(lejarIg % NAP_MS)}</span>
+              {` · ${hataridoNap(c.lejarat)}-ig`}
+            </p>
+          ) : (
+            <p className="kj-sor kj-sor-eros">{hatra}</p>
+          )}
+          {fomo && korlat && !c.kod ? <NapkorlatFomo a={korlat} most={most} /> : null}
           {c.kod ? (
             <>
               <KodMasolo kod={c.kod} />
@@ -284,7 +353,14 @@ function Ajandek({
           ) : (
             <>
               {korlat ? <p className="kj-sor">{korlatMondat(korlat)}</p> : null}
-              <AjandekFoglalas ajanlat={korlat} />
+              {fomo && elotteNapkorlat && foglalas ? (
+                // FOMO: az ablak elott a fo gomb a foglalas
+                <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href={foglalas} target="_blank" rel="noopener noreferrer">
+                  <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Időpontfoglalás ↗</span>
+                </a>
+              ) : (
+                <AjandekFoglalas ajanlat={korlat} />
+              )}
               <button
                 type="button"
                 className="tn-kapszula mozi-gomb fk-zsakmany-cta"
@@ -322,7 +398,9 @@ function Ajandek({
         pecset={w.statusz === 'lejart' ? 'lejart' : 'bevaltott'}
       >
         <p className="kj-sor">
-          {w.statusz === 'lejart'
+          {w.statusz === 'lejart' && fomo
+            ? 'A helyed visszakerült. Válassz másikat, ha van még.'
+            : w.statusz === 'lejart'
             ? c.kod
               ? `${hataridoNap(c.lejarat)}-ig volt érvényes. Választhatsz újat.`
               : `Nem váltottad be ${hataridoNap(c.lejarat)}-ig. Választhatsz újat.`

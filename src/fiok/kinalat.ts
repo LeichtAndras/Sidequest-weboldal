@@ -47,6 +47,8 @@ export type Ajanlat = {
    * hasznalata / lejarata utan, aztan ujra igenyelheto. Ures: fiokonkent egyszer.
    */
   varakozas_ora?: number | null
+  /** Ma (budapesti nap) ennyi igenyles / beváltás volt (supabase/fomo.sql). */
+  ma_igenyelt?: number
   utolso_igenyles: string | null
 }
 

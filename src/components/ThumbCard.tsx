@@ -6,6 +6,8 @@ import ThumbDetails from './ThumbDetails'
 import KedvezmenyJelveny from './KedvezmenyJelveny'
 import { useUjRendszer } from '../fiok/kapcsolo'
 import { QrIcon, SpeechIcon, TagIcon } from './Icons'
+import { useFomo } from '../fiok/fomo'
+import { KartyaFomo } from './fiok/KartyaFomo'
 
 type Props = {
   partner: Partner
@@ -71,6 +73,7 @@ function ThumbCard({ partner, open, onToggle }: Props) {
   const panelId = `reszletek-${partner.slug}`
   const cimke = ujPartner(partner) ? `ÚJ · ${partner.category}` : partner.category
   const uj = useUjRendszer(partner)
+  const fomo = useFomo()
   const bevaltas = bevaltasMod(partner, uj)
   const kep = partner.venue && !kepHiba ? `/venues/${partner.venue}` : null
 
@@ -95,6 +98,9 @@ function ThumbCard({ partner, open, onToggle }: Props) {
         <span className="hk-kategoria">{cimke}</span>
 
         <KedvezmenyJelveny partner={partner} />
+
+        {/* FOMO (elonezetben): LIMITÁLT, szalag a kep aljan, ELFOGYOTT pecset */}
+        {fomo && uj ? <KartyaFomo partner={partner} /> : null}
 
         <div className="hk-also">
           <h3 className="hk-nev">{partner.name}</h3>

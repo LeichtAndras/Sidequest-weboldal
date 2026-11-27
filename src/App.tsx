@@ -76,6 +76,8 @@ export default function App({ utvonal }: Props = {}) {
   const uj = useUjRendszer()
   const elonezet = useElonezet()
   const lista = elonezet ? elonezetPartnerek : partners
+  // A betolteskori cim: a cimsor effekt kozben atirhatja ("/"), ezert egyszer megjegyezzuk
+  const [kezdoUt] = useState(() => (typeof window === 'undefined' ? '' : window.location.pathname))
   const kategoriak = elonezet ? elonezetKategoriak : categories
   const [openPartner, setOpenPartner] = useState<string | null>(
     () => partnerACimbol(utvonal)?.name ?? null,
@@ -131,16 +133,30 @@ export default function App({ utvonal }: Props = {}) {
   // ellenorzese utan)
   useEffect(() => {
     if (!elonezet) return
-    const slug = slugFromPath(window.location.pathname)
+    const slug = slugFromPath(kezdoUt)
     const rejtett = elonezetPartnerek.find((p) => p.slug === slug && p.rejtett === true)
     if (!rejtett) return
     setOpenPartner(rejtett.name)
-    const ido = window.setTimeout(() => {
+    // Mint a megosztott linknel: tobbszor odagorgetunk (a kepek betoltese utan
+    // is), amig a latogato maga nem gorget
+    let megszakit = false
+    const megall = () => {
+      megszakit = true
+    }
+    const oda = () => {
+      if (megszakit) return
       const elem = document.getElementById(`partner-${rejtett.slug}`)
       if (elem) window.scrollTo({ top: Math.max(elem.getBoundingClientRect().top + window.scrollY - 16, 0) })
-    }, 300)
-    return () => window.clearTimeout(ido)
-  }, [elonezet])
+    }
+    window.addEventListener('wheel', megall, { passive: true, once: true })
+    window.addEventListener('touchstart', megall, { passive: true, once: true })
+    const idozitok = [150, 600, 1200].map((ms) => window.setTimeout(oda, ms))
+    return () => {
+      idozitok.forEach(window.clearTimeout)
+      window.removeEventListener('wheel', megall)
+      window.removeEventListener('touchstart', megall)
+    }
+  }, [elonezet, kezdoUt])
 
   // A cimsor koveti a nyitott kartyat. replaceState, igy nem ugrik az oldal.
   useEffect(() => {

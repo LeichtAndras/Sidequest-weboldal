@@ -2,6 +2,7 @@ import type { Partner } from '../types'
 import { ROBBANAS } from '../robbanas'
 import { useUjRendszer } from '../fiok/kapcsolo'
 import { alapAjanlat, useKinalat } from '../fiok/kinalat'
+import { useFomo } from '../fiok/fomo'
 
 function Robbanas({ szoveg }: { szoveg: string }) {
   return (
@@ -32,6 +33,7 @@ function matricaSzoveg(jelveny: string): string {
  */
 function UjJelveny({ partner }: { partner: Partner }) {
   const kinalat = useKinalat()
+  const fomo = useFomo()
   if (!kinalat) {
     return (
       <span className="hk-matrica" style={{ visibility: 'hidden' }} aria-hidden="true">
@@ -45,8 +47,14 @@ function UjJelveny({ partner }: { partner: Partner }) {
     (partner.csakDrop
       ? kinalat.ajanlatok.find((a) => a.tipus === 'drop' && a.partner_slug === partner.slug)?.jelveny
       : null)
+  // FOMO: akcio alatt (Balta 25%) athuzva a sima kedvezmeny (−10%)
+  const alap = alapAjanlat(kinalat, partner.slug)
+  const athuzott = fomo && alap?.akcio_ig && partner.discount && matricaSzoveg(partner.discount) !== matricaSzoveg(szoveg ?? '')
+    ? matricaSzoveg(partner.discount)
+    : null
   return szoveg ? (
     <span className="hk-matrica" aria-label={`${szoveg} kedvezmény`}>
+      {athuzott ? <s className="hk-matrica-regi">{athuzott}</s> : null}
       {matricaSzoveg(szoveg)}
     </span>
   ) : null

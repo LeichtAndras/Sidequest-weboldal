@@ -7240,3 +7240,638 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
 .drop-akcio-lepes > .pb-lepes::before {
   display: none;
 }
+
+/* =====================================================================
+ * FOMO elemek (src/components/fiok/Fomo.tsx): keszlet es ido szalag,
+ * LIMITÁLT jelveny, ELFOGYOTT / LEJÁRT pecset, "Ma már X-en" sor.
+ * Csokkentett mozgasnal semmi pulzalas vagy animacio, csak a szoveg.
+ * ===================================================================== */
+:root {
+  --fomo-piros: #e5262b;
+}
+
+.fomo-szalagok {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.fomo-szalag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  overflow: hidden;
+  padding: 0.28em 0.65em;
+  border: 2px solid var(--sotetkek);
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--sotetkek);
+  white-space: nowrap;
+}
+
+/* Keszlet: 10 alatt piros es pulzal, 3-tol is */
+.fomo-keves,
+.fomo-utolso {
+  border-color: var(--fomo-piros);
+  background-color: var(--fomo-piros);
+  color: #ffffff;
+}
+
+.fomo-szam {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ido: 72 oran belul ora:perc:mp pirosan, az utolso 24 oraban pulzal */
+.fomo-ido-ora {
+  border-color: var(--fomo-piros);
+  color: var(--fomo-piros);
+}
+
+.fomo-ido.fomo-surgos {
+  background-color: var(--fomo-piros);
+  color: #ffffff;
+}
+
+.fomo-ora {
+  font-variant-numeric: tabular-nums;
+}
+
+.fomo-villanas {
+  position: absolute;
+  inset: 0;
+  background-color: var(--fomo-piros);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* LIMITÁLT jelveny: kis sotet cimke, sarga betuvel */
+.fomo-limitalt {
+  display: inline-block;
+  padding: 0.2em 0.55em;
+  border: 2px solid var(--sotetkek);
+  border-radius: 6px;
+  background-color: var(--sotetkek);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffd23f;
+}
+
+/* Elfogyott / lejart: szurke kep, dontott pecset folotte */
+.fomo-szurke img,
+.fomo-szurke .kh-fal,
+.fomo-szurke.hk-lap,
+.fomo-szurke.ap-ajandek {
+  filter: grayscale(1);
+}
+
+.fomo-pecset {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  padding: 0.2em 0.6em;
+  border: 4px solid var(--fomo-piros);
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.85);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fomo-piros);
+  transform: translate(-50%, -50%) rotate(-12deg);
+  pointer-events: none;
+}
+
+.fomo-ma {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--fomo-piros);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fomo-keves,
+  .fomo-utolso,
+  .fomo-ido.fomo-surgos {
+    animation: fomo-pulzal 1.4s ease-in-out infinite;
+  }
+
+  .fomo-villanas {
+    animation: fomo-villan 0.9s ease-out;
+  }
+
+  .fomo-pereg {
+    animation: fomo-pereg 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes fomo-pulzal {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes fomo-villan {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fomo-pereg {
+  0% {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* ----- Mai Drop (FOMO): valtakozo kartya, pottyokkel ----- */
+.md-ablak {
+  touch-action: pan-y;
+}
+
+/* A szalagok a kep aljan, a regi "VÉGE · 49 NAP" helyen */
+.md-szalagok {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  right: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.md-szalagok .fomo-szalag {
+  font-size: 0.95rem;
+  box-shadow: 0 3px 0 var(--sotetkek);
+}
+
+.md-fej {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.md-pottyok {
+  display: flex;
+  justify-content: center;
+  gap: 0.15rem;
+  margin-top: 0.9rem;
+}
+
+/* A potty kicsi, a koppinthato terulet 44 px */
+.md-potty {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.md-potty::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid var(--sotetkek);
+  border-radius: 50%;
+  background-color: var(--color-cream);
+  transform: translate(-50%, -50%);
+}
+
+.md-potty-aktiv::after {
+  width: 26px;
+  border-radius: 999px;
+  background-color: var(--sotetkek);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .md-kartya {
+    animation: md-be 0.35s ease-out;
+  }
+}
+
+@keyframes md-be {
+  from {
+    opacity: 0;
+    transform: rotate(1.2deg) translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(1.2deg) translateX(0);
+  }
+}
+
+/* ----- Fejlec drop gomb, FOMO: 44 px, gyuru es fenyglória, valto szoveg ----- */
+.fs-fomo {
+  height: 44px;
+  min-width: 7.5rem;
+  padding: 0 0.8rem;
+  font-size: 0.78rem;
+  overflow: visible;
+}
+
+.fs-fomo-szoveg {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Gyuru a potty korul (a meglevo pulzalo potty mellett) */
+.fs-pont-gyuru::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fs-pont-gyuru::before {
+    animation: fs-gyuru 1.6s ease-out infinite;
+  }
+
+  /* Fenyglória 2,5 mp-enkent */
+  .fs-fomo::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 99px;
+    box-shadow: 0 0 0 0 rgba(255, 45, 120, 0.65);
+    animation: fs-gloria 2.5s ease-out infinite;
+    pointer-events: none;
+  }
+
+  .fs-fomo-szoveg {
+    animation: fs-szoveg-be 0.35s ease-out;
+  }
+}
+
+/* Csokkentett mozgasnal a meglevo potty sem pulzal */
+@media (prefers-reduced-motion: reduce) {
+  .fs-fomo .fs-pont::after {
+    animation: none;
+  }
+}
+
+@keyframes fs-gyuru {
+  0% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes fs-gloria {
+  0%,
+  55% {
+    box-shadow: 0 0 0 0 rgba(255, 45, 120, 0);
+  }
+  65% {
+    box-shadow: 0 0 14px 6px rgba(255, 45, 120, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 22px 12px rgba(255, 45, 120, 0);
+  }
+}
+
+@keyframes fs-szoveg-be {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ----- Lista kartya, FOMO ----- */
+.hk-fomo-jelveny {
+  position: absolute;
+  top: calc(4cqw + 2.4rem);
+  left: 4cqw;
+  z-index: 3;
+}
+
+.hk-fomo-szalag {
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  bottom: calc(4cqw + 3.3rem + 11cqw);
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.hk-fomo-szalag .fomo-szalag {
+  font-size: 0.9rem;
+  box-shadow: 0 3px 0 var(--sotetkek);
+}
+
+.hk-lap:has(.fomo-pecset) .hk-foto {
+  filter: grayscale(1);
+}
+
+/* Athuzott sima kedvezmeny a matricaban (Balta: −10%) */
+.hk-matrica-regi {
+  display: block;
+  margin-bottom: -0.15em;
+  font-size: 0.55em;
+  opacity: 0.8;
+  text-decoration-thickness: 3px;
+}
+
+/* ----- Drop partner oldal (FOMO) ----- */
+.dp-leiras-doboz {
+  margin-bottom: 3cqw;
+}
+
+/* Leiras legfeljebb ket sorban, "Tovább" linkkel */
+.dp-leiras {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 0;
+}
+
+.dp-leiras-nyitva {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.dp-tovabb {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+  font-size: 3.8cqw;
+  color: var(--sotetkek);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Kiemelt igenylesi blokk: kartya a kartyaban, vastag kerettel */
+.dp-blokk {
+  margin: 1cqw 0 5cqw;
+  padding: 4cqw;
+  border: 3px solid var(--sotetkek);
+  border-radius: 16px;
+  background-color: #ffffff;
+  box-shadow: 0 5px 0 var(--sotetkek);
+}
+
+.dp-fej {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2.5cqw;
+}
+
+.dp-athuzott {
+  font-family: var(--font-display);
+  font-size: 5cqw;
+  color: rgba(11, 27, 58, 0.55);
+  text-decoration-thickness: 3px;
+}
+
+.dp-kedv-sor {
+  margin-top: 2cqw;
+}
+
+.dp-nagy {
+  margin: 3cqw 0 2cqw;
+}
+
+.dp-nagy .fomo-szalag {
+  font-size: 6.4cqw;
+  padding: 0.25em 0.6em;
+  border-width: 3px;
+  border-radius: 12px;
+}
+
+.dp-blokk .drop-tetel {
+  margin-top: 0;
+}
+
+.dp-blokk .drop-akcio-lepes {
+  margin-top: 1cqw;
+}
+
+.dp-kicsi {
+  margin: 2.5cqw 0 0;
+  font-size: 3.4cqw;
+  color: rgba(11, 27, 58, 0.7);
+}
+
+.dp-feltetelek {
+  margin-top: 5cqw;
+}
+
+/* Ragados sav alul, ha a blokk kigorgetett */
+.dp-sav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+  border-top: 3px solid var(--sotetkek);
+  background-color: var(--color-cream);
+  box-shadow: 0 -4px 14px rgba(11, 27, 58, 0.18);
+}
+
+.dp-sav-szoveg {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  text-transform: uppercase;
+  color: var(--fomo-piros);
+}
+
+.dp-sav-gomb {
+  flex: none;
+  min-height: 48px;
+  padding: 0 1.3rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dp-sav {
+    animation: dp-sav-be 0.25s ease-out;
+  }
+}
+
+@keyframes dp-sav-be {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* ----- /drop/ oldal, FOMO ----- */
+.drop-fomo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0.6rem;
+}
+
+.drop-athuzott {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  color: rgba(11, 27, 58, 0.55);
+  text-decoration-thickness: 2px;
+}
+
+.drop-kod-hatra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.4rem 0 0.6rem;
+  font-weight: 700;
+  color: var(--sotetkek);
+}
+
+.drop-kod-ora {
+  padding: 0.15em 0.5em;
+  border: 2px solid var(--fomo-piros);
+  border-radius: 8px;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--fomo-piros);
+}
+
+/* ----- Ajandekok, FOMO ----- */
+.ap-limitalt {
+  order: -1;
+}
+
+.ap-fomo-keszlet {
+  font-size: 0.8rem;
+}
+
+.ap-ajandek .fomo-pecset {
+  font-size: 1.15rem;
+  border-width: 3px;
+}
+
+.aj-varok {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 0.2rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: rgba(11, 27, 58, 0.75);
+  text-decoration: underline;
+}
+
+/* Fiókom: aktiv ajandek visszaszamlalassal, utolso 24 ora felul */
+.fk-fomo-sav {
+  margin: 0 0 0.5rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  background-color: var(--fomo-piros);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.fk-fomo-ido .fomo-ora,
+.fk-fomo-sor .fomo-ora {
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: var(--fomo-piros);
+}
+
+.fk-fomo-sor {
+  color: var(--fomo-piros);
+}
+
+.fk-nincs-ajandek {
+  padding: 0.9rem 1rem;
+  border: 2px dashed rgba(11, 27, 58, 0.35);
+  border-radius: 14px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fk-fomo-sav,
+  .fk-fomo-surgos {
+    animation: fomo-pulzal 1.4s ease-in-out infinite;
+  }
+}
+
+/* Piros potty a Fiókom gombon: uj ajandek */
+.fs-uj-potty {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--sotetkek);
+  border-radius: 50%;
+  background-color: var(--fomo-piros);
+}
+
+/* A keszlet szoveg es a szam kozott nincs flex hezag ("UTOLSÓ 3!", nem "UTOLSÓ 3 !") */
+.fomo-keszlet {
+  gap: 0;
+  white-space: pre;
+}
+
+.fs-fomo {
+  gap: 0.55rem;
+}
+
+.fs-fomo .fs-pont {
+  margin-left: 0.15rem;
+}
+
+/* A blokkban a drop kartya a partner oldal meretezeset kovesse (nagy, 44 px feletti gomb) */
+.dp-blokk .drop-tetel {
+  container-type: normal;
+}
+
+.dp-blokk .bev-gomb {
+  min-height: 48px;
+}

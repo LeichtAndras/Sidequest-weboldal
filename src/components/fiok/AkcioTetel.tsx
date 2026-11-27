@@ -3,6 +3,10 @@ import Felirat from '../Felirat'
 import { hataridoNap, type Ajanlat } from '../../fiok/kinalat'
 import { partnerek } from './BevaltasFolyamat'
 import BevaltasBlokk from './BevaltasBlokk'
+import { bpNapVege, useFomo } from '../../fiok/fomo'
+import { useSzerverIdo, useKinalat } from '../../fiok/kinalat'
+import { szazalek } from './AjandekKartya'
+import { IdoSzalagElem, LimitaltJelveny, MaIgenyelt } from './Fomo'
 
 /** "25%" -> "−25%"; mas szabad szoveg marad. */
 function matrica(jelveny: string): string {
@@ -20,6 +24,9 @@ function matrica(jelveny: string): string {
  */
 export default function AkcioTetel({ ajanlat }: { ajanlat: Ajanlat }) {
   const partner: Partner | undefined = partnerek.get(ajanlat.partner_slug)
+  const fomo = useFomo()
+  const kinalat = useKinalat()
+  const most = useSzerverIdo(kinalat?.eltolas ?? 0, fomo)
   if (!partner || !ajanlat.akcio_ig || !ajanlat.jelveny) return null
   const minden = !ajanlat.napok || ajanlat.napok.length === 0 || ajanlat.napok.length >= 7
   const nap = hataridoNap(`${ajanlat.akcio_ig}T12:00:00Z`)
@@ -32,10 +39,21 @@ export default function AkcioTetel({ ajanlat }: { ajanlat: Ajanlat }) {
       <h2 className="tn-panel-cim">
         <Felirat szoveg={partner.name} kicsi valtozat="sotet" className="mozi-fejlec" />
       </h2>
+      {fomo ? (
+        <div className="drop-fomo">
+          <LimitaltJelveny />
+          <IdoSzalagElem ig={bpNapVege(ajanlat.akcio_ig)} most={most} />
+        </div>
+      ) : null}
       <p className="drop-ajanlat">
+        {/* FOMO: athuzva a sima kedvezmeny (−10%) */}
+        {fomo && szazalek({ jelveny: null, szoveg: partner.discount }) !== szazalek(ajanlat) ? (
+          <s className="drop-athuzott">{matrica(partner.discount)}</s>
+        ) : null}
         <span className="drop-jelveny">{matrica(ajanlat.jelveny)}</span>
         {mikor}
       </p>
+      {fomo ? <MaIgenyelt ajanlat={ajanlat} /> : null}
       <ol className="pb-lepesek drop-akcio-lepes">
         <BevaltasBlokk partner={partner} />
       </ol>

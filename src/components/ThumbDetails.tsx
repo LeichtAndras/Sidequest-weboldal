@@ -11,6 +11,8 @@ import { useFiok } from '../fiok/fiok'
 import { kattintasNaplo } from '../fiok/kattintas'
 import { alapAjanlat, hataridoNap, useKinalat, useSzerverIdo, type Ajanlat } from '../fiok/kinalat'
 import DropTetel from './fiok/DropTetel'
+import DropOldal, { dropOldalElem } from './fiok/DropOldal'
+import { fomoElemek, useFomo } from '../fiok/fomo'
 import { foglalos } from '../partner'
 import KulsoGomb from './KulsoGomb'
 
@@ -238,7 +240,18 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
     uj && partner.csakDrop
       ? (kinalat?.ajanlatok.find((a) => a.tipus === 'drop' && a.partner_slug === partner.slug) ?? null)
       : null
-  const most = useSzerverIdo(kinalat?.eltolas ?? 0, drop !== null)
+  // FOMO (elonezetben): drop partner oldal (Padel King, es a Balta, amig fut a 25%)
+  const fomo = useFomo()
+  const vanFomo =
+    fomo &&
+    uj &&
+    Boolean(
+      kinalat?.ajanlatok.some(
+        (a) => a.partner_slug === partner.slug && (a.tipus === 'drop' || (a.tipus === 'alap' && a.akcio_ig)),
+      ),
+    )
+  const most = useSzerverIdo(kinalat?.eltolas ?? 0, drop !== null || vanFomo)
+  const fomoElem = vanFomo && kinalat ? dropOldalElem(fomoElemek(kinalat.ajanlatok, most), partner) : null
   // A matrica az uj rendszerben az adatbazis ajanlatabol (pl. akcios 25%), kulonben a partners.json-bol
   const jelveny = uj
     ? ((partner.csakDrop ? drop?.jelveny : alap?.jelveny) ?? (kinalat ? null : partner.discount))
@@ -262,6 +275,11 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
 
   return (
     <div className="tn-panel-belso">
+      {fomoElem ? (
+        // FOMO drop oldal: leiras, kiemelt igenylesi blokk, Így működik, Feltételek
+        <DropOldal partner={partner} elem={fomoElem} most={most} />
+      ) : (
+        <>
       {/* 1. Mi ez: egy mondat, mit csinalsz ott */}
       {mondat ? <p className="pb-tagline">{mondat}</p> : null}
       {!mondat && partner.description ? <p className="tn-panel-szoveg">{partner.description}</p> : null}
@@ -335,6 +353,9 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         </ol>
         )}
       </section>
+
+        </>
+      )}
 
       {/* 4. Hol van: cim (terkep), Útvonal, nyitvatartas */}
       {partner.address || partner.nyitvatartas ? (
