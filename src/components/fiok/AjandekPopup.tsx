@@ -8,6 +8,7 @@ import { elutasitottaMost } from '../../fiok/bevaltasKeres'
 import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
 
 import MarkaLogo from './MarkaLogo'
+import { partnerSorrend } from '../../partner'
 const KULCS = 'sq-ajandek-popup'
 /** Bezaras utan ennyi ideig nem jon fel ujra: egy nap. */
 const SZUNET = 24 * 60 * 60 * 1000
@@ -65,7 +66,11 @@ function Ablak({ onBezar }: { onBezar: () => void }) {
   const most = Date.now()
   const ajanlatok = (kinalat?.ajanlatok ?? [])
     .filter((a) => a.tipus === 'welcome')
-    .sort((x, y) => Number(ajandekAllapot(x, most) !== 'szabad') - Number(ajandekAllapot(y, most) !== 'szabad'))
+    .sort(
+      (x, y) =>
+        Number(ajandekAllapot(x, most) !== 'szabad') - Number(ajandekAllapot(y, most) !== 'szabad') ||
+        partnerSorrend(x.partner_slug) - partnerSorrend(y.partner_slug),
+    )
   const valaszthatok = ajanlatok.filter((a) => ajandekAllapot(a, most) === 'szabad')
 
   useEffect(() => {

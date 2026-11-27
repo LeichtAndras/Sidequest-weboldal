@@ -1,3 +1,4 @@
+import partnersData from './data/partners.json'
 import type { Partner } from './types'
 
 /** Ennyi napig szamit ujnak egy partner a felvetel datumatol. */
@@ -31,3 +32,12 @@ export function foglalos(partner: Partner) {
     (partner.booking === 'ajanlott' && Boolean(partner.bookingNote?.trim() || partner.foglalasLepes?.trim()))
   )
 }
+
+const SORREND = new Map((partnersData as Partner[]).map((p) => [p.slug, p.sorrend ?? Number.MAX_SAFE_INTEGER]))
+
+/** A partner helye a listakban (partners.json "sorrend"); ismeretlen hely a vegere. */
+export const partnerSorrend = (slug: string) => SORREND.get(slug) ?? Number.MAX_SAFE_INTEGER
+
+/** Rendezes a "sorrend" szam szerint (stabil: azonos vagy hianyzo szamnal marad az eredeti sorrend). */
+export const sorrendSzerint = (a: Pick<Partner, 'slug'>, b: Pick<Partner, 'slug'>) =>
+  partnerSorrend(a.slug) - partnerSorrend(b.slug)

@@ -2,6 +2,12 @@ export type Partner = {
   name: string
   /** URL resz a megosztashoz, pl. "magic-rooms". Innen jon a /magic-rooms/ cim. */
   slug: string
+  /**
+   * Helye a fooldali partnerlistaban (1 = elso). Egy szam atirasaval
+   * valtoztathato; a regisztracios / ajandek listak is ezt kovetik. A Mai
+   * Quest valasztasa nem ezt, hanem a partners.json eredeti sorrendjet nezi.
+   */
+  sorrend?: number
   /** A felvetel datuma, pl. "2026-10-15". Ures: nem uj partner. */
   addedDate?: string
   discount: string

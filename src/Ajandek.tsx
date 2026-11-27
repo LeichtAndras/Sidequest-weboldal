@@ -21,6 +21,7 @@ import AjandekFoglalas from './components/fiok/AjandekFoglalas'
 import { visszaCim, visszaOlvasasa, visszaTorlese } from './fiok/vissza'
 
 import MarkaLogo from './components/fiok/MarkaLogo'
+import { partnerSorrend } from './partner'
 /**
  * A welcome ajandek valasztasa. Regisztracio utan ide jon a user, es a
  * Fiokom oldalrol is elerheto, amig nem valasztott. Ugyanazok a kartyak es
@@ -152,7 +153,11 @@ export default function Ajandek() {
   // Az ajandek sosem tunik el: a nem valaszthatok szurken a lista vegere kerulnek
   const ajanlatok = (kinalat?.ajanlatok ?? [])
     .filter((a) => a.tipus === 'welcome')
-    .sort((x, y) => Number(allapotA(x) !== 'szabad') - Number(allapotA(y) !== 'szabad'))
+    .sort(
+      (x, y) =>
+        Number(allapotA(x) !== 'szabad') - Number(allapotA(y) !== 'szabad') ||
+        partnerSorrend(x.partner_slug) - partnerSorrend(y.partner_slug),
+    )
   const max = legnagyobbSzazalek(ajanlatok)
   const betolt =
     fiok.allapot === 'ismeretlen' ||

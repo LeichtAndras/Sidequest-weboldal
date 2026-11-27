@@ -18,18 +18,16 @@ import Milestone from './components/Milestone'
 import { InstagramIcon, TikTokIcon } from './components/Icons'
 import type { Partner } from './types'
 import { slugFromPath } from './site'
-import { ujPartner } from './partner'
+import { sorrendSzerint } from './partner'
 
 const nyersPartnerek = partnersData as Partner[]
 
 /**
- * Az ujonnan felvett helyek a lista elejere kerulnek, a tobbi sorrendje
- * valtozatlan marad. A rendezes stabil, igy az azonos csoportba esok
- * megtartjak az eredeti sorrendjuket.
+ * A fooldali lista sorrendje fix: a partners.json "sorrend" szama szerint
+ * (egy szam atirasaval valtoztathato). Az uj helyek "ÚJ" cimkeje marad, de
+ * mar nem ugranak elore.
  */
-const partners = [...nyersPartnerek].sort(
-  (a, b) => Number(ujPartner(b)) - Number(ujPartner(a)),
-)
+const partners = [...nyersPartnerek].sort(sorrendSzerint)
 
 // A szuro gombok sorrendje az eredeti listat koveti, nem az uj partnereket.
 const categories = [...new Set(nyersPartnerek.map((partner) => partner.category))]
