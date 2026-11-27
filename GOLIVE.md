@@ -72,6 +72,9 @@ a következő betöltéskor vált.
 3. [ ] Egy valódi BEVÁLTOM (pl. Baltadobálás belépés nélkül) a pultnál.
 4. [ ] Az admin oldalon (`/admin/`, Mérés) megjelenik a beváltás: idő,
    partner, típus, kód (BD-…), létszám.
+5. [ ] Újraregisztrálok (a régi fiókom 2026-11-27 este törölve lett), és ha
+   kell, tesztelő jelölés: az SQL-t előbb megmutatod, csak az OK-om után fut
+   (`update public.profiles set tesztelo = true where id = (select id from auth.users where email = '<az e-mail címem>');`).
 
 ### Élesítés után
 
