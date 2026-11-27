@@ -17,7 +17,7 @@ const fotok: Fotó[] = [
   { src: '/images/fal/sugar-bowling.jpg', alt: 'Sugár Bowling, bowlingpálya Budapesten', bal: '30%', teto: '0px', szeles: '34%', dolt: 4, reteg: 2, szalagDolt: 8 },
   { src: '/images/fal/timeheist.jpg', alt: 'TimeHeist, szabadulószoba Budapesten', bal: '63%', teto: '14px', szeles: '32%', dolt: -5, reteg: 1, szalagDolt: 14 },
   { src: '/images/fal/baltadobalas.jpg', alt: 'Baltadobálás, élményhely Budapesten', bal: '4%', teto: '128px', szeles: '31%', dolt: 6, reteg: 2, szalagDolt: -8 },
-  { src: '/images/fal/leonoria.jpg', alt: 'Leonoria Kvízbox, kvízjáték Budapesten', bal: '36%', teto: '150px', szeles: '30%', dolt: -4, reteg: 1, szalagDolt: 10 },
+  { src: '/images/fal/leonoria-uj.jpg', alt: 'Leonoria Kvízbox, kvízjáték Budapesten', bal: '36%', teto: '150px', szeles: '30%', dolt: -4, reteg: 1, szalagDolt: 10 },
   { src: '/images/fal/basebar.jpg', alt: 'Base Bar, bár Budapesten', bal: '66%', teto: '136px', szeles: '30%', dolt: 8, reteg: 2, szalagDolt: -14 },
 ]
 

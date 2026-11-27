@@ -6,6 +6,8 @@
  * mert a rajtuk levo szoveg es logo nem eshet le a szelen.
  *
  * Futtatas: npm run helyszinek
+ * Csak egy hely ujrageneralasa (a tobbi kep erintetlen marad):
+ *   npm run helyszinek -- leonoria-kvizbox
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
@@ -27,7 +29,9 @@ const HELYSZINEK = {
   'timeheist': { forras: 'timeheist.jpg', fokusz: 0.38 },
   'szelfimuzeum': { forras: 'szelfimuzeum.jpg', fokusz: 0.42 },
   'baltadobalas': { forras: 'baltadobalas-uj.jpg', fokusz: 0.45 },
-  'leonoria-kvizbox': { forras: 'leonoria-kvizbox-v2.jpg', fokusz: 0.45 },
+  // Allo kep (2026-11-27): a ket arc a kep kb. 30-45%-anal, a felemelt ujj es
+  // a varazslosuveg is belefer; a 0.35 ugyanaz, mint az "object-position: center 35%"
+  'leonoria-kvizbox': { forras: 'leonoria-uj.jpg', fokusz: 0.35 },
   'base-bar': { forras: 'base-bar-v2.jpg', fokusz: 0.45 },
   'pixity': { forras: 'pixity-v2.jpg', fokusz: 0.5, fenyero: 1.18, kontraszt: 1.08 },
   // A forras mar a bekeretezett rajzrol levagott 4:3-as resz, keret es fal
@@ -53,8 +57,11 @@ await mkdir(CEL, { recursive: true })
 
 const partnerek = JSON.parse(await readFile('src/data/partners.json', 'utf8'))
 const nevek = {}
+// Ha a parancssorban helyneveket adunk meg, csak azok keszulnek el
+const csak = process.argv.slice(2)
 
 for (const [slug, be] of Object.entries(HELYSZINEK)) {
+  if (csak.length > 0 && !csak.includes(slug)) continue
   const kep = sharp(`${FORRAS}/${be.forras}`)
   const { width, height } = await kep.metadata()
   const keret = vagas(width, height, be.fokusz)
@@ -101,7 +108,7 @@ const PANELKEPEK = {
 const PANEL_CEL = 'public/partnerkepek'
 await mkdir(PANEL_CEL, { recursive: true })
 
-for (const [nev, forras] of Object.entries(PANELKEPEK)) {
+for (const [nev, forras] of Object.entries(csak.length > 0 ? {} : PANELKEPEK)) {
   const { width, height } = await sharp(`${FORRAS}/${forras}`).metadata()
   for (const szeles of MERETEK) {
     const puffer = await sharp(`${FORRAS}/${forras}`)
