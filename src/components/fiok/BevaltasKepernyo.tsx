@@ -72,7 +72,7 @@ type Props = {
  * A tobbi ablakkal azonos marka hatteren, az oldal kartya-stilusaval (krem,
  * sotetkek korvonal, kemeny eltolt arnyek), gorgetes nelkul (360x640-en is):
  *   felso sor: kis logo, bezaras (krem kor)
- *   a hely fotoja (kitolti a maradek helyet, 180-300px), a nev a bal felso
+ *   a hely fotoja (kitolti a maradek helyet, 180-420px), a nev a bal felso
  *   sarokban; a kedvezmeny a MAI QUEST felirat stilusaban a foto also
  *   szelere log; alatta egy sorban a letszam / vegosszeg pirula (ha van) es
  *   "1 kód / foglalás", majd a feltetel
