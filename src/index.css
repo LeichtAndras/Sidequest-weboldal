@@ -6474,17 +6474,47 @@ html[data-bg="feher"] .drop-oldal .oldal-hatter::after {
   height: 100dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--marka-hatter);
+  /* A minta kulon retegen (::before), hogy lassan uszhasson; itt az atmenet */
+  background: var(--marka-szinatmenet);
   color: var(--kk-sotet);
   font-family: var(--font-sans);
 }
 
-/* A regi grafitis fal mellett (?bg=off) egyszinu sotet */
+/* A logo minta: nagyon lassan, atlosan uszik (30 mp alatt egy csempenyi,
+   igy a kor hezag nelkul ismetlodik). Kepernyokep ellen: az elo kepernyon
+   mozog. Csak transform, a tartalom alatta all. */
+.kk::before {
+  content: "";
+  position: fixed;
+  inset: -160px;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--marka-minta);
+  will-change: transform;
+  animation: kk-minta 30s linear infinite;
+}
+
+@keyframes kk-minta {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(170px, 150px, 0);
+  }
+}
+
+/* A regi grafitis fal mellett (?bg=off) egyszinu sotet, minta nelkul */
 html:not([data-bg="feher"]) .kk {
   background: var(--kk-sotet);
 }
 
+html:not([data-bg="feher"]) .kk::before {
+  display: none;
+}
+
 .kk-belso {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   max-width: 480px;
@@ -6858,6 +6888,17 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
   background-color: #d5dade;
 }
 
+/* Lejart: a minta megall (es eltunik a szurke hatterrol), a foto 0.4 mp
+   alatt elszurkul; mas nem mozdul */
+.kk-lejart::before {
+  animation-play-state: paused;
+  opacity: 0;
+}
+
+.kk-foto {
+  transition: filter 0.4s ease;
+}
+
 .kk-lejart .kk-foto {
   filter: grayscale(1);
 }
@@ -7067,4 +7108,55 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
   min-width: 0;
   font-size: 4.4cqw;
   letter-spacing: 0.04em;
+}
+
+/* =====================================================================
+ * Kodkepernyo megnyitasa (egyszer, kb. 500 ms): a foto-kartya es az elo
+ * kartya alulrol beuszik (12px + atlatszosag, 80 ms elteressel), a
+ * kedvezmeny "pecsetkent" erkezik (1.15x -> 1x, ease-out, rugozas nelkul).
+ * Csak transform es opacity.
+ * ===================================================================== */
+.kk-foto-sav {
+  animation: kk-beuszik 0.42s ease-out both;
+}
+
+.kk-elo-kartya {
+  animation: kk-beuszik 0.42s ease-out 80ms both;
+}
+
+.kk-kedvezmeny {
+  animation: kk-pecset 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) 0.16s both;
+}
+
+@keyframes kk-beuszik {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kk-pecset {
+  from {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Csokkentett mozgas: nincs beuszas, pecset es minta-uszas (a fenycsik
+   mar korabban ki van kapcsolva); csak a pulzalo pont es a csik mozog */
+@media (prefers-reduced-motion: reduce) {
+  .kk-foto-sav,
+  .kk-elo-kartya,
+  .kk-kedvezmeny,
+  .kk::before {
+    animation: none;
+  }
 }
