@@ -48,11 +48,14 @@ create function pg_temp.utolso(p_nev text, p_ajanlat bigint) returns uuid langua
 $$;
 
 -- A user (tesztelo) fiokja, a vegso takaritas-ellenorzeshez
-create temp table en on commit drop as
-  select user_id as id from public.claims where rovid_kod = 'T97H' and tipus = 'welcome' and user_id is not null limit 1;
+-- (A user fiokja 2026-11-27 este torolve lett; a tesztelo jeloles
+-- ellenorzesehez a tranzakcion belul egy ideiglenes tesztelo fiok kell.)
+create temp table en (id uuid) on commit drop;
 
--- Az indulaskori allapot: a user (tesztelo) Pixity valasztasa a 23:55-os takaritassal torlodik
+-- Az indulaskori allapot, ahogy a 23:55-os takaritas utan lesz: a tesztelok
+-- (koztuk a user Pixity valasztasa) es a fiok nelkuli teszt igenylesek nelkul
 delete from public.claims c using public.profiles p where p.id = c.user_id and p.tesztelo;
+delete from public.claims where user_id is null and not anonim;
 
 -- ---------------------------------------------------------------------
 -- 0. Ejfel elott (valodi ido): nem tesztelonek semmi
@@ -194,9 +197,9 @@ select pg_temp.r('Padel igenyles jan. 10. utan', 'lezarult', pg_temp.st(public.d
 select public.kattintas_naplo('baltadobalas', 'foglalas');
 select public.kattintas_naplo('pixity', 'masolas');
 select pg_temp.mint('b4');
-select pg_temp.r('Balta 50% ajandek beváltás (szimulalt kedd)', 'ok', (
-  with x as (update public.claims set bevaltva = now() where id = pg_temp.utolso('b4', pg_temp.of('baltadobalas-welcome-2026-11')) returning 1)
-  select case when exists (select 1 from x) then 'ok' else 'hiba' end));
+update public.claims set bevaltva = now() where id = pg_temp.utolso('b4', pg_temp.of('baltadobalas-welcome-2026-11'));
+select pg_temp.r('Balta 50% ajandek beváltás (szimulalt kedd)', 'ok',
+  (select case when bevaltva is not null then 'ok' else 'hiba' end from public.claims where id = pg_temp.utolso('b4', pg_temp.of('baltadobalas-welcome-2026-11'))));
 insert into public.adminok (email) values ('admin-teszt@example.invalid') on conflict do nothing;
 select pg_temp.mint('admin-teszt');
 create temp table m on commit drop as select public.admin_meres((now() at time zone 'Europe/Budapest')::date) as j;
@@ -243,13 +246,19 @@ select pg_temp.r('Admin napi: a tegnap 23:30-as a tegnapi budapesti napon', 'tru
 -- 13. A 23:55-os takaritas (a valodi fuggveny): a tesztelo jeloles marad,
 --     csak a sorok torlodnek
 -- ---------------------------------------------------------------------
+insert into en select pg_temp.fiok('en-tesztelo');
+update public.profiles set tesztelo = true where id in (select id from en);
 insert into public.claims (user_id, offer_id, partner_slug, tipus, szoveg, bevaltva, lejarat)
 select en.id, pg_temp.alap('pixity'), 'pixity', 'alap', 'teszt', now(), now() + interval '7 days' from en;
-select pg_temp.r('Takaritas elott: a fiokomnak van sora', 'true', (select (count(*) > 0)::text from public.claims c join en on en.id = c.user_id));
+select pg_temp.r('Takaritas elott: a tesztelo fioknak van sora', 'true', (select (count(*) > 0)::text from public.claims c join en on en.id = c.user_id));
 select public.indulas_takaritas();
-select pg_temp.r('Takaritas utan: a soraim torolve', '0', (select count(*)::text from public.claims c join en on en.id = c.user_id));
-select pg_temp.r('Takaritas utan: a tesztelo jelolesem megmaradt', 'true', (select p.tesztelo::text from public.profiles p join en on en.id = p.id));
-select pg_temp.r('Takaritas utan: maradt igenyles (mind teszt volt)', '0', (select count(*)::text from public.claims));
+select pg_temp.r('Takaritas utan: a tesztelo sorai torolve', '0', (select count(*)::text from public.claims c join en on en.id = c.user_id));
+select pg_temp.r('Takaritas utan: a tesztelo jeloles megmaradt', 'true', (select bool_and(p.tesztelo)::text from public.profiles p join en on en.id = p.id));
+select pg_temp.r('Takaritas utan: tesztelo, fiok nelkuli es anonim sor nem maradt', '0',
+  (select count(*)::text from public.claims c
+   where c.user_id is null or exists (select 1 from public.profiles p where p.id = c.user_id and p.tesztelo)));
+select pg_temp.r('Takaritas utan: a nem tesztelo fiokok sorai megmaradnak (a teszt ideiglenes fiokjai)', 'true',
+  (select (count(*) > 0)::text from public.claims c join f on f.id = c.user_id));
 select pg_temp.r('Takaritas utan: naplo sor', 'takaritas', (select lepes from public.indulas_naplo order by id desc limit 1));
 
 select json_agg(json_build_object('n', n, 'eset', eset, 'vart', vart, 'kapott', kapott, 'rendben', rendben) order by n) as eredmeny,
