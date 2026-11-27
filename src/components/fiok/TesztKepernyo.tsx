@@ -6,7 +6,7 @@ import type { AktivBevaltas } from '../../fiok/fiok'
  * CSAK a fejlesztoi szerveren (npm run dev, lasd App.tsx): a kasszai
  * kepernyo kitalalt adattal, hogy valodi beváltás nelkul lehessen nezni.
  *
- *   ?kepernyo=alap | mq | mqszoveg | welcome | drop | perc | lejart | regi | anonim | feltetel | letszam | ar
+ *   ?kepernyo=alap | mq | mqszoveg | welcome | drop | perc | lejart | regi | anonim | feltetel | letszam | leonoria | ar
  *   (az alap nevben direkt "ANdris": a kepernyo nagybetusito formazasat mutatja)
  */
 const ESETEK: Record<string, Omit<AktivBevaltas, 'lejarat' | 'eltolas'> & { hatra: number }> = {
@@ -30,6 +30,7 @@ const ESETEK: Record<string, Omit<AktivBevaltas, 'lejarat' | 'eltolas'> & { hatr
   feltetel: { id: 't10', partner: 'SugárMozi', tipus: 'alap', szoveg: '20% kedvezmény', jelveny: '20%', keresztnev: 'andris', rovidKod: 'SM-021', hatra: 297 },
   // Plusz mezo a kod alatt (partners.json extraField)
   letszam: { id: 't11', partner: 'Baltadobálás', tipus: 'alap', szoveg: '25% kedvezmény', jelveny: '25%', keresztnev: 'Andris', rovidKod: 'BD-014', hatra: 297, extra: { tipus: 'letszam', ertek: 4 } },
+  leonoria: { id: 't13', partner: 'Leonoria Kvízbox', tipus: 'alap', szoveg: '10% kedvezmény', jelveny: '10%', keresztnev: 'Andris', rovidKod: 'LK-012', hatra: 297, extra: { tipus: 'letszam', ertek: 2 } },
   ar: { id: 't12', partner: 'Yoáron', tipus: 'alap', szoveg: '10% kedvezmény', jelveny: '10%', keresztnev: 'Andris', rovidKod: 'YO-007', hatra: 297, extra: { tipus: 'ar', ertek: 12500 } },
   regi: { id: 't8', partner: 'Sugár Bowling', tipus: 'alap', szoveg: '20% kedvezmény', jelveny: '20%', keresztnev: 'Andris', rovidKod: 'K7QM', hatra: 297 },
 }

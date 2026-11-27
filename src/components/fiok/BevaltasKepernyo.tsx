@@ -72,9 +72,10 @@ type Props = {
  * A tobbi ablakkal azonos marka hatteren, az oldal kartya-stilusaval (krem,
  * sotetkek korvonal, kemeny eltolt arnyek), gorgetes nelkul (360x640-en is):
  *   felso sor: kis logo, bezaras (krem kor)
- *   a hely fotoja a nevvel
- *   a kedvezmeny nagyban, a MAI QUEST felirat stilusaban; alatta
- *   "1 kód / foglalás", a feltetel, es ha van, a letszam / vegosszeg pirula
+ *   a hely fotoja (kitolti a maradek helyet, 180-300px), a nev a bal felso
+ *   sarokban; a kedvezmeny a MAI QUEST felirat stilusaban a foto also
+ *   szelere log; alatta egy sorban a letszam / vegosszeg pirula (ha van) es
+ *   "1 kód / foglalás", majd a feltetel
  *   az elo kartya: pulzalo pont + datum, masodpercre jaro ora, 5 perc alatt
  *   fogyo csik, atuszo fenycsik (kepernyokep ellen), es perforacio alatt az
  *   azonosito (belepve mellette kicsiben a nev)
@@ -180,18 +181,23 @@ export default function BevaltasKepernyo({ bevaltas, onBezar }: Props) {
               </span>
               <span className="kk-kedvezmeny-elso">{kedvezmeny}</span>
             </p>
-            <p className="kk-kicsi">{maiQuest ? `Mai Quest${extra ? ` · ${extra}` : ''} · ` : ''}1 kód / foglalás</p>
-            {feltetel ? <p className="kk-kicsi kk-feltetel">{feltetel}</p> : null}
-            {pluszAdat ? (
-              <p
-                className="kk-plusz"
-                aria-label={
-                  pluszAdat.tipus === 'letszam' ? `${pluszAdat.ertek} fő` : `Végösszeg: ${extraFelirat(pluszAdat)}`
-                }
-              >
-                {extraFelirat(pluszAdat)}
+            {/* Egy sor: a letszam / vegosszeg pirula (ha van), mellette kicsiben "1 kód / foglalás" */}
+            <div className="kk-sor">
+              {pluszAdat ? (
+                <p
+                  className="kk-plusz"
+                  aria-label={
+                    pluszAdat.tipus === 'letszam' ? `${pluszAdat.ertek} fő` : `Végösszeg: ${extraFelirat(pluszAdat)}`
+                  }
+                >
+                  {extraFelirat(pluszAdat)}
+                </p>
+              ) : null}
+              <p className="kk-kicsi kk-egy-kod">
+                {maiQuest ? `Mai Quest${extra ? ` · ${extra}` : ''} · ` : ''}1 kód / foglalás
               </p>
-            ) : null}
+            </div>
+            {feltetel ? <p className="kk-kicsi kk-feltetel">{feltetel}</p> : null}
           </div>
 
           {/* 4. Az elo kartya */}

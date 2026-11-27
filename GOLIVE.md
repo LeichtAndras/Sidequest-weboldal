@@ -35,16 +35,16 @@ A push előtt meg kell mutatni:
       - Képernyőkép mindkettőről.
 - [ ] Belépett tesztelőként `?uj=1`-gyel az új rendszer látszik.
 
-## Indulás: 2026. nov. 28. (szombat), frissítve 2026-11-27
+## Indulás: 2026. nov. 27. (péntek) este, frissítve 2026-11-27
 
-**Push csak a user „mehet élesbe” üzenete után.** Addig minden lokálisan, az
+**Élesítés péntek este, csak a user „mehet élesbe” üzenete után.** Addig minden lokálisan, az
 `uj-design` ágon. A push azonnal élesít (GitHub Actions → GitHub Pages, kb.
 1 perc); preview deploy nincs.
 
 ### Mi megy ki
 
 A `main`-re az `uj-design` ág kerül (benne a `kedvezmeny-rendszer` ág is):
-38 commit a `main` (`ce6fe4a`) felett, plusz egy merge commit.
+a `main` (`ce6fe4a`) feletti összes commit (`git log origin/main..uj-design`, 2026-11-27-én 39), plusz egy merge commit.
 
 - **Új kedvezményrendszer** (fiók, beváltás a weboldalon, üdvözlő ajándék,
   drop, Fiókom, admin lista CSV-vel, kasszai kódképernyő).
@@ -85,12 +85,14 @@ kezdő dátum: a push az indulás.
 ### Sorrend
 
 1. [ ] **Teszt adatok törlése**: `supabase/teszt_torles.sql` (a user
-   OK-jával): előbb a 0. rész (csak olvas), aztán rollbackes próba, aztán
-   futtatás. Ellenőrzés a 2. résszel: maradt igénylés 0, Pixity 40% szabad
+   2026-11-27-én jóváhagyta; péntek este, **közvetlenül az élesítés előtt**
+   fut, korábban nem): előbb a 0. rész (csak olvas), aztán rollbackes
+   próba, aztán futtatás. Ellenőrzés a 2. résszel: maradt igénylés 0, Pixity 40% szabad
    = 4, Baltadobálás 50% szabad = 10.
 2. [ ] **A `main` behúzása**: `git switch uj-design && git merge origin/main`.
    Ütközés a `src/data/partners.json`-ban (a `ce6fe4a` TimeHeist-leírás):
-   a feloldás az `uj-design` változata, abban már ugyanez a leírás van
+   a feloldás az `uj-design` változata (a user jóváhagyta), abban már
+   ugyanez a leírás van
    (`git checkout --ours src/data/partners.json && git add … && git commit`).
 3. [ ] **Build és ellenőrzés** (lásd D): `npm run build`, a helyi build
    `vite preview --host`-tal, képernyőképek 393 és 1280 px-en.

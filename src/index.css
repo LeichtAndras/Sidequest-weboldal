@@ -6494,14 +6494,15 @@ html:not([data-bg="feher"]) .kk {
   padding: calc(env(safe-area-inset-top) + 6px) 23px calc(env(safe-area-inset-bottom) + 16px) 16px;
 }
 
-/* A fejlec alatti resz: fuggolegesen kozepen, egyenletes kozokkel */
+/* A fejlec alatti resz: a felso sor alatt kezdodik, egyenletes 14px-es
+   kozokkel; a foto kitolti a maradek helyet, igy nincs ures sav */
 .kk-tartalom {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: var(--kk-koz);
-  padding: var(--kk-koz) 0 7px;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 14px 0 7px;
 }
 
 /* 1. Felso sor: kis logo, bezaras */
@@ -6546,8 +6547,9 @@ html:not([data-bg="feher"]) .kk {
 /* 2. A hely fotoja a nevvel */
 .kk-foto-sav {
   position: relative;
-  flex: none;
-  height: clamp(84px, 14svh, 120px);
+  flex: 1 1 auto;
+  min-height: 180px;
+  max-height: 300px;
   overflow: hidden;
   border: 3px solid var(--kk-sotet);
   border-radius: 16px;
@@ -6563,18 +6565,20 @@ html:not([data-bg="feher"]) .kk {
   object-fit: cover;
 }
 
+/* Sotet atmenet a foto tetejen: ezen olvashato a nev */
 .kk-foto-sav::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(5, 32, 46, 0.8) 0%, rgba(5, 32, 46, 0) 70%);
+  background: linear-gradient(to bottom, rgba(5, 32, 46, 0.8) 0%, rgba(5, 32, 46, 0) 45%);
 }
 
+/* A nev a bal felso sarokban (alul a kedvezmeny log ra) */
 .kk-nev {
   position: absolute;
   left: 14px;
   right: 14px;
-  bottom: 10px;
+  top: 12px;
   z-index: 1;
   margin: 0;
   font-family: var(--font-display);
@@ -6587,7 +6591,11 @@ html:not([data-bg="feher"]) .kk {
 
 /* 3. A kedvezmeny, a MAI QUEST felirat stilusaban: feher kitoltes, vekony
    vilagoskek es vastag sotetkek korvonal, kemeny arnyek; egyenesen */
+/* A kedvezmeny a foto also szelere log (kb. fele a foton, fele alatta) */
 .kk-kedvezmeny-resz {
+  position: relative;
+  z-index: 2;
+  margin-top: calc(-0.5 * var(--kk-xl) - 14px);
   text-align: center;
 }
 
@@ -6641,9 +6649,22 @@ html:not([data-bg="feher"]) .kk {
 }
 
 /* Letszam / vegosszeg: krem pirula, sotetkek korvonal es szoveg */
+/* Egy sor: pirula + "1 kód / foglalás", kozepen */
+.kk-sor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.kk-egy-kod {
+  margin: 0;
+}
+
 .kk-plusz {
   display: inline-block;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 2px 20px;
   border: 3px solid var(--kk-sotet);
   border-radius: 999px;
