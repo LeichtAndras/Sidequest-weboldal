@@ -7161,6 +7161,30 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
   }
 }
 
+/* Fiókom: tesztelo eszkoz (csak tesztelonek latszik) */
+.fk-teszt {
+  margin: 1.2rem 0;
+  padding: 0.9rem 1rem;
+  border: 2px dashed rgba(11, 27, 58, 0.35);
+  border-radius: 14px;
+}
+
+.fk-teszt-cim {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bg-szoveg-2, rgba(255, 255, 255, 0.75));
+}
+
+.fk-teszt-uzenet {
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--bg-szoveg, #ffffff);
+}
+
 /* ----- Ismetelheto drop (pl. Padel King) ----- */
 
 /* Tobb feltetel a drop kartyajan: rovid lista, ugyanabban a stilusban */

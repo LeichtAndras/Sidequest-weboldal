@@ -15,6 +15,7 @@ import {
   fiokTorlese,
   igenylesekBetoltese,
   kijelentkezes,
+  tesztBevaltasokTorlese,
   marketingBeallitasa,
   useFiok,
   welcomeAllapot,
@@ -484,8 +485,45 @@ function Beallitasok({ email, tippek }: { email: string | null; tippek: boolean 
         </p>
       ) : null}
       {tippek ? <HetiTippek /> : null}
+      <TesztVisszaallitas />
       <FiokMuveletek />
     </section>
+  )
+}
+
+/**
+ * Csak tesztelonek: a sajat igenylesek es beváltások torlese, hogy ujra
+ * bevalthasson (a napi limit is nullazodik) es ujra valaszthasson ajandekot.
+ */
+function TesztVisszaallitas() {
+  const fiok = useFiok()
+  const [dolgozik, setDolgozik] = useState(false)
+  const [uzenet, setUzenet] = useState<string | null>(null)
+  if (!fiok.tesztelo) return null
+  const torol = async () => {
+    setDolgozik(true)
+    setUzenet(null)
+    try {
+      const db = await tesztBevaltasokTorlese()
+      setUzenet(`Kész: ${db} igénylés törölve. Újra beválthatsz és választhatsz ajándékot.`)
+    } catch (h) {
+      setUzenet(h instanceof FiokHiba ? h.message : 'Nem sikerült a törlés.')
+    } finally {
+      setDolgozik(false)
+    }
+  }
+  return (
+    <div className="fk-teszt">
+      <p className="fk-teszt-cim">Teszt (csak tesztelő látja)</p>
+      <button type="button" className="fk-gomb-szellem" onClick={() => void torol()} disabled={dolgozik}>
+        {dolgozik ? 'Pillanat...' : 'Beváltásaim törlése'}
+      </button>
+      {uzenet ? (
+        <p className="fk-teszt-uzenet" role="status">
+          {uzenet}
+        </p>
+      ) : null}
+    </div>
   )
 }
 

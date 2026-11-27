@@ -603,6 +603,22 @@ export type AdminBevaltas = {
   vegosszeg?: number | null
 }
 
+/**
+ * Tesztelonek: a sajat igenylesei es beváltásai torlese (supabase/teszt_reset.sql),
+ * hogy ujra bevalthasson es ujra valaszthasson ajandekot. Visszaadja, hany
+ * sor torlodott.
+ */
+export async function tesztBevaltasokTorlese(): Promise<number> {
+  const sb = await sbKliens()
+  const { data, error } = await sb.rpc('teszt_bevaltasok_torlese')
+  if (error) throw new FiokHiba('Nem sikerült a törlés (lehet, hogy a szerveren még nincs bekapcsolva).')
+  const v = data as { statusz?: string; torolve?: number } | null
+  if (v?.statusz !== 'ok') throw new FiokHiba(v?.statusz === 'nem_tesztelo' ? 'Ez csak tesztelő fióknak működik.' : 'Nem sikerült a törlés.')
+  void kinalatFrissitese()
+  await igenylesekBetoltese()
+  return v.torolve ?? 0
+}
+
 /** Admin: egy hely beváltásai egy honapban (a honap barmelyik napja jo). */
 export async function adminBevaltasok(
   partner: string,
