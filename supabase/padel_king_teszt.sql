@@ -6,7 +6,7 @@
 --    (igenyles, beváltás, PK- sorszam, keret). A valodi fuggvenyeket hivja
 --    az elso tesztelo fiok neveben (auth.uid() a request.jwt.claims-bol).
 --    Teszt felulirasok, csak a tranzakcion belul:
---      - hetkoznap a beváltáshoz a drop napkorlatja ideiglenesen ki
+--      - a beváltáshoz a drop napkorlatja ideiglenesen ki (barmelyik napon fusson)
 --      - a 24 oras varakozas atugrasa: a beváltás idejet 24 oraval visszatesszuk
 --    Az eredmeny egy JSON lista, lepesenkent.
 --
@@ -43,10 +43,11 @@ select '3. lejarat: igenyles + 7 nap, legkesobb jan. 15.',
 insert into naplo (lepes, eredmeny)
 select '4. ujabb igenyles aktiv kod mellett (van_aktiv)', public.drop_igenyles(current_setting('sq.ajanlat')::bigint);
 
--- Hetkoznap tiltva, hetvege engedve (rogzitett idopontokkal, barmelyik napon fut)
+-- Hetfo-csutortok tiltva, pentek-vasarnap engedve (rogzitett idopontokkal, barmelyik napon fut)
 insert into naplo (lepes, eredmeny)
-select '5. beváltás: pentek dec. 4. / szombat dec. 5. / vasarnap dec. 6.',
+select '5. beváltás: csutortok dec. 3. / pentek dec. 4. / szombat dec. 5. / vasarnap dec. 6. / jan. 16.',
   (select json_build_object(
+     'csutortok', coalesce(public.bevaltas_tilto(o, c, '2026-12-03 12:00 Europe/Budapest'), 'beváltható'),
      'pentek', coalesce(public.bevaltas_tilto(o, c, '2026-12-04 12:00 Europe/Budapest'), 'beváltható'),
      'szombat', coalesce(public.bevaltas_tilto(o, c, '2026-12-05 12:00 Europe/Budapest'), 'beváltható'),
      'vasarnap', coalesce(public.bevaltas_tilto(o, c, '2026-12-06 12:00 Europe/Budapest'), 'beváltható'),
@@ -56,11 +57,7 @@ select '5. beváltás: pentek dec. 4. / szombat dec. 5. / vasarnap dec. 6.',
    where o.id = current_setting('sq.ajanlat')::bigint and c.user_id = auth.uid()
    order by c.igenyelve desc limit 1);
 
-insert into naplo (lepes, eredmeny)
-select '6. beváltás most (hetkoznap: ma_nem_ervenyes)',
-  public.igenyles_bevaltas((select id from public.claims where user_id = auth.uid() and offer_id = current_setting('sq.ajanlat')::bigint order by igenyelve desc limit 1));
-
--- Teszt feluliras: a napkorlat ki, hogy hetkoznap is be lehessen valtani
+-- Teszt feluliras: a napkorlat ki, hogy hetfotol csutortokig is be lehessen valtani
 update public.offers set napok = null where id = current_setting('sq.ajanlat')::bigint;
 
 insert into naplo (lepes, eredmeny)

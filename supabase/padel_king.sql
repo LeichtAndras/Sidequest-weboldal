@@ -23,7 +23,7 @@
 --      A regi drop viselkedese valtozatlan.
 --   5. kinalat(): +varakozas_ora mezo. Mas nem valtozik.
 --   6. Adatok: a partner (PK elotag, uj_bevaltas = false) es a drop
---      (25%, 20 db, szombat-vasarnap, 7 nap, legkesobb jan. 15.).
+--      (25%, 20 db, pentek-szombat-vasarnap, 7 nap, legkesobb jan. 15.).
 --
 -- A fuggvenyek az elo valtozatbol indulnak (supabase/indulas.sql; a
 -- 2026-11-27-i md5 ellenorzes szerint az adatbazisban pontosan az fut).
@@ -295,11 +295,10 @@ on conflict (slug) do update set
   active = true,
   updated_at = now();
 
--- A drop: 25% a palyafoglalasbol, 20 db, csak szombat-vasarnap valthato be.
--- A kod az igenylestol 7 napig ervenyes, de legkesobb jan. 15. 23:59:59.
--- Igenyelni jan. 10-en (vasarnap) ejfelig lehet: az utolso hetvege, utana
--- mar nem lenne olyan nap, amikor a kod beváltható. Egyszerre egy aktiv
--- kod; hasznalat vagy lejarat utan 24 ora varakozas.
+-- A drop: 25% a palyafoglalasbol, 20 db, csak pentektol vasarnapig valthato
+-- be. A kod az igenylestol 7 napig ervenyes, de legkesobb jan. 15. 23:59:59
+-- (pentek, meg beváltható nap); igenyelni is eddig lehet. Egyszerre egy
+-- aktiv kod; hasznalat vagy lejarat utan 24 ora varakozas.
 insert into public.offers
   (nev, tipus, partner_slug, szoveg, jelveny, mod, keret, ervenyes_nap, napok,
    drop_kezdes, drop_vege, bevalthato_ig, feltetel, varakozas_ora)
@@ -312,11 +311,11 @@ values (
   'helyszini',
   20,
   7,
-  array[6, 7],
+  array[5, 6, 7],
   '2026-11-27 00:00 Europe/Budapest',
-  '2027-01-10 23:59:59 Europe/Budapest',
   '2027-01-15 23:59:59 Europe/Budapest',
-  E'Csak hétvégi (szombat, vasárnap) foglalásra, január 15-ig.\nFoglalásonként egy kód használható.\nA kód az igényléstől 7 napig érvényes.',
+  '2027-01-15 23:59:59 Europe/Budapest',
+  E'Csak pénteki, szombati és vasárnapi foglalásra, január 15-ig.\nFoglalásonként egy kód használható.\nA kód az igényléstől 7 napig érvényes.',
   24
 )
 on conflict (nev) do nothing;
