@@ -79,6 +79,8 @@ export type Igenyles = {
   rovid_kod: string
   /** Visszaadott drop ("Mégsem kell"): a hely visszakerult a keretbe. */
   visszaadva?: string | null
+  /** Ismetelheto drop igenylese (pl. Padel King). */
+  ismetelheto?: boolean
 }
 
 /**
@@ -472,6 +474,8 @@ const DROP_UZENET: Record<string, string> = {
   meg_nem_indult: 'A drop még nem indult el.',
   lezarult: 'A drop lezárult.',
   mar_igenyelted: 'Ebből a dropból már igényeltél.',
+  van_aktiv: 'Már van aktív kódod ebből a dropból. Előbb használd fel.',
+  varakozas: 'Még nem igényelheted újra. Nézd meg a visszaszámlálót.',
   elfogyott: 'Elfogyott. Legközelebb gyorsabbnak kell lenned!',
 }
 

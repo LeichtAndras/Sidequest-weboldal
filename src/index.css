@@ -7160,3 +7160,70 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
     animation: none;
   }
 }
+
+/* ----- Ismetelheto drop (pl. Padel King) ----- */
+
+/* Tobb feltetel a drop kartyajan: rovid lista, ugyanabban a stilusban */
+.drop-feltetelek {
+  margin: -0.5rem 0 0.9rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: rgba(11, 27, 58, 0.75);
+}
+
+.drop-feltetelek li + li {
+  margin-top: 0.15rem;
+}
+
+/* Az igenylesi szabaly a gomb alatt (egyszerre egy kod, varakozas) */
+.drop-szabaly {
+  margin: 0.55rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: rgba(11, 27, 58, 0.7);
+}
+
+/* Varakozas az ujabb igenylesig: a visszaszamlalo jol olvashato, nem villog */
+.drop-varakozas {
+  margin-top: 0.2rem;
+}
+
+.drop-ujra {
+  margin: 0.5rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 12px;
+  background-color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--sotetkek);
+}
+
+.drop-ujra-ido {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* A kod alatti lepesek (foglalas, Beváltom) a drop kartyan */
+.drop-tetel {
+  container-type: inline-size;
+}
+
+.drop-lepesek {
+  margin-top: 0.7rem;
+}
+
+/* A partner oldalon beagyazva: nincs sajat cim es keret */
+.drop-beagyazott {
+  margin-top: 3cqw;
+}
+
+/* Tobb feltetel a partner oldal kedvezmeny reszeben */
+.pb-feltetelek {
+  padding-left: 4.4cqw;
+  list-style: disc;
+}

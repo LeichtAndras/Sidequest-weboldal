@@ -81,6 +81,19 @@ function elonezetOlvasasa(): boolean {
 }
 
 /**
+ * Elonezet (?uj=1 a fejlesztoi szerveren, eles oldalon tesztelonek). A
+ * rejtett partnerek (partners.json "rejtett") csak ilyenkor latszanak.
+ */
+export function useElonezet(): boolean {
+  return useSyncExternalStore(feliratkozas, elonezetOlvasasa, () => false)
+}
+
+const REJTETT = new Set((partnersData as Partner[]).filter((p) => p.rejtett === true).map((p) => p.slug))
+
+/** Rejtett-e a partner (csak elonezetben latszik). */
+export const rejtettPartner = (slug: string) => REJTETT.has(slug)
+
+/**
  * Lathato-e az uj rendszer. Partnerrel: annal a partnernel. Partner
  * nelkul (pirula, popup, drop): ha legalabb egy partnernel be van
  * kapcsolva.

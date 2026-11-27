@@ -39,7 +39,12 @@ function UjJelveny({ partner }: { partner: Partner }) {
       </span>
     )
   }
-  const szoveg = alapAjanlat(kinalat, partner.slug)?.jelveny
+  // Csak dropos helynel (pl. Padel King) a drop jelvenye
+  const szoveg =
+    alapAjanlat(kinalat, partner.slug)?.jelveny ??
+    (partner.csakDrop
+      ? kinalat.ajanlatok.find((a) => a.tipus === 'drop' && a.partner_slug === partner.slug)?.jelveny
+      : null)
   return szoveg ? (
     <span className="hk-matrica" aria-label={`${szoveg} kedvezmény`}>
       {matricaSzoveg(szoveg)}

@@ -9,8 +9,10 @@ import KedvezmenyMatrica from './fiok/KedvezmenyMatrica'
 import { useUjRendszer } from '../fiok/kapcsolo'
 import { useFiok } from '../fiok/fiok'
 import { kattintasNaplo } from '../fiok/kattintas'
-import { alapAjanlat, hataridoNap, useKinalat, type Ajanlat } from '../fiok/kinalat'
+import { alapAjanlat, hataridoNap, useKinalat, useSzerverIdo, type Ajanlat } from '../fiok/kinalat'
+import DropTetel from './fiok/DropTetel'
 import { foglalos } from '../partner'
+import KulsoGomb from './KulsoGomb'
 
 const terkepLink = (cim: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cim)}`
 
@@ -55,26 +57,6 @@ function InfoIkon({ ikon }: { ikon: 'ido' | 'letszam' | 'ar' }) {
     >
       {ut}
     </svg>
-  )
-}
-
-/** Masodlagos, korvonalas gomb kulso oldalra (uj lapon), nyillal. */
-function KulsoGomb({ href, felirat, onClick }: { href: string; felirat: string; onClick?: () => void }) {
-  return (
-    <a className="pb-masodlagos" href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}>
-      <span>{felirat}</span>
-      <svg className="pb-masodlagos-ikon" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d="M7 17 17 7M9 7h8v8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span className="sr-only"> (új lapon)</span>
-    </a>
   )
 }
 
@@ -251,11 +233,20 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
   const uj = useUjRendszer(partner)
   const kinalat = useKinalat()
   const alap = uj ? alapAjanlat(kinalat, partner.slug) : null
+  // Csak dropos hely (pl. Padel King): a kedvezmeny resz es a lepesek a dropbol
+  const drop =
+    uj && partner.csakDrop
+      ? (kinalat?.ajanlatok.find((a) => a.tipus === 'drop' && a.partner_slug === partner.slug) ?? null)
+      : null
+  const most = useSzerverIdo(kinalat?.eltolas ?? 0, drop !== null)
   // A matrica az uj rendszerben az adatbazis ajanlatabol (pl. akcios 25%), kulonben a partners.json-bol
-  const jelveny = uj ? (alap?.jelveny ?? (kinalat ? null : partner.discount)) : partner.discount
+  const jelveny = uj
+    ? ((partner.csakDrop ? drop?.jelveny : alap?.jelveny) ?? (kinalat ? null : partner.discount))
+    : partner.discount
   const infok = partner.infok?.filter((i) => i.szoveg.trim() !== '') ?? []
   const mondat = partner.tagline?.trim() || null
   const kedvezmenySor = [
+    drop ? `${drop.szoveg[0].toUpperCase()}${drop.szoveg.slice(1)}, amíg a készlet tart.` : null,
     mireMondat(partner.kedvezmenyMire),
     partner.kedvezmenyMikor?.trim(),
     meddigMondat(alap, partner.discount),
@@ -263,6 +254,10 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
     .filter(Boolean)
     .join(' ')
   const feltetel = [partner.conditions?.trim(), alap?.feltetel?.trim()].filter(Boolean).join(' ')
+  const dropFeltetelek = (drop?.feltetel ?? '')
+    .split('\n')
+    .map((f) => f.trim())
+    .filter(Boolean)
   const tipus = lepesTipus(partner, uj)
 
   return (
@@ -296,22 +291,37 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
 
       {/* 2. Kedvezmeny: a szam, mire es meddig, feltetel kisebben */}
       {/* Ami nincs kitoltve (mire, meddig, feltetel), az nem jelenik meg; ures szakasz sem */}
-      {jelveny || kedvezmenySor || feltetel ? (
+      {jelveny || kedvezmenySor || feltetel || dropFeltetelek.length > 0 ? (
         <section className="pb-kedvezmeny" aria-label="SideQuest kedvezmény">
           {jelveny ? (
             <div className="pb-kedv-fej">
               <KedvezmenyMatrica>{matricaSzoveg(jelveny)}</KedvezmenyMatrica>
-              <span className="pb-kedv-szoveg">SideQuest kedvezmény</span>
+              <span className="pb-kedv-szoveg">{partner.csakDrop ? 'Limitált drop' : 'SideQuest kedvezmény'}</span>
             </div>
           ) : null}
           {kedvezmenySor ? <p className="pb-kedv-sor">{kedvezmenySor}</p> : null}
           {feltetel ? <p className="pb-feltetel">{feltetel}</p> : null}
+          {dropFeltetelek.length > 0 ? (
+            <ul className="pb-feltetel pb-feltetelek">
+              {dropFeltetelek.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          ) : null}
         </section>
       ) : null}
 
       {/* 3. Hogyan: szamozott lepesek, a gomb a lepesben */}
       <section className="pb-hogyan" aria-label="Így működik">
         <h3 className="pb-szekcio-cim">Így működik</h3>
+        {partner.csakDrop && uj ? (
+          // Csak dropos hely: a drop kartyaja (igenyles, aztan foglalas es Beváltom)
+          drop ? (
+            <DropTetel ajanlat={drop} most={most} beagyazott />
+          ) : (
+            <p className="pb-lepes-szoveg">{kinalat ? 'Most nincs elérhető drop ennél a helynél.' : 'Betöltés...'}</p>
+          )
+        ) : (
         <ol className="pb-lepesek">
           {tipus === 'kozlemeny' ? (
             <KozlemenyLepesek partner={partner} />
@@ -323,6 +333,7 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
             <RegiLepesek partner={partner} />
           )}
         </ol>
+        )}
       </section>
 
       {/* 4. Hol van: cim (terkep), Útvonal, nyitvatartas */}

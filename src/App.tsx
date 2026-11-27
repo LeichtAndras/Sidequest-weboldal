@@ -8,7 +8,7 @@ import AjandekPopup from './components/fiok/AjandekPopup'
 import FejlecSav from './components/fiok/FejlecSav'
 import KiemeltHely from './components/fiok/KiemeltHely'
 import TesztKepernyo from './components/fiok/TesztKepernyo'
-import { useUjRendszer } from './fiok/kapcsolo'
+import { useElonezet, useUjRendszer } from './fiok/kapcsolo'
 import { beallitas } from './mozi/beallitas'
 import CategoryFilter, { ALL } from './components/CategoryFilter'
 import Reveal from './components/Reveal'
@@ -20,7 +20,13 @@ import type { Partner } from './types'
 import { slugFromPath } from './site'
 import { sorrendSzerint } from './partner'
 
-const nyersPartnerek = partnersData as Partner[]
+const mindenPartner = partnersData as Partner[]
+/**
+ * A rejtett partner (partners.json "rejtett", pl. Padel King az elesites
+ * elott) csak elonezetben (?uj=1 / tesztelo) kerul a listaba. A szuro
+ * gombok es a partnerszam a nyilvanos listabol szamol.
+ */
+const nyersPartnerek = mindenPartner.filter((p) => p.rejtett !== true)
 
 /**
  * A fooldali lista sorrendje fix: a partners.json "sorrend" szama szerint
@@ -28,6 +34,8 @@ const nyersPartnerek = partnersData as Partner[]
  * mar nem ugranak elore.
  */
 const partners = [...nyersPartnerek].sort(sorrendSzerint)
+const elonezetPartnerek = [...mindenPartner].sort(sorrendSzerint)
+const elonezetKategoriak = [...new Set(mindenPartner.map((partner) => partner.category))]
 
 // A szuro gombok sorrendje az eredeti listat koveti, nem az uj partnereket.
 const categories = [...new Set(nyersPartnerek.map((partner) => partner.category))]
@@ -66,6 +74,9 @@ type Props = {
 
 export default function App({ utvonal }: Props = {}) {
   const uj = useUjRendszer()
+  const elonezet = useElonezet()
+  const lista = elonezet ? elonezetPartnerek : partners
+  const kategoriak = elonezet ? elonezetKategoriak : categories
   const [openPartner, setOpenPartner] = useState<string | null>(
     () => partnerACimbol(utvonal)?.name ?? null,
   )
@@ -115,18 +126,34 @@ export default function App({ utvonal }: Props = {}) {
     }
   }, [])
 
+  // Rejtett partner cimen (pl. /padel-king-savoya/) elonezetben a kartyaja
+  // nyilik ki, amint kiderult, hogy elonezet van (az eles oldalon a tesztelo
+  // ellenorzese utan)
+  useEffect(() => {
+    if (!elonezet) return
+    const slug = slugFromPath(window.location.pathname)
+    const rejtett = elonezetPartnerek.find((p) => p.slug === slug && p.rejtett === true)
+    if (!rejtett) return
+    setOpenPartner(rejtett.name)
+    const ido = window.setTimeout(() => {
+      const elem = document.getElementById(`partner-${rejtett.slug}`)
+      if (elem) window.scrollTo({ top: Math.max(elem.getBoundingClientRect().top + window.scrollY - 16, 0) })
+    }, 300)
+    return () => window.clearTimeout(ido)
+  }, [elonezet])
+
   // A cimsor koveti a nyitott kartyat. replaceState, igy nem ugrik az oldal.
   useEffect(() => {
-    const partner = partners.find((item) => item.name === openPartner)
+    const partner = lista.find((item) => item.name === openPartner)
     const utvonal = partner ? `/${partner.slug}/` : '/'
     if (window.location.pathname !== utvonal) {
       window.history.replaceState(null, '', utvonal)
     }
-  }, [openPartner])
+  }, [openPartner, lista])
 
   const visible = useMemo(
-    () => (category === ALL ? partners : partners.filter((partner) => partner.category === category)),
-    [category],
+    () => (category === ALL ? lista : lista.filter((partner) => partner.category === category)),
+    [category, lista],
   )
 
   // Kartyankent egy allando fuggveny, kulonben minden allapotvaltozas utan
@@ -134,7 +161,7 @@ export default function App({ utvonal }: Props = {}) {
   const valtok = useMemo(
     () =>
       new Map(
-        partners.map((partner) => [
+        elonezetPartnerek.map((partner) => [
           partner.name,
           () => setOpenPartner((jelenlegi) => (jelenlegi === partner.name ? null : partner.name)),
         ]),
@@ -166,7 +193,7 @@ export default function App({ utvonal }: Props = {}) {
           {uj ? <KiemeltHely /> : <MaiAjanlat />}
 
           <nav aria-label="Kategóriák" className="relative z-20 mt-10">
-            <CategoryFilter categories={categories} active={category} onSelect={selectCategory} />
+            <CategoryFilter categories={kategoriak} active={category} onSelect={selectCategory} />
           </nav>
 
           {/* Asztalon harom oszlop: a harom kartyas blokkok igy egy-egy teljes sort adnak */}

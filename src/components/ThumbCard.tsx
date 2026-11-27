@@ -15,6 +15,8 @@ type Props = {
 
 /** A bevaltas modja: harom lehetoseg, mindig ugyanazokkal a szavakkal. */
 function bevaltasMod(partner: Partner, uj = false) {
+  // Csak dropos hely (pl. Padel King): alap kedvezmeny nincs, a drop a lenyeg
+  if (uj && partner.csakDrop) return { szoveg: 'Limitált drop', Ikon: TagIcon }
   // Kozlemenyes hely (Magic Rooms): a kod az utalas kozlemenyebe kerul
   if (partner.kozlemenyKod) return { szoveg: 'Kód a közleménybe', Ikon: TagIcon }
   // Az uj, fiokos rendszerben ket mod van: pult vagy online kod (a Pixity
@@ -47,6 +49,7 @@ function vanReszlet(partner: Partner) {
  * az og:image:alt is, lasd scripts/generate-partner-pages.mjs.
  */
 function kepLeiras(partner: Partner) {
+  if (partner.kepAlt) return partner.kepAlt
   const szo = (kategoriaSzo as Record<string, string>)[partner.category] ?? partner.category.toLowerCase()
   return `${partner.name}, ${szo} Budapesten`
 }

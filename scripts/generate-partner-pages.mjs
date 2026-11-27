@@ -16,7 +16,9 @@ const KEZDET = '<!-- MEGOSZTAS ELEJE'
 const VEG = '<!-- MEGOSZTAS VEGE -->'
 const GYOKER = '<div id="root"></div>'
 
-const partners = JSON.parse(readFileSync(join(gyoker, 'src/data/partners.json'), 'utf8'))
+// A rejtett partner (pl. Padel King az elesites elott) csak elonezetben latszik:
+// nincs sajat oldala es sitemap sora (a cime a 404.html-en at a fooldalt adja)
+const partners = JSON.parse(readFileSync(join(gyoker, 'src/data/partners.json'), 'utf8')).filter((p) => p.rejtett !== true)
 const moziBeallitas = JSON.parse(readFileSync(join(gyoker, 'src/data/movie-vote.json'), 'utf8'))
 /** Ugyanaz a kapcsolo, mint a kliensben: hamisnal nincs /mozi oldal. */
 const moziAktiv = moziBeallitas.aktiv === true

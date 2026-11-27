@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CIM, KULCS } from './kliens'
+import { rejtettPartner, useElonezet } from './kapcsolo'
 
 /**
  * Az aktiv ajanlatok (alap, welcome, drop) a szabad darabszammal, a
@@ -41,6 +42,11 @@ export type Ajanlat = {
   ervenyes_nap: number
   drop_kezdes: string | null
   drop_vege: string | null
+  /**
+   * Ismetelheto drop (pl. Padel King): ennyi ora varakozas a kod
+   * hasznalata / lejarata utan, aztan ujra igenyelheto. Ures: fiokonkent egyszer.
+   */
+  varakozas_ora?: number | null
   utolso_igenyles: string | null
 }
 
@@ -102,13 +108,32 @@ function feliratkozas(f: () => void) {
   return () => figyelok.delete(f)
 }
 
-/** Null, amig nincs betoltve. A szerveren is null. */
+/** A rejtett partnerek (partners.json "rejtett") ajanlatai nelkul, ugyanazzal az objektummal, ha nincs mit kivenni. */
+let szurtForras: Kinalat | null = null
+let szurt: Kinalat | null = null
+function rejtettNelkul(k: Kinalat | null): Kinalat | null {
+  if (!k) return k
+  if (k !== szurtForras) {
+    szurtForras = k
+    const ajanlatok = k.ajanlatok.filter((a) => !rejtettPartner(a.partner_slug))
+    szurt = ajanlatok.length === k.ajanlatok.length ? k : { ...k, ajanlatok }
+  }
+  return szurt
+}
+
+/**
+ * Null, amig nincs betoltve. A szerveren is null. A rejtett partnerek
+ * ajanlatai (pl. a Padel King drop elesites elott) csak elonezetben vannak
+ * benne, igy a drop oldal, a fejlec es a kiemelt hely sem mutatja oket.
+ */
 export function useKinalat(): Kinalat | null {
-  return useSyncExternalStore(
+  const elonezet = useElonezet()
+  const k = useSyncExternalStore(
     feliratkozas,
     () => adat,
     () => null,
   )
+  return elonezet ? k : rejtettNelkul(k)
 }
 
 /** A partner aktiv alap ajanlata, ha van. */
@@ -168,6 +193,8 @@ export function dropAllapot(a: Ajanlat, most: number): DropAllapot {
 
 /** "Elfogyott 4 perc alatt" (utolso igenyles minusz kezdes), vagy "Lezárult". */
 export function dropZaroSzoveg(a: Ajanlat): string {
+  // Hosszan futo (ismetelheto) dropnal az ido nem mond semmit: csak "Elfogyott"
+  if (a.varakozas_ora && a.szabad < 1) return 'Elfogyott'
   if (a.szabad > 0 || !a.utolso_igenyles) return 'Lezárult'
   const mp = Math.max(1, Math.round((Date.parse(a.utolso_igenyles) - Date.parse(a.drop_kezdes!)) / 1000))
   return mp < 60 ? `Elfogyott ${mp} másodperc alatt` : `Elfogyott ${Math.round(mp / 60)} perc alatt`

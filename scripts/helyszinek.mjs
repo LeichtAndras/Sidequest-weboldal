@@ -9,6 +9,7 @@
  * Csak egy hely ujrageneralasa (a tobbi kep erintetlen marad):
  *   npm run helyszinek -- leonoria-kvizbox
  */
+import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
@@ -41,6 +42,9 @@ const HELYSZINEK = {
   // benne; a "RA" graffiti felul reszben levagodhat. (A korabbi bika logo:
   // rage-room-budapest-regi*.webp.)
   'rage-room-budapest': { forras: 'rage-room-uj.jpg', fokusz: 0.4 },
+  // A foto (padel-king.jpg) meg nincs meg; ha bekerul a kepek-eredeti mappaba:
+  // npm run helyszinek -- padel-king-savoya
+  'padel-king-savoya': { forras: 'padel-king.jpg', fokusz: 0.5 },
 }
 
 /** 4:3-as kivagas a megadott fuggoleges fokusz korul. */
@@ -63,6 +67,10 @@ const csak = process.argv.slice(2)
 
 for (const [slug, be] of Object.entries(HELYSZINEK)) {
   if (csak.length > 0 && !csak.includes(slug)) continue
+  if (!existsSync(`${FORRAS}/${be.forras}`)) {
+    console.log(`${slug}: nincs meg a forras (${FORRAS}/${be.forras}), kihagyva`)
+    continue
+  }
   const kep = sharp(`${FORRAS}/${be.forras}`)
   const { width, height } = await kep.metadata()
   const keret = vagas(width, height, be.fokusz)

@@ -18,6 +18,16 @@ import BevaltasKepernyo from './BevaltasKepernyo'
 import Visszaszamlalo from './Visszaszamlalo'
 
 import MarkaLogo from './MarkaLogo'
+import KulsoGomb from '../KulsoGomb'
+
+const ket = (n: number) => String(n).padStart(2, '0')
+
+/** "23:14:05" (ora:perc:mp) a varakozas vegeig. */
+function hatraOra(ms: number): string {
+  const mp = Math.max(0, Math.ceil(ms / 1000))
+  return `${ket(Math.floor(mp / 3600))}:${ket(Math.floor((mp % 3600) / 60))}:${ket(mp % 60)}`
+}
+
 const BEVALTVA = new Intl.DateTimeFormat('hu-HU', {
   timeZone: 'Europe/Budapest',
   month: 'long',
@@ -33,9 +43,17 @@ const BEVALTVA = new Intl.DateTimeFormat('hu-HU', {
  *   lezart:  "Elfogyott X perc alatt" vagy "Lezárult"
  * Ha mar igenyelte: a sajat kodja. Helyszini partnernel a pultnal kell
  * bevaltani (ugyanaz a kepernyo), online partnernel a kod a beváltás.
- * Hogy jar-e darab, a szerver donti el.
+ * Foglalos helynel (pl. Padel King) a kod alatt ket lepes: foglalas, aztan
+ * Beváltom. Hogy jar-e darab, a szerver donti el.
+ *
+ * Ismetelheto drop (varakozas_ora, pl. Padel King): egyszerre egy aktiv kod;
+ * a hasznalat, a lejarat vagy a visszaadas utan varakozas, a kartyan
+ * visszaszamlalassal ("Újra igényelheted: 23:14:05"), aztan ujra igenyelheto.
+ *
+ * beagyazott: a partner oldalon, a "Hogyan" reszben (nev, ajanlat es
+ * feltetel nelkul, azok ott a kedvezmeny reszben vannak).
  */
-export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: number }) {
+export default function DropTetel({ ajanlat, most, beagyazott = false }: { ajanlat: Ajanlat; most: number; beagyazott?: boolean }) {
   const fiok = useFiok()
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
@@ -64,10 +82,30 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
 
   const allapot = dropAllapot(ajanlat, most)
   const belepve = fiok.allapot === 'bent' && fiok.keresztnev !== null
-  const sajat = (fiok.igenylesek ?? []).find((c) => c.offer_id === ajanlat.id) ?? null
-  const kepernyoEl = sajat?.bevaltva ? Date.parse(sajat.bevaltva) + 5 * 60 * 1000 > Date.now() : false
+  const ismetelheto = Boolean(ajanlat.varakozas_ora)
+  // A legutobbi igenyles (a lista igenyles szerint csokkeno)
+  const utolso = (fiok.igenylesek ?? []).find((c) => c.offer_id === ajanlat.id) ?? null
+  const utolsoKepernyo = utolso?.bevaltva ? Date.parse(utolso.bevaltva) + 5 * 60 * 1000 > Date.now() : false
+  // Ismetelheto dropnal a lezart (beváltott, lejart, visszaadott) kod mar nem
+  // "sajat": utana varakozas jon, aztan ujra igenyelheto
+  const lezartKod =
+    ismetelheto && utolso !== null && !utolsoKepernyo && (utolso.bevaltva !== null || Boolean(utolso.visszaadva) || Date.parse(utolso.lejarat) <= most)
+  const sajat = lezartKod ? null : utolso
+  const ujra =
+    lezartKod && utolso
+      ? Math.min(Date.parse(utolso.bevaltva ?? utolso.visszaadva ?? utolso.lejarat), most) + (ajanlat.varakozas_ora ?? 0) * 3600e3
+      : null
+  const varakozik = ujra !== null && most < ujra
+  const kepernyoEl = sajat?.bevaltva ? utolsoKepernyo : false
   const korlat = vanKorlat(ajanlat)
-  const foglalas = partnerek.get(ajanlat.partner_slug)?.bookingUrl
+  const hely = partnerek.get(ajanlat.partner_slug)
+  const foglalas = hely?.bookingUrl
+  // Foglalos helynel a kod alatt ket lepes: foglalas (kulso gomb), aztan Beváltom
+  const foglalasLepes = hely?.booking === 'kotelezo' && foglalas ? (hely.foglalasLepes?.trim() || 'Foglalj időpontot') : null
+  const feltetelek = (ajanlat.feltetel ?? '')
+    .split('\n')
+    .map((f) => f.trim())
+    .filter(Boolean)
   // Az igenyelt (helyszini) kod most beváltható-e: ablak elott, rossz napon vagy lejarat utan nem
   const bevalthato = sajat && !sajat.kod ? bevalthatoMost(ajanlat, sajat.lejarat, most) : 'ok'
 
@@ -98,19 +136,53 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
     }
   }
 
+  const bevaltomGomb = (
+    <button
+      type="button"
+      className="tn-kapszula bev-gomb"
+      onClick={kepernyoEl ? () => void bevalt() : () => setKerdes(true)}
+      disabled={dolgozik || (!kepernyoEl && bevalthato !== 'ok')}
+    >
+      <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
+        {kepernyoEl
+          ? 'Aktív beváltás megnyitása'
+          : bevalthato === 'elotte'
+            ? mikortolGomb(ajanlat)
+            : bevalthato === 'ma_nem'
+              ? 'Ma nem váltható be'
+              : 'Beváltom'}
+      </span>
+    </button>
+  )
+
   return (
-    <section className={`tn-panel-blokk drop-tetel drop-${allapot}`}>
-      <h2 className="tn-panel-cim">
-        <Felirat szoveg={ajanlat.partner} kicsi valtozat="sotet" className="mozi-fejlec" />
-      </h2>
-      <p className="drop-ajanlat">
-        {ajanlat.jelveny ? <span className="drop-jelveny">{ajanlat.jelveny}</span> : null}
-        {ajanlat.szoveg}
-      </p>
-      {/* Napkorlat: nem lehet elnezni (a sima 25%-os kedvezmeny barmelyik nap jo, ez nem) */}
-      {/* Igenyles utan a sajat resznel all (egyszer), lezart dropnal mar nem kell */}
-      {korlat && !sajat && allapot !== 'lezart' ? <p className="drop-korlat">{korlatMondat(ajanlat)}</p> : null}
-      {ajanlat.feltetel ? <p className="drop-feltetel">{ajanlat.feltetel}</p> : null}
+    <section className={`${beagyazott ? 'drop-beagyazott' : 'tn-panel-blokk'} drop-tetel drop-${allapot}`}>
+      {beagyazott ? null : (
+        <>
+          <h2 className="tn-panel-cim">
+            <Felirat szoveg={ajanlat.partner} kicsi valtozat="sotet" className="mozi-fejlec" />
+          </h2>
+          <p className="drop-ajanlat">
+            {ajanlat.jelveny ? <span className="drop-jelveny">{ajanlat.jelveny}</span> : null}
+            {ajanlat.szoveg}
+          </p>
+          {/* Napkorlat: nem lehet elnezni (a sima 25%-os kedvezmeny barmelyik nap jo, ez nem) */}
+          {/* Igenyles utan a sajat resznel all (egyszer), lezart dropnal mar nem kell. Ha a
+              dropnak sajat feltetelei vannak (pl. "Csak hétvégi..."), azok mondjak el. */}
+          {korlat && !sajat && allapot !== 'lezart' && feltetelek.length === 0 ? (
+            <p className="drop-korlat">{korlatMondat(ajanlat)}</p>
+          ) : null}
+          {feltetelek.length > 1 ? (
+            <ul className="drop-feltetelek">
+              {feltetelek.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          ) : feltetelek.length === 1 ? (
+            <p className="drop-feltetel">{feltetelek[0]}</p>
+          ) : null}
+        </>
+      )}
 
       {allapot === 'kozelgo' ? (
         <>
@@ -119,9 +191,25 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
         </>
       ) : null}
 
-      {allapot === 'elo' && !sajat ? (
+      {/* Ismetelheto drop: varakozas a kovetkezo igenylesig */}
+      {varakozik && utolso ? (
+        <div className="drop-varakozas">
+          <p className="mozi-jelzes">
+            {utolso.bevaltva
+              ? `Beváltva: ${BEVALTVA.format(new Date(utolso.bevaltva))}`
+              : utolso.visszaadva
+                ? 'A kódot visszaadtad.'
+                : 'A kódod lejárt, nem váltottad be időben.'}
+          </p>
+          <p className="drop-ujra" role="timer" aria-live="off">
+            Újra igényelheted: <span className="drop-ujra-ido">{hatraOra(ujra! - most)}</span>
+          </p>
+        </div>
+      ) : null}
+
+      {allapot === 'elo' && !sajat && !varakozik ? (
         <>
-          <p className="bev-keret">Még {ajanlat.szabad} db</p>
+          <p className="bev-keret">Még {ajanlat.szabad} maradt</p>
           <button
             type="button"
             className="tn-kapszula bev-gomb"
@@ -142,10 +230,15 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
               {dolgozik ? 'Pillanat...' : belepve ? 'Igénylem' : 'Lépj be az igényléshez'}
             </span>
           </button>
+          <p className="drop-szabaly">
+            {ismetelheto
+              ? `Egyszerre egy kódod lehet. Felhasználás vagy lejárat után ${ajanlat.varakozas_ora} óra múlva újra igényelheted.`
+              : 'Fiókonként egy igényelhető.'}
+          </p>
         </>
       ) : null}
 
-      {allapot === 'lezart' && !sajat ? <p className="drop-zarva">{dropZaroSzoveg(ajanlat)}</p> : null}
+      {allapot === 'lezart' && !sajat && !varakozik ? <p className="drop-zarva">{dropZaroSzoveg(ajanlat)}</p> : null}
 
       {sajat ? (
         <div className="drop-sajat">
@@ -160,7 +253,7 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
               {foglalas ? (
                 <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={foglalas} target="_blank" rel="noopener noreferrer">
                   <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '0.9rem' }}>
-                    Időpontfoglalás
+                    {hely?.bookingLabel ?? 'Időpontfoglalás'}
                   </span>
                 </a>
               ) : null}
@@ -175,28 +268,34 @@ export default function DropTetel({ ajanlat, most }: { ajanlat: Ajanlat; most: n
               <p className="bev-kod-cimke">
                 {kepernyoEl
                   ? 'Beváltás folyamatban.'
-                  : korlat
-                    ? 'Megvan! A pultnál váltod be.'
-                    : `Megvan! ${hataridoNap(sajat.lejarat)}-ig váltsd be a pultnál.`}
+                  : ismetelheto
+                    ? `Megvan! A kódod ${hataridoNap(sajat.lejarat)}-ig érvényes.`
+                    : korlat
+                      ? 'Megvan! A pultnál váltod be.'
+                      : `Megvan! ${hataridoNap(sajat.lejarat)}-ig váltsd be a pultnál.`}
               </p>
-              {/* Az igenyles utan is ott a korlat, hogy ne lepje meg a pultnal */}
-              {korlat && !kepernyoEl ? <p className="drop-korlat drop-korlat-kicsi">{korlatMondat(ajanlat)}</p> : null}
-              <button
-                type="button"
-                className="tn-kapszula bev-gomb"
-                onClick={kepernyoEl ? () => void bevalt() : () => setKerdes(true)}
-                disabled={dolgozik || (!kepernyoEl && bevalthato !== 'ok')}
-              >
-                <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
-                  {kepernyoEl
-                    ? 'Aktív beváltás megnyitása'
-                    : bevalthato === 'elotte'
-                      ? mikortolGomb(ajanlat)
-                      : bevalthato === 'ma_nem'
-                        ? 'Ma nem váltható be'
-                        : 'Beváltom'}
-                </span>
-              </button>
+              {foglalasLepes && !kepernyoEl ? (
+                // Foglalos hely: 1. foglalas, 2. Beváltom (a pultnal)
+                <ol className="pb-lepesek drop-lepesek">
+                  <li className="pb-lepes">
+                    <p className="pb-lepes-szoveg">{foglalasLepes}</p>
+                    <KulsoGomb href={foglalas!} felirat={hely?.bookingLabel ?? 'Időpontfoglalás'} />
+                  </li>
+                  <li className="pb-lepes">
+                    <p className="pb-lepes-szoveg">
+                      {hely?.bevaltasLepes?.trim() || 'A helyszínen, fizetés előtt nyomd meg, és mutasd meg a képernyőt.'}
+                    </p>
+                    {korlat ? <p className="drop-korlat drop-korlat-kicsi">{korlatMondat(ajanlat)}</p> : null}
+                    {bevaltomGomb}
+                  </li>
+                </ol>
+              ) : (
+                <>
+                  {/* Az igenyles utan is ott a korlat, hogy ne lepje meg a pultnal */}
+                  {korlat && !kepernyoEl ? <p className="drop-korlat drop-korlat-kicsi">{korlatMondat(ajanlat)}</p> : null}
+                  {bevaltomGomb}
+                </>
+              )}
               <p className="bev-egy-kod">1 kód / foglalás</p>
             </>
           )}

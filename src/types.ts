@@ -22,6 +22,21 @@ export type Partner = {
    * src/fiok/kapcsolo.ts.
    */
   ujBevaltas?: boolean
+  /**
+   * Rejtett partner (pl. Padel King Savoya az elesites elott): a kartya, a
+   * partner oldal es a dropja csak elonezetben latszik (?uj=1 a fejlesztoi
+   * szerveren, az eles oldalon tesztelonek). Mas latogato semmit nem lat
+   * belole, a partner oldala es a sitemap sora sem keszul el.
+   */
+  rejtett?: boolean
+  /**
+   * Csak drop van, alap kedvezmeny nincs (pl. Padel King): a kartya matricaja
+   * es a partner oldal kedvezmeny resze a dropot mutatja, a lepesek helyen a
+   * drop kartyaja all (igenyles, foglalas, Beváltom).
+   */
+  csakDrop?: boolean
+  /** A kartya kepenek alt szovege, ha nem a kategoriabol kepzett. */
+  kepAlt?: string
   /** Online partnernel a foglalasi oldal, ide visz a kod mellett a gomb. */
   bookingUrl?: string
   /**
