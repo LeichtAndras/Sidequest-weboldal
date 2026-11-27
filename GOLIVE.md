@@ -35,176 +35,128 @@ A push előtt meg kell mutatni:
       - Képernyőkép mindkettőről.
 - [ ] Belépett tesztelőként `?uj=1`-gyel az új rendszer látszik.
 
-## Indulás: 2026. nov. 28. (szombat)
+## Indulás: 2026. nov. 28. (szombat), frissítve 2026-11-27
 
-Élesedik: **Pixity, Baltadobálás, Sugár Bowling** (beváltás a weboldalon),
-és a két üdvözlő ajándék. A `supabase/indulas.sql` 2026-11-21-én lefutott az
-éles adatbázison (előtte rollbackes próba, utána az élő oldal 8 oldala 393 és
-1280 px-en bájtra azonos, 0 Supabase-hívás).
+**Push csak a user „mehet élesbe” üzenete után.** Addig minden lokálisan, az
+`uj-design` ágon. A push azonnal élesít (GitHub Actions → GitHub Pages, kb.
+1 perc); preview deploy nincs.
 
-Ami már bent van az adatbázisban:
+### Mi megy ki
 
-- Üdvözlő ajándék: **Baltadobálás 50%** (összesen 10 db, csak hétfőtől
-  csütörtökig váltható be, nov. 30. és dec. 3. között, utána „Lejárt”) és
-  **Pixity 40%** (összesen 4 db, közös kód `SIDEQUEST40`, max 6 fő
-  foglalásonként, a választástól 14 napig, legkésőbb dec. 20. 23:59).
-  **Nincs kezdő dátumuk** (2026-11-22 óta, `igenyelheto_tol = null`): az
-  adatbázisban már most választhatók, de a látogatók az élesítő pushig nem
-  látják őket (az élő oldalon `ujBevaltas` false, Supabase-hívás sincs).
-  **A push az indulás.** A végek maradnak: Baltadobálás dec. 3. 23:59-ig,
-  Pixity dec. 20. 23:59-ig.
-- Baltadobálás alap: 25% **már most** (nincs kezdő dátum, 2026-11-22 óta
-  `akcio_tol = null`) dec. 6-ig, bármelyik nap; dec. 7-től magától 10%.
-  A vége: `offers.akcio_ig`. A kártya matricája, a Mai Quest, a partneroldal
-  és a Beváltom gomb is az adatbázisból mutatja (25%), nem a
-  `partners.json` statikus 10%-át.
-- **Szabály: nincs indulási kezdő dátum.** Az élesítő push az egyetlen kapu;
-  az adatbázisban minden már most él, hogy előtte tesztelhető legyen. A
-  valódi, a partnerrel egyeztetett szabályok maradnak: a Baltadobálás
-  ajándék csak hétfőtől csütörtökig, nov. 30. és dec. 3. között váltható be
-  (tesztelni szimulált dátummal lehet), a Magic Rooms hétfőtől péntekig.
-- Pixity alap: közös kód `SIDEQUEST10` (kódbank nélkül, korlátlan).
-- „Mégsem kell” (2026-11-22 óta, a szerveren is): mindkét ajándék
-  visszaadható, amíg nincs beváltva. A hely azonnal visszakerül, és a user
-  újra választhat, ugyanazt is (pl. elkattintás után). Useronként továbbra
-  is legfeljebb egy aktív vagy beváltott ajándék; a pultnál beváltott nem
-  adható vissza.
-- Pixity: a `SIDEQUEST40` kiadása **nem beváltás** (a `bevaltva` üres marad),
-  mert a kódot a Pixity korlátozza 4 felhasználásra. Visszaadható; ha 14
-  napig (legkésőbb dec. 20. 23:59) nem adja vissza, lejár, és a hely
-  magától visszakerül. A user elfogadta: aki visszaadja, a kódot ettől még
-  felhasználhatja. A funnel „első beváltás” lépése a Pixity ajándékot ezért
-  nem számolja.
-- Törölve: a 40%-os helykitöltő ajándékok (Sugár, TimeHeist, Rage Room) a
-  teszt igényléseikkel, és a `PROBA-` kódok.
-- Drop az induláskor nincs (a /drop/ oldal: „Most nincs meghirdetett drop”).
-- **Alap kedvezmény belépés nélkül** (2026-11-22, `supabase/anonim.sql`,
-  lefuttatva, előtte rollbackes próba): az alap kedvezmény mindenkié, a 16
-  év alattiaké is. A regisztrációs lapon „Regisztráció nélkül folytatom”;
-  ha a látogató ezen a látogatáson már elutasította („Most nem” vagy
-  bezárta), a Beváltom rögtön a megerősítésre visz. Helyszínen ugyanaz a
-  képernyő („Vendég” a név helyén, alatta egy sor a regisztrációról); a
-  Pixity közös kódja (`SIDEQUEST10`) belépés nélkül is jár; kódbankos
-  partnernél belépés kell. Az üdvözlő ajándék és a drop csak belépve.
-  A szerver `alap_bevaltas_anonim()`: `claims` sor üres `user_id`-val és
-  `anonim = true`-val, személyes adat nélkül; Supabase anonim auth nincs.
-- **Az anonim beváltás nem ellenőrzött:** nincs spamvédelem (nincs mihez
-  kötni), napi limit sincs; az admin listán így is jelölve, a száma
-  felfelé torzulhat. A funnel „első beváltás” lépése nem számolja.
+A `main`-re az `uj-design` ág kerül (benne a `kedvezmeny-rendszer` ág is):
+38 commit a `main` (`ce6fe4a`) felett, plusz egy merge commit.
 
-### A) Az élesítő push ELŐTT
+- **Új kedvezményrendszer** (fiók, beváltás a weboldalon, üdvözlő ajándék,
+  drop, Fiókom, admin lista CSV-vel, kasszai kódképernyő).
+- **Új design**: alapból a világos „Égbolt” háttér (`data-bg="feher"
+  data-bgv="1"`), új logó, közös márka-háttér az ablakoknál és a dropnál,
+  új kódképernyő az oldal kártya-stílusával.
+- **Partner oldal** egységes szerkezettel: Mi ez → Kedvezmény (mire,
+  meddig, feltétel) → Így működik (számozott lépések, a gomb a lépésben) →
+  cím + Útvonal → Megosztás.
+- **Launch partnerlista**:
 
-- [ ] **Az összes teszt igénylés törlése.** A teszt igénylések a valódi
-      keretből fogynak (a Pixityből csak 4 van!), és a beváltási
-      sorszámokat is elhasználják. A push előtt mind mehet, mert élesítés
-      előtt minden igénylés teszt:
-      ```sql
-      update public.code_pool set assigned_to = null, assigned_at = null where assigned_to is not null;
-      delete from public.claims;
-      truncate public.bevaltas_szamlalo;
-      ```
-      Ellenőrzés: a `kinalat()`-ban a Pixity 40% `szabad` = 4, a
-      Baltadobálás 50% `szabad` = 10. Tesztelés közben a saját ajándék a
-      `teszt_ajandek_visszaallitas()` hívással is visszaadható (törli a
-      tesztelő welcome igényléseit, a hely visszakerül; 2026-11-22-én
-      rollbackes próbával ellenőrizve: Pixity 4 → 3 → 4, Baltadobálás
-      10 → 9 → 10).
-- [ ] **A PROBA 50%-os teszt ajándék törlése** (különben a látogatók is
-      látnák a „PROBA Helyszíni” ajándékot, és a popup „akár 50%”-a erre is
-      mutatna). Az 1. pontban lévő PROBA takarítás ezt is viszi; a lényeg:
-      ```sql
-      delete from public.claims where offer_id in (select id from public.offers where nev like 'PROBA-%');
-      delete from public.offers where nev like 'PROBA-%';
-      ```
-      Ellenőrzés: a `kinalat()`-ban csak a Baltadobálás és a Pixity welcome
-      maradhat.
-- [ ] A többi teszt adat (1. pont): teszt igénylések, PROBA partnerek,
-      anonim userek, funnel események, beváltási számlálók.
-- [x] **Foglalási oldalak** (2026-11-22): minden partnernél `booking`
-      (`kotelezo` / `ajanlott` / `nincs`) és `bookingUrl` a
-      `partners.json`-ban, a hely saját oldaláról (nem viszonteladó), mind
-      megnyitva és ellenőrizve. A kártyán „Időpontfoglalás” gomb (új lapon),
-      belépve és nélküle is; az új rendszerben a beváltás lépései ebből
-      készülnek. **Figyelem:** a push után a régi rendszerű helyeknél is
-      megjelenik az „Időpontfoglalás” gomb, ahol van `bookingUrl`
-      (TimeHeist, Magic Rooms, Leonoria, Rage Room, Szelfimúzeum, Sugár Mozi,
-      Base Bar); a Yoáronnál nincs. A user jóváhagyta (2026-11-22). A gomb
-      felirata `bookingLabel`: „Jegyvásárlás” (Szelfimúzeum, Sugár Mozi),
-      „Asztalfoglalás” (Base Bar), a többinél „Időpontfoglalás”. A
-      Baltadobálás `ajanlott` (az oldaluk szerint foglalás nélkül is lehet
-      menni); az ajándék mellett: „Online legalább 24 órával előtte foglalj,
-      aznapra telefonon.” (`bookingNote`).
-- [x] A három új rendszerű partner oldalcíme és megosztási előnézete %
-      nélkül („Baltadobálás kedvezmény”), mert a statikus szám rossz lehet.
-- [ ] Az ág rebase-elése a `main`-re (`ce6fe4a`, TimeHeist leírás), hogy a
-      push ne írja felül.
-- [x] A szerver kapcsolója: a `partners.uj_bevaltas` a Pixitynél, a
-      Baltadobálásnál és a Sugár Bowlingnál true (2026-11-22, a
-      `supabase/anonim.sql`-lel együtt; a belépés nélküli beváltáshoz kell).
-      Az élő oldalon ettől nincs változás (ott az új rendszer ki van
-      kapcsolva, Supabase-hívás sincs), a push az indulás. Ha később
-      `npm run partnerek-sql` / `supabase/partnerek.sql` fut, ugyanezt adja
-      (a `partners.json` szerint). Ellenőrzés: a többinél false, a Yoáronnál
-      és a Rage Roomnál is.
+  | Partner | Típus |
+  |---|---|
+  | Sugár Bowling | pultnál beváltós (① pályafoglalás ↗ ② BEVÁLTOM) |
+  | Baltadobálás | pultnál beváltós, létszámmal (① foglalás ↗ ② BEVÁLTOM) |
+  | Leonoria Kvízbox | pultnál beváltós, létszámmal |
+  | Yoáron | pultnál beváltós, végösszeggel (Ft) |
+  | Pixity | online kód (SIDEQUEST10; aktív ajándéknál SIDEQUEST40 kiemelve) |
+  | Rage Room Budapest | online kód (SIDEQUEST10, csomagfeltételekkel) |
+  | Magic Rooms | közleményes (1KVD25 az utalás közleményébe) |
+  | SugárMozi, TimeHeist, Szelfimúzeum, Base Bar | régi lépések (`steps`) |
 
-### B) Az élesítő push (csak a user kifejezett go-live jóváhagyásával)
+- **Kattintásnapló**: Pixity, Rage Room, Magic Rooms Másolás / Foglalás
+  (csak partner, gomb, idő; személyes adat nincs).
 
-- [ ] **Csak a user kifejezett jóváhagyása után**, szombaton (nov. 28.).
-      Ez az egyetlen kapu: az ajándékok a push pillanatától látszanak és
-      választhatók. A kapcsoló külön
-      commit: `ELESITO KAPCSOLO: ujBevaltas true ...` (`partners.json`:
-      `pixity`, `baltadobalas`, `sugar-bowling`).
-- [ ] Figyelem: a push után ennél a három helynél azonnal a weboldalas
-      beváltás él (a régi QR és a nyilvános `SIDEQUEST10` doboz helyett az új
-      lépések), és rögtön látszik a két ajándék és a popup („akár 50%”).
-      A Baltadobálás alap már 25%.
+**Az adatbázis már kész, a pushkor nem változik**: `indulas.sql`
+(2026-11-21), `anonim.sql` (2026-11-22), `bevaltas_extra.sql` (2026-11-27:
+létszám / végösszeg, `bevaltas_adat`, admin lista bővítése, PROBA ajándék ki,
+Rage Room közös kód, Leonoria és Yoáron szerver kapcsoló, kattintásnapló).
+Mindegyik előtt rollbackes próba; utána az élő oldal bájtra azonos maradt,
+0 Supabase-hívással.
 
-- [ ] **Döntés: a Baltadobálás oldal címe és megosztási előnézete.** A
-      `<title>` és az `og:title` / `twitter:title` buildkor készül a
-      `partners.json` `discount` mezőjéből: „Baltadobálás: 10% kedvezmény”,
-      miközben dec. 6-ig 25% jár. Lehetőségek: dec. 6-ig `"discount": "25%"`
-      (dec. 7-én vissza 10%-ra, új push), vagy a cím % nélkül. A kártya
-      matricája rendben van: amíg az adat nem jött meg, láthatatlan, utána
-      az adatbázis értéke áll benne.
+Ajándékok és akció (az adatbázisban, már élnek): **Baltadobálás 50%** (10 db,
+csak H–Cs, nov. 30. – dec. 3.), **Pixity 40%** (`SIDEQUEST40`, 4 db, 14 nap,
+legkésőbb dec. 20.), **Baltadobálás alap 25% dec. 6-ig**, utána 10%. Nincs
+kezdő dátum: a push az indulás.
 
-### C) Ami NEM élesedik
+### Sorrend
 
-- **Yoáron**: marad a régi QR rendszeren (`ujBevaltas: false`, az
-  `indulas.sql` nem nyúl hozzá). A kártyáján a régi lépések maradnak.
-- **Rage Room**: nincs az új rendszeren (`ujBevaltas: false`). A
-  kódbankja 0 (a PROBA kódok törölve), az élő oldalon a régi kártya és a
-  `SIDEQUEST10` marad. Ha később bekapcsoljuk, valódi kód kell: közös kód,
-  mint a Pixitynél (`offers.kozos_kod`), nem kódbank.
-- A többi partner (TimeHeist, Magic Rooms, Sugármozi, Szelfimúzeum,
-  Leonoria, Base Bar) a régi rendszeren marad.
+1. [ ] **Teszt adatok törlése**: `supabase/teszt_torles.sql` (a user
+   OK-jával): előbb a 0. rész (csak olvas), aztán rollbackes próba, aztán
+   futtatás. Ellenőrzés a 2. résszel: maradt igénylés 0, Pixity 40% szabad
+   = 4, Baltadobálás 50% szabad = 10.
+2. [ ] **A `main` behúzása**: `git switch uj-design && git merge origin/main`.
+   Ütközés a `src/data/partners.json`-ban (a `ce6fe4a` TimeHeist-leírás):
+   a feloldás az `uj-design` változata, abban már ugyanez a leírás van
+   (`git checkout --ours src/data/partners.json && git add … && git commit`).
+3. [ ] **Build és ellenőrzés** (lásd D): `npm run build`, a helyi build
+   `vite preview --host`-tal, képernyőképek 393 és 1280 px-en.
+4. [ ] **„Mehet élesbe” a usertől.**
+5. [ ] **Push**: `git push origin uj-design:main` (a merge után gyors
+   előrelépés). A GitHub Actions „Deploy to GitHub Pages” fut, kb. 1 perc.
+6. [ ] **Élesítés utáni ellenőrzés** (lásd E).
 
-### D) Utolsó ellenőrzés a push előtt (a 0. pont bizonyítékain felül)
+### C) Ami nem élesedik, nyitott pontok
 
-- [ ] `git status` tiszta, csak a szándékolt commitok mennek ki
-      (`git log origin/main..HEAD`).
-- [ ] `npm run build` hiba nélkül.
-- [ ] Nincs teszt kód, `console.log`, titok a buildben és a diffben:
+- **Google Sheet szinkron nincs** (sem a repóban, sem az adatbázisban;
+  2026-11-27-én ellenőrizve: csak belső triggerek, nincs pg_net / http /
+  pg_cron, nincs webhook). A beváltások az admin oldal havi CSV-jében
+  (létszám / végösszeg új oszlop a végén), a kattintások a `kattintasok`
+  táblában.
+- **Hiányzó partner adatok** (mire, meddig, feltétel, időtartam, létszám,
+  ár/fő, nyitvatartás): ahol nincs, nem jelenik meg. A partnerektől bekérendő.
+- **Baltadobálás oldalcím**: az új rendszerű partnerek címe és megosztási
+  előnézete % nélkül készül, ez rendben van.
+- Drop az induláskor nincs („Most nincs meghirdetett drop”).
+- Teszt kapcsolók az élő oldalon is működnek, látogatónak nem látszanak:
+  `?bg=off` / `?v=2` / `?v=3` (háttér), `?uj=1` (csak tesztelőnek). A
+  `?kepernyo=` csak a fejlesztői szerveren.
+
+### D) Utolsó ellenőrzés a push előtt
+
+- [ ] `git status` tiszta; `git log origin/main..uj-design` csak a
+      szándékolt commitok.
+- [ ] `npm run build` hiba nélkül; `npx tsc --noEmit -p tsconfig.app.json`
+      hiba nélkül (a `-p .` üres, semmit nem ellenőriz).
+- [ ] Nincs titok és teszt maradvány a diffben és a buildben:
       ```sh
-      git diff origin/main..HEAD | grep -nE "console\.log|PROBA-|service_role|sk_live|eyJhbGci"
-      grep -rlE "service_role|PROBA-" dist/
+      git diff origin/main..uj-design | grep -nE "console\.log|service_role|sk_live|eyJhbGci"
+      grep -rlE "service_role|eyJhbGci" dist/
       ```
-      (a `supabase/*.sql` takarító utasításaiban a `PROBA-` szöveg rendben van.)
-- [ ] Képernyőképek 393 és 1280 px-en: főoldal, Pixity, Baltadobálás, Sugár
-      Bowling, Yoáron, Fiókom, Ajándék, Drop. A push előtt a helyi buildről
-      (a három partner új, a többi azonos az élővel), a push után az élő
-      oldalról.
-- [ ] Push után az élő oldalon: a három partner kártyája (gomb, lépések), a
-      Yoáron és a Rage Room változatlan, belépés, a Fiókom, és nov. 28-án
-      reggel az ajándékok és a popup.
+- [ ] A helyi build (`vite preview --host`, LAN címen) képernyőképei: főoldal,
+      Sugár Bowling, Baltadobálás, Leonoria, Yoáron, Pixity, Rage Room, Magic
+      Rooms, SugárMozi, Fiókom, Ajándék, Drop.
+
+### E) Élesítés után ellenőrizni (az élő sidequestbp.hu-n)
+
+- [ ] GitHub Actions: a „Deploy to GitHub Pages” zöld; az oldal frissült
+      (új háttér, új logó; mobilon is, kemény frissítéssel).
+- [ ] Kijelentkezve: a főoldal, a regisztrációs popup („akár 50%”), a
+      partner oldalak a táblázat szerinti lépésekkel; a régi rendszerű
+      helyeknél nincs BEVÁLTOM.
+- [ ] Baltadobálás: „December 6-ig −25%, utána −10%.”; a megerősítésben a
+      létszám léptető. Yoáron: végösszeg mező, a gomb csak kitöltve aktív.
+- [ ] Pixity és Rage Room: a SIDEQUEST10 látszik, a Foglalás kimásolja; Magic
+      Rooms: 1KVD25 + Másolás. A `kattintasok` táblába sor kerül.
+- [ ] Tesztelő fiókkal egy valódi beváltás (pl. Sugár Bowling): kódképernyő,
+      élő óra, azonosító; az admin listán megjelenik (Leonoria / Yoáron
+      esetén a létszám / végösszeg is). Utána a teszt beváltást töröld
+      (`teszt_torles.sql` 1/a rész), hogy ne fogyjon a keret.
+- [ ] Regisztráció: a 6 jegyű kód e-mail megérkezik; az ajándék választható
+      (Pixity 4, Baltadobálás 10 szabad).
+- [ ] A Supabase naplóban nincs tömeges hiba (Logs → API).
+- [ ] **Visszaállítás, ha baj van**: a merge commit visszavonása
+      (`git revert -m 1 <merge commit>`, aztán push a `main`-re). Az
+      adatbázist nem kell visszaállítani: a régi oldal nem használja.
 
 ## 1. Tesztadatok törlése (Supabase SQL Editor)
 
-- [ ] Teszt-igénylések. Élesítés előtt minden igénylés teszt, ezért az egész
-      tábla üríthető. A kódbankban a hozzájuk rendelt kódokat is vissza kell
-      állítani, vagy a PROBA-kódokkal együtt törölni (lásd lent):
-      ```sql
-      delete from public.claims;
-      ```
+- [ ] Teszt-igénylések, teszt beváltások, teszt kattintások és funnel
+      események: `supabase/teszt_torles.sql` (2026-11-27; előnézet, rollbackes
+      próba, futtatás). A tesztelő fiókok megmaradnak.
 - [ ] PROBA- ajánlatok és a teszt partnerek (`proba-hely`, `proba-online`):
       ```sql
       delete from public.claims where offer_id in (select id from public.offers where nev like 'PROBA-%');
