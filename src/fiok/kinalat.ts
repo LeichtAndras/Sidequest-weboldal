@@ -47,9 +47,30 @@ export type Ajanlat = {
    * hasznalata / lejarata utan, aztan ujra igenyelheto. Ures: fiokonkent egyszer.
    */
   varakozas_ora?: number | null
+  /** A drop foglalasi modja (offers.foglalas): telefonos vagy kodos, lasd DropFoglalas.tsx. */
+  foglalas?: FoglalasBeallitas | null
   /** Ma (budapesti nap) ennyi igenyles / beváltás volt (supabase/fomo.sql). */
   ma_igenyelt?: number
   utolso_igenyles: string | null
+}
+
+/** A drop foglalasi beallitasa egy helyen (offers.foglalas, supabase/indulas_ejfel.sql). */
+export type FoglalasBeallitas = {
+  mod: 'telefon' | 'kod'
+  /** Telefonnal: a kiirt szam ("+36 30 012 1489") es a tel: cel ("+36300121489") */
+  telefon?: string
+  tel?: string
+  /** Telefonnal: kicsiben a lepes alatt ("Mondd, hogy SideQuesttel jössz...") */
+  mondd?: string
+  /** Kiemelt megjegyzes es figyelmeztetes a lepesek folott */
+  megjegyzes?: string
+  figyelmeztetes?: string
+  /** A megerosites kotelezo pipaja */
+  pipa?: string
+  /** Koddal: a foglalasi oldal, a gomb felirata es a lepes szovege */
+  url?: string
+  felirat?: string
+  lepes?: string
 }
 
 export type Kinalat = {

@@ -57,6 +57,8 @@ select pg_temp.mint('elotte');
 select pg_temp.r('Ejfel elott: ajandek nem tesztelonek', 'nem_elerheto', pg_temp.st(public.welcome_valasztas(pg_temp.of('baltadobalas-welcome-2026-11'))));
 select pg_temp.mint(null);
 select pg_temp.r('Ejfel elott: Balta 25% belepes nelkul', 'nem_elerheto', pg_temp.st(public.alap_bevaltas_anonim(pg_temp.alap('baltadobalas'))));
+select pg_temp.mint('elotte');
+select pg_temp.r('Ejfel elott: Padel nem tesztelonek', 'nem_elerheto', pg_temp.st(public.drop_igenyles(pg_temp.of('padel-king-drop-2026-11'))));
 
 -- Szimulalt ejfel (csak ebben a tranzakcioban)
 create or replace function public.eles_van() returns boolean language sql stable as $$ select true $$;
@@ -139,11 +141,9 @@ select pg_temp.r('Sima kedvezmeny belepes nelkul (Sugár Bowling)', 'ok', pg_tem
 select pg_temp.r('Kodkepernyo: 5 perc (mp)', '300',
   (select round(extract(epoch from (lejarat - bevaltva)))::text from public.claims where anonim and partner_slug = 'baltadobalas' order by igenyelve desc limit 1));
 
--- 10. Padel King drop. A partner a szerveren ki van kapcsolva (rejtett); a
--- teszt a tranzakcion belul kapcsolja be, mintha a partner mar jovahagyta volna.
-select pg_temp.mint('d1');
-select pg_temp.r('Padel most (partner kikapcsolva, nem tesztelo)', 'nem_elerheto', pg_temp.st(public.drop_igenyles(pg_temp.of('padel-king-drop-2026-11'))));
-update public.partners set uj_bevaltas = true where slug = 'padel-king-savoya';
+-- 10. Padel King drop (ejfeltol el, telefonos foglalassal)
+select pg_temp.r('Padel foglalasi mod a kinalatban', 'telefon',
+  (select a->'foglalas'->>'mod' from json_array_elements(public.kinalat()->'ajanlatok') a where a->>'partner_slug' = 'padel-king-savoya'));
 select pg_temp.mint(null);
 select pg_temp.r('Padel belepes nelkul', 'nincs_belepve', pg_temp.st(public.drop_igenyles(pg_temp.of('padel-king-drop-2026-11'))));
 select pg_temp.mint('d1');

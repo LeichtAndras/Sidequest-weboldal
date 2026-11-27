@@ -12,6 +12,10 @@
 --   3. alap_bevaltas_anonim(): ugyanez belepes nelkul (eles_van() kell).
 --      A fuggveny az elo valtozat (anonim.sql, md5 egyezik), csak ez a sor valtozik.
 --   4. Padel King: igenyelni 2027-01-10 23:59-ig (a kod legkesobb jan. 15.).
+--      Ejfeltol el (partners.uj_bevaltas = true, az eles_van() kapuval),
+--      ideiglenesen telefonos foglalassal: a foglalasi mod EGY beallitas az
+--      ajanlaton (offers.foglalas, jsonb), a kinalat() adja ki. Holnap a
+--      Playtomic kodra valtas csak ennek a mezonek a cserje (lasd lent).
 --   5. Meres: meres_naplo nezet (beváltás, ajandek / drop igenyles, online
 --      kod, foglalas kattintas; ido, partner, tipus, kod, letszam, belepve
 --      igen/nem; e-mail es nev nelkul) es admin_meres(honap): napi es
@@ -133,9 +137,87 @@ $$;
 revoke execute on function public.alap_bevaltas_anonim(bigint) from public;
 grant execute on function public.alap_bevaltas_anonim(bigint) to anon, authenticated;
 
--- 4. Padel King: igenyelni jan. 10. vegeig
+-- 4. Padel King: igenyelni jan. 10. vegeig; ejfeltol el, telefonos foglalassal
 update public.offers set drop_vege = timestamptz '2027-01-10 23:59:59 Europe/Budapest'
 where nev = 'padel-king-drop-2026-11';
+
+alter table public.offers add column if not exists foglalas jsonb;
+-- Holnap kodra valtas (pelda, NE most): update public.offers set foglalas =
+--   '{"mod": "kod", "url": "https://playtomic.com/clubs/padel-king-savoya", "felirat": "Pályafoglalás",
+--     "lepes": "Foglalj pénteki vagy hétvégi pályát a Playtomicon", "pipa": "..."}'::jsonb
+--   where nev = 'padel-king-drop-2026-11';
+update public.offers set foglalas = jsonb_build_object(
+  'mod', 'telefon',
+  'telefon', '+36 30 012 1489',
+  'tel', '+36300121489',
+  'mondd', 'Mondd, hogy SideQuesttel jössz, és a helyszínen fizetsz.',
+  'megjegyzes', 'Ideiglenesen csak telefonon lehet foglalni a kedvezménnyel. Dolgozunk rajta, hogy hamarosan online is menjen.',
+  'figyelmeztetes', 'Ne Playtomicon foglalj, ott csak előre lehet fizetni, és nem jár a kedvezmény.',
+  'pipa', 'Megértettem: csak hétvégén, telefonos foglalással, helyszíni fizetéssel.'
+)
+where nev = 'padel-king-drop-2026-11';
+
+-- A partner kapcsoloja: az uj_jogosult() az eles_van()-nal egyutt nezi, igy ejfelig csak tesztelo
+update public.partners set uj_bevaltas = true, updated_at = now() where slug = 'padel-king-savoya';
+
+-- A kinalat a foglalasi beallitast is kiadja (a supabase/fomo.sql valtozata + foglalas)
+create or replace function public.kinalat()
+returns json
+language sql
+stable
+security definer
+set search_path = public
+as $k$
+  select json_build_object(
+    'most', now(),
+    'uj_keret', (public.ez_a_honap() + interval '1 month')::date,
+    'ajanlatok', coalesce((
+      select json_agg(
+        json_build_object(
+          'id', o.id,
+          'tipus', o.tipus,
+          'partner_slug', o.partner_slug,
+          'partner', p.name,
+          'szoveg', public.ajanlat_napi_szoveg(o, (now() at time zone 'Europe/Budapest')::date),
+          'jelveny', public.ajanlat_napi_jelveny(o, (now() at time zone 'Europe/Budapest')::date),
+          'akcio_ig', case when public.ajanlat_akcio_el(o, (now() at time zone 'Europe/Budapest')::date)
+            then o.akcio_ig end,
+          'feltetel', o.feltetel,
+          'bevalthato_tol', o.bevalthato_tol,
+          'bevalthato_ig', o.bevalthato_ig,
+          'igenyelheto_ig', o.igenyelheto_ig,
+          'keret_osszesen', o.keret_osszesen,
+          'mod', o.mod,
+          'keret', o.keret,
+          'korlatlan', o.tipus = 'alap',
+          'kozos', o.kozos_kod is not null,
+          'szabad', public.ajanlat_szabad(o.id),
+          'napi_limit', o.napi_limit,
+          'napok', o.napok,
+          'ervenyes_nap', o.ervenyes_nap,
+          'drop_kezdes', o.drop_kezdes,
+          'drop_vege', o.drop_vege,
+          'varakozas_ora', o.varakozas_ora,
+          'foglalas', o.foglalas,
+          'ma_igenyelt', (select count(*)::integer from public.claims c
+                          where c.offer_id = o.id and c.visszaadva is null
+                            and (c.igenyelve at time zone 'Europe/Budapest')::date
+                                = (now() at time zone 'Europe/Budapest')::date),
+          'utolso_igenyles', case when o.tipus = 'drop'
+            then (select max(c.igenyelve) from public.claims c where c.offer_id = o.id) end
+        )
+        order by o.tipus, o.drop_kezdes nulls last, p.name
+      )
+      from public.offers o
+      join public.partners p on p.slug = o.partner_slug
+      where o.aktiv and p.active
+        and (o.tipus <> 'drop' or o.drop_vege > now() - interval '7 days')
+        and (o.tipus <> 'welcome' or o.igenyelheto_tol is null or o.igenyelheto_tol <= now())
+    ), '[]'::json)
+  )
+$k$;
+revoke execute on function public.kinalat() from public;
+grant execute on function public.kinalat() to anon, authenticated;
 
 -- 5. Meres: minden beváltás / igenyles / kattintas egy nezetben, szemelyes adat nelkul
 create or replace view public.meres_naplo as
@@ -293,5 +375,7 @@ select json_build_object(
   'cron_idozona', current_setting('cron.timezone', true),
   'cron_jobok', (select json_agg(json_build_object('nev', jobname, 'mikor', schedule, 'parancs', command)) from cron.job where jobname like 'sq-%'),
   'padel_igenyelheto_ig', (select to_char(drop_vege at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI') from public.offers where nev = 'padel-king-drop-2026-11'),
+  'padel_kapcsolo', (select uj_bevaltas from public.partners where slug = 'padel-king-savoya'),
+  'padel_foglalas_a_kinalatban', (select a->'foglalas'->>'mod' from json_array_elements(public.kinalat()->'ajanlatok') a where a->>'partner_slug' = 'padel-king-savoya'),
   'meres_sorok', (select count(*) from public.meres_naplo)
 ) as indulas;

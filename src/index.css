@@ -7983,3 +7983,35 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
   margin: 0.8rem 0 0;
   text-align: center;
 }
+
+/* ----- Drop foglalasi mod (telefon / kod): kiemelt megjegyzes a lepesek folott ----- */
+.df-megjegyzes {
+  margin: 0.6rem 0 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border: 2.5px solid var(--sotetkek);
+  border-left-width: 6px;
+  border-left-color: var(--pink);
+  border-radius: 12px;
+  background-color: #fff7d6;
+}
+
+.df-megjegyzes-fo {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+.df-figyelmeztetes {
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--fomo-piros);
+}
+
+/* A gomb alatti kis megjegyzes ne csusszon a gomb ala (pl. Hívás, aztan "Mondd, hogy...") */
+.pb-masodlagos + .pb-lepes-megj {
+  margin-top: 0.6rem;
+}

@@ -10,6 +10,7 @@ import DropTetel from './DropTetel'
 import KedvezmenyMatrica from './KedvezmenyMatrica'
 import KulsoGomb from '../KulsoGomb'
 import { IdoSzalagElem, KeszletSzalag, MaIgenyelt } from './Fomo'
+import { FoglalasLepes, FoglalasMegjegyzes } from './DropFoglalas'
 
 /** "december 6" -> "December 6" */
 const nagy = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
@@ -117,8 +118,12 @@ export default function DropOldal({ partner, elem, most }: { partner: Partner; e
 
       <section className="pb-hogyan" aria-label="Így működik">
         <h3 className="pb-szekcio-cim">Így működik</h3>
+        <FoglalasMegjegyzes f={a.foglalas} />
         <ol className="pb-lepesek">
-          {elem.fajta === 'drop' ? (
+          {a.foglalas ? (
+            // A foglalasi mod az ajanlat adatabol (telefon / kod)
+            <FoglalasLepes f={a.foglalas} partner={partner.slug} />
+          ) : elem.fajta === 'drop' ? (
             <li className="pb-lepes">
               <p className="pb-lepes-szoveg">Igényeld a kódot (fent), 7 napig érvényes.</p>
             </li>

@@ -19,6 +19,7 @@ import Visszaszamlalo from './Visszaszamlalo'
 
 import MarkaLogo from './MarkaLogo'
 import KulsoGomb from '../KulsoGomb'
+import { FoglalasLepes, FoglalasMegjegyzes } from './DropFoglalas'
 import { oraPercMp, useFomo } from '../../fiok/fomo'
 import { dropCelOlvasasa, dropCelTorlese, regPopupNyitasa } from '../../fiok/regPopup'
 import { valaszthat, welcomeAllapot } from '../../fiok/fiok'
@@ -335,7 +336,22 @@ export default function DropTetel({
                   </span>
                 </p>
               ) : null}
-              {foglalasLepes && !kepernyoEl ? (
+              {ajanlat.foglalas && !kompakt && !kepernyoEl ? (
+                // Foglalasi mod az ajanlat adatabol (telefon / kod): megjegyzes, 1. foglalas, 2. Beváltom
+                <>
+                  <FoglalasMegjegyzes f={ajanlat.foglalas} />
+                  <ol className="pb-lepesek drop-lepesek">
+                    <FoglalasLepes f={ajanlat.foglalas} partner={ajanlat.partner_slug} />
+                    <li className="pb-lepes">
+                      <p className="pb-lepes-szoveg">
+                        {hely?.bevaltasLepes?.trim() || 'A helyszínen, fizetés előtt nyomd meg a Beváltom gombot, és mutasd meg a képernyőt.'}
+                      </p>
+                      {korlat ? <p className="drop-korlat drop-korlat-kicsi">{korlatMondat(ajanlat)}</p> : null}
+                      {bevaltomGomb}
+                    </li>
+                  </ol>
+                </>
+              ) : foglalasLepes && !kepernyoEl ? (
                 // Foglalos hely: 1. foglalas, 2. Beváltom (a pultnal)
                 <ol className="pb-lepesek drop-lepesek">
                   <li className="pb-lepes">
@@ -431,7 +447,7 @@ export default function DropTetel({
                   </p>
                   <label className="fiok-pipa drop-pipa">
                     <input type="checkbox" checked={erti} onChange={(e) => setErti(e.target.checked)} disabled={dolgozik} />
-                    <span>{pipaSzoveg(ajanlat)}</span>
+                    <span>{ajanlat.foglalas?.pipa ?? pipaSzoveg(ajanlat)}</span>
                   </label>
                   {hiba ? <p className="mozi-hiba">{hiba}</p> : null}
                   <button
