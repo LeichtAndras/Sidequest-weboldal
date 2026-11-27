@@ -65,7 +65,10 @@ a `main` (`ce6fe4a`) feletti összes commit (`git log origin/main..uj-design`, 2
   | Pixity | online kód (SIDEQUEST10; aktív ajándéknál SIDEQUEST40 kiemelve) |
   | Rage Room Budapest | online kód (SIDEQUEST10, csomagfeltételekkel) |
   | Magic Rooms | közleményes (1KVD25 az utalás közleményébe) |
-  | SugárMozi, TimeHeist, Szelfimúzeum, Base Bar | régi lépések (`steps`) |
+  | SugárMozi | pultnál beváltós (① Jegyfoglalás ↗ ② BEVÁLTOM; „Csak a pénztárban vásárolt jegyre…”) |
+  | TimeHeist | pultnál beváltós (① időpontfoglalás ↗ ② BEVÁLTOM) |
+  | Szelfimúzeum | pultnál beváltós (BEVÁLTOM, alatta Jegyvásárlás ↗) |
+  | Base Bar | pultnál beváltós (BEVÁLTOM, alatta Asztalfoglalás ↗) |
 
 - **Kattintásnapló**: Pixity, Rage Room, Magic Rooms Másolás / Foglalás
   (csak partner, gomb, idő; személyes adat nincs).
@@ -84,6 +87,11 @@ kezdő dátum: a push az indulás.
 
 ### Sorrend
 
+0. [ ] **A négy új pultnál beváltós hely szerver kapcsolója**:
+   `supabase/negy_partner.sql` (SugárMozi, TimeHeist, Szelfimúzeum, Base Bar
+   `uj_bevaltas = true`; a user OK-jával, előtte rollbackes próba). Nélküle
+   ezeknél a Beváltom hibát ad („Ennél a helynél még nem működik a
+   beváltás.”), kivéve a tesztelőket.
 1. [ ] **Teszt adatok törlése**: `supabase/teszt_torles.sql` (a user
    2026-11-27-én jóváhagyta; péntek este, **közvetlenül az élesítés előtt**
    fut, korábban nem): előbb a 0. rész (csak olvas), aztán rollbackes
