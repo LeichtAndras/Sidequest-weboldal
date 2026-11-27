@@ -100,7 +100,7 @@ const foglalasFelirata = (partner: Partner) => partner.bookingLabel ?? 'Időpont
 function FoglalasSor({ partner }: { partner: Partner }) {
   return partner.bookingUrl ? (
     <li className="pb-lepes-extra">
-      <KulsoGomb href={partner.bookingUrl} felirat={foglalasFelirata(partner)} />
+      <KulsoGomb href={partner.bookingUrl} felirat={foglalasFelirata(partner)} partner={partner.slug} />
     </li>
   ) : null
 }
@@ -115,7 +115,7 @@ function UjLepesek({ partner }: { partner: Partner }) {
         <li className="pb-lepes">
           <p className="pb-lepes-szoveg">{partner.foglalasLepes?.trim() || 'Foglalj időpontot'}</p>
           {partner.bookingNote ? <p className="pb-lepes-megj">{partner.bookingNote}</p> : null}
-          <KulsoGomb href={partner.bookingUrl} felirat={foglalasFelirata(partner)} />
+          <KulsoGomb href={partner.bookingUrl} felirat={foglalasFelirata(partner)} partner={partner.slug} />
         </li>
       ) : null}
       <BevaltasBlokk partner={partner} />

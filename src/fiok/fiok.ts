@@ -630,6 +630,34 @@ export async function adminBevaltasok(
   return data as { statusz: 'nem_admin' } | { statusz: 'ok'; sorok: AdminBevaltas[] }
 }
 
+/** Meres (supabase/indulas_ejfel.sql, admin_meres): egy honap esemenyei, szemelyes adat nelkul. */
+export type MeresSor = {
+  ido: string
+  partner: string
+  tipus: 'alap' | 'ajandek' | 'drop' | 'kattintas'
+  esemeny: string
+  kod: string | null
+  letszam: number | null
+  vegosszeg: number | null
+  belepve: boolean | null
+}
+export type MeresDb = { esemeny: string; tipus: string; db: number }
+export type AdminMeres =
+  | { statusz: 'nem_admin' }
+  | {
+      statusz: 'ok'
+      napok: (MeresDb & { nap: string })[]
+      partnerek: (MeresDb & { partner: string })[]
+      sorok: MeresSor[]
+    }
+
+export async function adminMeres(honap: string): Promise<AdminMeres> {
+  const sb = await sbKliens()
+  const { data, error } = await sb.rpc('admin_meres', { p_honap: honap })
+  if (error) throw forditas(error)
+  return data as AdminMeres
+}
+
 export async function kijelentkezes() {
   const sb = await sbKliens()
   await sb.auth.signOut()

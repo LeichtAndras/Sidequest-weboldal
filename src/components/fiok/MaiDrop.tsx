@@ -7,6 +7,7 @@ import { ajandekMax, regisztracioBevaltashoz } from '../../fiok/bevaltasKeres'
 import { hataridoNap, type Kinalat } from '../../fiok/kinalat'
 import { napokRovid, type FomoElem } from '../../fiok/fomo'
 import { szazalek } from './AjandekKartya'
+import { regPopupNyitasa } from '../../fiok/regPopup'
 import { FomoPecset, IdoSzalagElem, KeszletSzalag, LimitaltJelveny, MaIgenyelt } from './Fomo'
 
 const partnerSlug = new Map((partnersData as Partner[]).map((p) => [p.slug, p]))
@@ -131,7 +132,10 @@ function MaiDropKartya({ elem, kinalat, most }: { elem: FomoElem; kinalat: Kinal
       ? { szoveg: 'Szólj, ha jön új drop', href: '/fiokom/' }
       : { szoveg: 'Szólj, ha jön új drop', katt: () => regisztracioNyitasa(ajandekMax(kinalat)) }
   } else if (elem.fajta === 'drop') {
-    gomb = { szoveg: 'Megszerzem', href: '/drop/' }
+    // Drop csak regisztracioval: kijelentkezve a popup, ezzel a droppal
+    gomb = belepve
+      ? { szoveg: 'Megszerzem', href: '/drop/' }
+      : { szoveg: 'Regisztrálj és megszerzem', katt: () => regPopupNyitasa(a.id) }
   } else {
     // Ugyanaz, mint a Mai Quest Beváltom gombja: a hely sajat Beváltom blokkja
     gomb = {

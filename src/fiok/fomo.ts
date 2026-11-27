@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import partnersData from '../data/partners.json'
+import { elesVan } from '../eles'
 import type { Partner } from '../types'
 import { useElonezet } from './kapcsolo'
 import { kinalatFrissitese, type Ajanlat } from './kinalat'
@@ -10,10 +11,11 @@ import { kinalatFrissitese, type Ajanlat } from './kinalat'
  * adatbol: a keszlet a szerver szabad darabszama (a teljes darabszam soha),
  * az ido a valodi hatarido. Kamu szam vagy kamu visszaszamlalas nincs.
  *
- * Kapcsolo: amig a FOMO_ELES hamis, csak elonezetben latszik (?uj=1 a
- * fejlesztoi szerveren, az eles oldalon tesztelonek). Elesites: true.
+ * Kapcsolo: az elesitesig (src/eles.ts, 2026-11-28 00:00 Budapest) csak
+ * elonezetben latszik (?uj=1 a fejlesztoi szerveren, az eles oldalon
+ * tesztelonek), utana mindenkinek.
  */
-export const FOMO_ELES = false
+export const FOMO_ELES = elesVan()
 
 export function useFomo(): boolean {
   const elonezet = useElonezet()

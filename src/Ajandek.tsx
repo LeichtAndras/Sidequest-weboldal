@@ -22,7 +22,7 @@ import { visszaCim, visszaOlvasasa, visszaTorlese } from './fiok/vissza'
 
 import MarkaLogo from './components/fiok/MarkaLogo'
 import { partnerSorrend } from './partner'
-import { ajandekokLatva, useFomo } from './fiok/fomo'
+import { ajandekokLatva, fomoElemek, useFomo } from './fiok/fomo'
 /**
  * A welcome ajandek valasztasa. Regisztracio utan ide jon a user, es a
  * Fiokom oldalrol is elerheto, amig nem valasztott. Ugyanazok a kartyak es
@@ -384,6 +384,15 @@ export default function Ajandek() {
           </div>
         </div>
       </div>
+
+      {/* FOMO: regisztracio utan elobb az ajandek, aztan a futo drop */}
+      {fomo && kinalat && fomoElemek(kinalat.ajanlatok, Date.now()).some((e) => e.fajta === 'drop' && !e.elfogyott) ? (
+        <p className="aj-drop-link-sor">
+          <a className="aj-drop-link" href="/drop/">
+            Most fut egy drop →
+          </a>
+        </p>
+      ) : null}
 
       {/* Ragados gomb alul, amig van kijelolt kartya */}
       {valasztas && kijeloltAjanlat && !kerdes ? (

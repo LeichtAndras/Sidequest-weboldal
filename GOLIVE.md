@@ -35,6 +35,55 @@ A push előtt meg kell mutatni:
       - Képernyőkép mindkettőről.
 - [ ] Belépett tesztelőként `?uj=1`-gyel az új rendszer látszik.
 
+## Automatikus éjféli élesítés (2026-11-28 00:00, Budapest)
+
+**Hogyan működik:** a push után a `main`-en két verzió van egy buildben
+(`scripts/ket-verzio.mjs`, a GitHub Actions a régi oldalt, `ce6fe4a`, is
+megépíti). Minden HTML oldal fejében egy kis szkript az első rajzolás előtt
+dönt: `src/data/eles.json` `elesTol` (2026-11-27T23:00:00Z = 00:00 Budapest)
+előtt a régi oldal, bájtra ugyanaz, mint eddig, 0 Supabase-hívással; utána az
+új. `?uj=1` (tesztelő) már előtte az újat mutatja. Ami éjfél előtt nyílt meg,
+a következő betöltéskor vált.
+
+- **Kapcsolók** (mind az `elesTol`-hoz kötve): az oldal verziója
+  (UJ_DESIGN_ELES, a HTML fejben), `FOMO_ELES` (`src/fiok/fomo.ts`), a
+  partnerek `ujBevaltas` kapcsolói (`src/fiok/kapcsolo.ts`). A szerver
+  ugyanekkor nyit: `public.eles_van()` (`supabase/indulas_ejfel.sql`), nem
+  cron.
+- **Vész-kapcsoló:** `src/data/eles.json` `elesTol` távoli dátumra (pl.
+  `2099-01-01T00:00:00Z`), commit, push: mindenki a régi oldalt kapja. A
+  szerveren ugyanígy a `public.eles_van()` dátuma (SQL, OK után).
+- **Takarítás időzítve (pg_cron):** 23:55-kor `sq-takaritas` (a
+  `teszt_torles.sql` 1. része: tesztelők, köztük a user Pixity-választása, a
+  21 fiók nélküli, az anonim teszt beváltások, sorszámok, kattintások,
+  funnel), 23:58-kor `sq-ellenorzes` (ellenőrző sor az `indulas_naplo`
+  táblába). Mindkettő egyszer fut, aztán törli a saját ütemezését.
+- A Padel King az élesítés után is rejtett (lásd lent, „Élesítés után”).
+
+### Reggeli ellenőrzés (nov. 28.)
+
+1. [ ] Az ellenőrző sor: `select ido, lepes, adat from public.indulas_naplo order by ido;`
+   Elvárt: `takaritas` (maradt_igenyles 0), `ellenorzes` rendben = true
+   (Pixity 40% 4, Balta 50% 10, Padel 20, igénylések 0, mai számok 0). És:
+   `select jobname from cron.job where jobname like 'sq-%';` üres.
+2. [ ] Az oldal telefonon az Instagram böngészőjében (linkből): új
+   kinézet, Mai Drop a Baltadobálással, a regisztrációs pop-up.
+3. [ ] Egy valódi BEVÁLTOM (pl. Baltadobálás belépés nélkül) a pultnál.
+4. [ ] Az admin oldalon (`/admin/`, Mérés) megjelenik a beváltás: idő,
+   partner, típus, kód (BD-…), létszám.
+
+### Élesítés után
+
+- [ ] **Google Sheet szinkron** (a mérés most az admin oldal CSV-jében van).
+- [ ] **Padel King: rejtett → false**, csak miután a partner megerősítette a
+  beváltás módját, és lefutott a `supabase/padel_king_teszt.sql`. Lépések:
+  `partners.json` `rejtett: false` és `ujBevaltas: true`, a szerveren (OK
+  után) `update public.partners set uj_bevaltas = true where slug = 'padel-king-savoya';`,
+  push. A `padel_king_teszt.sql` C része addig ne fusson.
+- [ ] **SEO kör** (meta leírások, partner oldalak, sitemap).
+- [ ] A két verzió kivezetése (`ket-verzio.mjs` és a régi build a
+  workflow-ból), ha már nem kell a vész-kapcsoló.
+
 ## Indulás: 2026. nov. 27. (péntek) este, frissítve 2026-11-27
 
 **Élesítés péntek este, csak a user „mehet élesbe” üzenete után.** Addig minden lokálisan, az

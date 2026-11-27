@@ -7,10 +7,12 @@ import {
   FUNNEL_LEPESEK,
   FiokHiba,
   adminBevaltasok,
+  adminMeres,
   belepesNyitasa,
   funnelOsszesito,
   useFiok,
   type AdminBevaltas,
+  type AdminMeres,
   type FunnelOsszesito,
 } from './fiok/fiok'
 import { useKinalat } from './fiok/kinalat'
@@ -392,11 +394,114 @@ export default function Admin() {
             </section>
           ) : null}
 
+          {ok ? <Meres /> : null}
           {ok ? <HaviLista /> : null}
         </main>
       </div>
 
       <BelepesAblak />
     </div>
+  )
+}
+
+/** Az oszlopok: beváltás (alap / ajandek / drop), igenyles (ajandek / drop), kattintas (foglalas / masolas). */
+const MERES_OSZLOPOK: { cim: string; esemeny: string; tipus: string }[] = [
+  { cim: 'Beváltás alap', esemeny: 'bevaltas', tipus: 'alap' },
+  { cim: 'Beváltás ajándék', esemeny: 'bevaltas', tipus: 'ajandek' },
+  { cim: 'Beváltás drop', esemeny: 'bevaltas', tipus: 'drop' },
+  { cim: 'Igénylés ajándék', esemeny: 'igenyles', tipus: 'ajandek' },
+  { cim: 'Igénylés drop', esemeny: 'igenyles', tipus: 'drop' },
+  { cim: 'Foglalás katt.', esemeny: 'foglalas', tipus: 'kattintas' },
+  { cim: 'Kód másolás', esemeny: 'masolas', tipus: 'kattintas' },
+]
+
+/**
+ * Meres: a honap minden beváltása, igenylese es kattintasa (admin_meres),
+ * napi es partnerenkenti osszesitessel, es CSV-vel (e-mail es nev nelkul).
+ */
+function Meres() {
+  const [honap, setHonap] = useState(() => honapok()[0])
+  const [adat, setAdat] = useState<AdminMeres | null>(null)
+  const [hiba, setHiba] = useState<string | null>(null)
+  useEffect(() => {
+    setAdat(null)
+    setHiba(null)
+    adminMeres(honap)
+      .then(setAdat)
+      .catch((e) => setHiba(e instanceof FiokHiba ? e.message : 'Nem sikerült betölteni.'))
+  }, [honap])
+  const ok = adat?.statusz === 'ok' ? adat : null
+  const tabla = (kulcsok: string[], db: (k: string, o: (typeof MERES_OSZLOPOK)[number]) => number, cim: (k: string) => string) => (
+    <div className="ad-tabla-doboz">
+      <table className="ad-tabla">
+        <thead>
+          <tr>
+            <th />
+            {MERES_OSZLOPOK.map((o) => (
+              <th key={o.cim}>{o.cim}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {kulcsok.map((k) => (
+            <tr key={k}>
+              <td>{cim(k)}</td>
+              {MERES_OSZLOPOK.map((o) => (
+                <td key={o.cim}>{db(k, o) || ''}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+  const csv = () => {
+    if (!ok) return
+    const fej = ['Idő', 'Partner', 'Típus', 'Esemény', 'Kód', 'Létszám', 'Végösszeg (Ft)', 'Belépve']
+    const sorok = ok.sorok.map((r) =>
+      [r.ido, r.partner, r.tipus, r.esemeny, r.kod ?? '', r.letszam ?? '', r.vegosszeg ?? '', r.belepve === null ? '' : r.belepve ? 'igen' : 'nem'].join(';'),
+    )
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + [fej.join(';'), ...sorok].join('\r\n')], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `sidequest-meres-${honap.slice(0, 7)}.csv`
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  return (
+    <section className="fk-kartya ad-meres">
+      <h2 className="fk-szakasz-cim">Mérés: minden beváltás és kattintás</h2>
+      <label className="ad-valaszto">
+        Hónap:{' '}
+        <select value={honap} onChange={(e) => setHonap(e.target.value)}>
+          {honapok().map((h) => (
+            <option key={h} value={h}>
+              {HONAP_NEV.format(new Date(`${h}T00:00:00Z`))}
+            </option>
+          ))}
+        </select>
+      </label>
+      {hiba ? <p className="fk-szoveg">{hiba}</p> : null}
+      {!adat && !hiba ? <p className="fk-szoveg">Betöltés...</p> : null}
+      {ok ? (
+        <>
+          <h3 className="pb-szekcio-cim">Naponta</h3>
+          {tabla(
+            [...new Set(ok.napok.map((n) => n.nap))],
+            (k, o) => ok.napok.find((n) => n.nap === k && n.esemeny === o.esemeny && n.tipus === o.tipus)?.db ?? 0,
+            (k) => `${k.slice(5).replace('-', '.')}.`,
+          )}
+          <h3 className="pb-szekcio-cim">Partnerenként</h3>
+          {tabla(
+            [...new Set(ok.partnerek.map((n) => n.partner))],
+            (k, o) => ok.partnerek.find((n) => n.partner === k && n.esemeny === o.esemeny && n.tipus === o.tipus)?.db ?? 0,
+            (k) => PARTNEREK.find((p) => p.slug === k)?.name ?? k,
+          )}
+          <button type="button" className="fk-gomb-masod ad-csv" onClick={csv} disabled={ok.sorok.length === 0}>
+            CSV letöltése (e-mail és név nélkül)
+          </button>
+        </>
+      ) : null}
+    </section>
   )
 }

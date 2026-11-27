@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A regi oldal commitja is kell (ket verzio, lasd lent)
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -34,6 +37,20 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+      # Ket verzio az automatikus ejfeli elesiteshez (scripts/ket-verzio.mjs):
+      # az eddigi elo oldal (ce6fe4afc34b35e263eee0e47cbf5a1f8c20630e) is elkeszul, es minden HTML oldal
+      # fejeben egy kis szkript valaszt: src/data/eles.json elesTol elott a
+      # regi, utana az uj; ?uj=1 elonezet. Vesz-kapcsolo: elesTol tavoli datum.
+      - run: git worktree add ../regi ce6fe4afc34b35e263eee0e47cbf5a1f8c20630e
+      - run: npm ci
+        working-directory: ../regi
+      - run: npm run build
+        working-directory: ../regi
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - run: node scripts/ket-verzio.mjs ../regi/dist dist
 
       - uses: actions/upload-pages-artifact@v3
         with:

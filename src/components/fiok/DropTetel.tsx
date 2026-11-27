@@ -20,6 +20,8 @@ import Visszaszamlalo from './Visszaszamlalo'
 import MarkaLogo from './MarkaLogo'
 import KulsoGomb from '../KulsoGomb'
 import { oraPercMp, useFomo } from '../../fiok/fomo'
+import { dropCelOlvasasa, dropCelTorlese, regPopupNyitasa } from '../../fiok/regPopup'
+import { valaszthat, welcomeAllapot } from '../../fiok/fiok'
 import { FomoSzalagok, LimitaltJelveny, MaIgenyelt } from './Fomo'
 
 const ket = (n: number) => String(n).padStart(2, '0')
@@ -126,6 +128,17 @@ export default function DropTetel({
   // Az igenyelt (helyszini) kod most beváltható-e: ablak elott, rossz napon vagy lejarat utan nem
   const bevalthato = sajat && !sajat.kod ? bevalthatoMost(ajanlat, sajat.lejarat, most) : 'ok'
 
+  // Regisztracio / belepes utan ide jott vissza (drop cel): magatol nyilik a megerosites
+  useEffect(() => {
+    if (!belepve || allapot !== 'elo' || sajat || varakozik) return
+    if (dropCelOlvasasa() !== ajanlat.id) return
+    dropCelTorlese()
+    setHiba(null)
+    setErti(false)
+    if (korlat) setIgenyKerdes(true)
+    document.getElementById(`drop-${ajanlat.id}`)?.scrollIntoView({ block: 'center' })
+  }, [belepve, allapot, sajat, varakozik, ajanlat.id, korlat])
+
   const igenyel = async () => {
     setDolgozik(true)
     setHiba(null)
@@ -173,7 +186,7 @@ export default function DropTetel({
   )
 
   return (
-    <section className={`${beagyazott ? 'drop-beagyazott' : 'tn-panel-blokk'} drop-tetel drop-${allapot}`}>
+    <section id={`drop-${ajanlat.id}`} className={`${beagyazott ? 'drop-beagyazott' : 'tn-panel-blokk'} drop-tetel drop-${allapot}`}>
       {beagyazott ? null : (
         <>
           <h2 className="tn-panel-cim">
@@ -239,7 +252,9 @@ export default function DropTetel({
             className="tn-kapszula bev-gomb"
             onClick={
               !belepve
-                ? belepesNyitasa
+                ? fomo
+                  ? () => regPopupNyitasa(ajanlat.id)
+                  : belepesNyitasa
                 : korlat
                   ? () => {
                       setHiba(null)
@@ -251,7 +266,17 @@ export default function DropTetel({
             disabled={dolgozik || (fiok.allapot === 'bent' && !belepve)}
           >
             <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
-              {dolgozik ? 'Pillanat...' : belepve ? 'Igénylem' : 'Lépj be az igényléshez'}
+              {dolgozik ? (
+                'Pillanat...'
+              ) : belepve ? (
+                'Igénylem'
+              ) : fomo ? (
+                <>
+                  <Lakat /> Regisztrálj és megszerzem
+                </>
+              ) : (
+                'Lépj be az igényléshez'
+              )}
             </span>
           </button>
           {fomo && !kompakt ? <MaIgenyelt ajanlat={ajanlat} /> : null}
@@ -315,7 +340,7 @@ export default function DropTetel({
                 <ol className="pb-lepesek drop-lepesek">
                   <li className="pb-lepes">
                     <p className="pb-lepes-szoveg">{foglalasLepes}</p>
-                    <KulsoGomb href={foglalas!} felirat={hely?.bookingLabel ?? 'Időpontfoglalás'} />
+                    <KulsoGomb href={foglalas!} felirat={hely?.bookingLabel ?? 'Időpontfoglalás'} partner={ajanlat.partner_slug} />
                   </li>
                   <li className="pb-lepes">
                     <p className="pb-lepes-szoveg">
@@ -335,6 +360,12 @@ export default function DropTetel({
               <p className="bev-egy-kod">1 kód / foglalás</p>
             </>
           )}
+          {/* Dropbol regisztralt: a drop utan az udvozlo ajandek */}
+          {fomo && valaszthat(welcomeAllapot(fiok.igenylesek)) ? (
+            <a className="drop-ajandek-link" href="/ajandek/">
+              Még vár rád egy üdvözlő ajándék →
+            </a>
+          ) : null}
         </div>
       ) : null}
 
@@ -425,5 +456,15 @@ export default function DropTetel({
 
       {aktiv ? <BevaltasKepernyo bevaltas={aktiv} onBezar={() => setAktiv(null)} /> : null}
     </section>
+  )
+}
+
+/** Kis lakat a "Regisztrálj és megszerzem" gombon. */
+function Lakat() {
+  return (
+    <svg className="drop-lakat" viewBox="0 0 24 24" width="0.95em" height="0.95em" aria-hidden="true">
+      <path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+      <rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor" />
+    </svg>
   )
 }

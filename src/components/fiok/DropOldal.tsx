@@ -127,7 +127,7 @@ export default function DropOldal({ partner, elem, most }: { partner: Partner; e
             <li className="pb-lepes">
               <p className="pb-lepes-szoveg">{partner.foglalasLepes?.trim() || 'Foglalj időpontot'}</p>
               {partner.bookingNote ? <p className="pb-lepes-megj">{partner.bookingNote}</p> : null}
-              <KulsoGomb href={partner.bookingUrl} felirat={partner.bookingLabel ?? 'Időpontfoglalás'} />
+              <KulsoGomb href={partner.bookingUrl} felirat={partner.bookingLabel ?? 'Időpontfoglalás'} partner={partner.slug} />
             </li>
           ) : null}
           <li className="pb-lepes">

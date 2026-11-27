@@ -1,7 +1,32 @@
-/** Masodlagos, korvonalas gomb kulso oldalra (uj lapon), nyillal. */
-export default function KulsoGomb({ href, felirat, onClick }: { href: string; felirat: string; onClick?: () => void }) {
+import { kattintasNaplo } from '../fiok/kattintas'
+
+/**
+ * Masodlagos, korvonalas gomb kulso oldalra (uj lapon), nyillal. Ha a
+ * partner meg van adva, a kattintas a kattintasnaploba kerul (foglalas;
+ * csak partner, gomb es ido, szemelyes adat nelkul).
+ */
+export default function KulsoGomb({
+  href,
+  felirat,
+  onClick,
+  partner,
+}: {
+  href: string
+  felirat: string
+  onClick?: () => void
+  partner?: string
+}) {
   return (
-    <a className="pb-masodlagos" href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}>
+    <a
+      className="pb-masodlagos"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => {
+        if (partner) kattintasNaplo(partner, 'foglalas')
+        onClick?.()
+      }}
+    >
       <span>{felirat}</span>
       <svg className="pb-masodlagos-ikon" viewBox="0 0 24 24" aria-hidden="true">
         <path

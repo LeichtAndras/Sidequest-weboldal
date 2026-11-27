@@ -13,6 +13,7 @@ import {
 import { useUjRendszer } from '../../fiok/kapcsolo'
 import { funnelEsemeny } from '../../fiok/funnel'
 import { visszaOlvasasa, visszaTorlese } from '../../fiok/vissza'
+import { dropCelOlvasasa } from '../../fiok/regPopup'
 import { anonimFolytatas, elutasitottaMost } from '../../fiok/bevaltasKeres'
 
 import MarkaLogo from './MarkaLogo'
@@ -182,6 +183,12 @@ export default function BelepesAblak() {
     void (async () => {
       try {
         const { ujFiok } = await kodEllenorzese(email, beirt)
+        // Egy drop gombjarol jott, meglevo fiokkal: vissza a drophoz, ott nyilik a megerosites
+        if (uj && !ujFiok && dropCelOlvasasa() !== null) {
+          belepesBezarasa()
+          if (window.location.pathname.replace(/\/+$/, '') !== '/drop') window.location.assign('/drop/')
+          return
+        }
         // Meglevo fiok, egy hely beváltás gombjarol: rogton a beváltás ablak
         const hely = uj && !ujFiok ? visszaOlvasasa() : null
         if (hely) {
@@ -232,6 +239,10 @@ export default function BelepesAblak() {
       // kulonben (pl. az eles /fiokom/ oldalon) a regi "kesz" lepes
       if (!uj) {
         setLepes('kesz')
+      } else if (dropCelOlvasasa() !== null) {
+        // Dropbol regisztralt: elobb a drop igenylese (utana az ajandek linkje)
+        belepesBezarasa()
+        if (window.location.pathname.replace(/\/+$/, '') !== '/drop') window.location.assign('/drop/')
       } else if (window.location.pathname.replace(/\/+$/, '') === '/ajandek') {
         belepesBezarasa()
       } else {

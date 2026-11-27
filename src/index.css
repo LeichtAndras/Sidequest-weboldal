@@ -7899,3 +7899,87 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
 .dp-blokk .bev-gomb {
   min-height: 48px;
 }
+
+/* ----- Uj regisztracios popup: ket elony, elo szamokkal ----- */
+.rp-lista {
+  margin: 0.6rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.rp-sor {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.75rem 0.85rem;
+  border: 2.5px solid var(--sotetkek);
+  border-radius: 14px;
+  background-color: #ffffff;
+  box-shadow: 0 3px 0 var(--sotetkek);
+}
+
+.rp-szam {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 2.5px solid var(--sotetkek);
+  border-radius: 50%;
+  background-color: var(--pink);
+  font-family: var(--font-display);
+  color: #ffffff;
+}
+
+.rp-szoveg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.rp-cim {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: var(--sotetkek);
+}
+
+.rp-elo {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--fomo-piros);
+}
+
+.rp-kicsi {
+  margin: 0.55rem 0 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: rgba(11, 27, 58, 0.7);
+}
+
+/* Drop gomb kijelentkezve: kis lakat */
+.drop-lakat {
+  display: inline-block;
+  margin-right: 0.3em;
+  vertical-align: -0.1em;
+}
+
+.drop-ajandek-link,
+.aj-drop-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 800;
+  color: var(--sotetkek);
+  text-decoration: underline;
+}
+
+.aj-drop-link-sor {
+  margin: 0.8rem 0 0;
+  text-align: center;
+}

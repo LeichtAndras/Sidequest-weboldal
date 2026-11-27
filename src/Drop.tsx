@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import BelepesAblak from './components/fiok/BelepesAblak'
+import AjandekPopup from './components/fiok/AjandekPopup'
 import DropTetel from './components/fiok/DropTetel'
 import AkcioTetel from './components/fiok/AkcioTetel'
 import { partnerek } from './components/fiok/BevaltasFolyamat'
@@ -90,6 +91,8 @@ export default function Drop() {
       </div>
 
       <BelepesAblak />
+      {/* A regisztracios popup: a drop "Regisztrálj és megszerzem" gombjarol is */}
+      <AjandekPopup />
     </div>
   )
 }

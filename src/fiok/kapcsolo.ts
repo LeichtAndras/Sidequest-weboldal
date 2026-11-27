@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import partnersData from '../data/partners.json'
 import type { Partner } from '../types'
 import { kliens, vanTaroltMunkamenet } from './kliens'
+import { elesVan } from '../eles'
 
 /**
  * Az uj fiokos rendszer kapcsoloja. Amig egy partnernel az ujBevaltas
@@ -23,7 +24,8 @@ import { kliens, vanTaroltMunkamenet } from './kliens'
  */
 const KULCS = 'sq-uj'
 
-const VAN_ELES_PARTNER = (partnersData as Partner[]).some((p) => p.ujBevaltas === true)
+// Az uj rendszer partnerkapcsoloi az elesitestol (src/eles.ts) elnek; elotte csak elonezetben
+const VAN_ELES_PARTNER = elesVan() && (partnersData as Partner[]).some((p) => p.ujBevaltas === true)
 
 /** Fejlesztoi szerver vagy helyi gep: itt az elonezet mindenkinek mukodik. */
 function fejlesztes(): boolean {
@@ -101,5 +103,5 @@ export const rejtettPartner = (slug: string) => REJTETT.has(slug)
 export function useUjRendszer(partner?: Partner): boolean {
   const elo = useSyncExternalStore(feliratkozas, elonezetOlvasasa, () => false)
   if (elo) return true
-  return partner ? partner.ujBevaltas === true : VAN_ELES_PARTNER
+  return partner ? partner.ujBevaltas === true && elesVan() : VAN_ELES_PARTNER
 }

@@ -14,6 +14,7 @@ import { tesztKinalat } from '../../fiok/teszt'
 import { fomoElemek, naptariNapok, rovidNev, useFomo, useKeszletFrissites, type FomoElem } from '../../fiok/fomo'
 import { szazalek } from './AjandekKartya'
 import { latottAjandekok } from '../../fiok/fomo'
+import { regPopupNyitasa } from '../../fiok/regPopup'
 
 const ket = (n: number) => String(n).padStart(2, '0')
 
@@ -180,6 +181,8 @@ function DropGomb() {
  */
 function FomoDropGomb({ elem, most }: { elem: FomoElem; most: number }) {
   const a = elem.ajanlat
+  const fiok = useFiok()
+  const belepve = fiok.allapot === 'bent' && fiok.keresztnev !== null
   useKeszletFrissites(elem.fajta === 'drop')
   const sz = szazalek(a)
   const nev = rovidNev(a.partner_slug, a.partner)
@@ -205,6 +208,12 @@ function FomoDropGomb({ elem, most }: { elem: FomoElem; most: number }) {
       className="fs-gomb fs-drop-elo fs-fomo"
       aria-label={`Drop élő: ${szovegek.join(', ')}`}
       onClick={(e) => {
+        // Valodi drop kijelentkezve: a regisztracios popup ezzel a droppal
+        if (elem.fajta === 'drop' && !belepve && fiok.allapot === 'kint') {
+          e.preventDefault()
+          regPopupNyitasa(a.id)
+          return
+        }
         // A fooldalon a Mai Drop kartyahoz gorget
         const cel = document.getElementById('kiemelt-cim')
         if (!cel) return
@@ -245,7 +254,9 @@ function FiokGomb() {
         onClick={() => {
           // Nem egy helyrol jon: regisztracio utan nincs visszaut
           visszaTorlese()
-          regisztracioNyitasa(ajandekMax(kinalat))
+          // FOMO (az elesitestol): az uj popup a ket elonnyel
+          if (fomo) regPopupNyitasa()
+          else regisztracioNyitasa(ajandekMax(kinalat))
         }}
       >
         <AjandekIkon className="fs-ikon" />
