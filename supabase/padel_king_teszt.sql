@@ -4,7 +4,7 @@
 --
 -- A. Teszt: EGY tranzakcio, a vegen ROLLBACK, igy semmi nem marad utana
 --    (igenyles, beváltás, PK- sorszam, keret). A valodi fuggvenyeket hivja
---    az elso tesztelo fiok neveben (auth.uid() a request.jwt.claims-bol).
+--    egy ideiglenes tesztfiok neveben (a tranzakcioban jon letre; auth.uid() a request.jwt.claims-bol).
 --    Teszt felulirasok, csak a tranzakcion belul:
 --      - a beváltáshoz a drop napkorlatja ideiglenesen ki (barmelyik napon fusson)
 --      - a 24 oras varakozas atugrasa: a beváltás idejet 24 oraval visszatesszuk
@@ -21,9 +21,17 @@ begin;
 
 create temp table naplo (n serial, lepes text, eredmeny json) on commit drop;
 
--- Az elso tesztelo fiok, es a drop azonositoja
-select set_config('request.jwt.claims', json_build_object('sub', id::text, 'role', 'authenticated')::text, true)
-from public.profiles where tesztelo order by id limit 1;
+-- Ideiglenes tesztfiok (tesztelo profillal): csak ebben a tranzakcioban el,
+-- a vegen a ROLLBACK eltunteti. Jelszava nincs, belepni nem lehet vele.
+insert into auth.users (id, instance_id, aud, role, email, created_at, updated_at)
+values ('7e57e57e-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000',
+        'authenticated', 'authenticated', 'padel-teszt@example.invalid', now(), now());
+insert into public.profiles (id, first_name, age_16_confirmed_at, privacy_accepted_at, tesztelo)
+values ('7e57e57e-0000-4000-8000-000000000001', 'Teszt', now(), now(), true);
+
+-- Ennek a fioknak a neveben futnak a hivasok (auth.uid()), es a drop azonositoja
+select set_config('request.jwt.claims',
+  json_build_object('sub', '7e57e57e-0000-4000-8000-000000000001', 'role', 'authenticated')::text, true);
 select set_config('sq.ajanlat', id::text, true) from public.offers where nev = 'padel-king-drop-2026-11';
 
 insert into naplo (lepes, eredmeny)
@@ -43,19 +51,21 @@ select '3. lejarat: igenyles + 7 nap, legkesobb jan. 15.',
 insert into naplo (lepes, eredmeny)
 select '4. ujabb igenyles aktiv kod mellett (van_aktiv)', public.drop_igenyles(current_setting('sq.ajanlat')::bigint);
 
--- Hetfo-csutortok tiltva, pentek-vasarnap engedve (rogzitett idopontokkal, barmelyik napon fut)
+-- Hetfo-csutortok tiltva, pentek-vasarnap engedve: az igenyles utani 6 nap
+-- deleben (a 7 napos ervenyessegen belul, igy minden het napja egyszer
+-- szerepel, barmelyik napon fut), es a 8. napon mar lejart
 insert into naplo (lepes, eredmeny)
-select '5. beváltás: csutortok dec. 3. / pentek dec. 4. / szombat dec. 5. / vasarnap dec. 6. / jan. 16.',
-  (select json_build_object(
-     'csutortok', coalesce(public.bevaltas_tilto(o, c, '2026-12-03 12:00 Europe/Budapest'), 'beváltható'),
-     'pentek', coalesce(public.bevaltas_tilto(o, c, '2026-12-04 12:00 Europe/Budapest'), 'beváltható'),
-     'szombat', coalesce(public.bevaltas_tilto(o, c, '2026-12-05 12:00 Europe/Budapest'), 'beváltható'),
-     'vasarnap', coalesce(public.bevaltas_tilto(o, c, '2026-12-06 12:00 Europe/Budapest'), 'beváltható'),
-     'jan_16_szombat', coalesce(public.bevaltas_tilto(o, c, '2027-01-16 12:00 Europe/Budapest'), 'beváltható'))
+select '5. beváltás az igenyles utani napokon 12:00-kor (es a 8. napon)',
+  (select json_object_agg(to_char(x.t at time zone 'Europe/Budapest', 'MM-DD Dy'),
+                          coalesce(public.bevaltas_tilto(o, c, x.t), 'beváltható') order by x.t)
    from public.offers o
-   join public.claims c on c.offer_id = o.id
-   where o.id = current_setting('sq.ajanlat')::bigint and c.user_id = auth.uid()
-   order by c.igenyelve desc limit 1);
+   cross join lateral (select * from public.claims
+                       where offer_id = o.id and user_id = auth.uid()
+                       order by igenyelve desc limit 1) c
+   cross join generate_series(1, 8) as n
+   cross join lateral (select (((c.igenyelve at time zone 'Europe/Budapest')::date + n) + time '12:00')
+                              at time zone 'Europe/Budapest' as t) x
+   where o.id = current_setting('sq.ajanlat')::bigint and n <> 7);
 
 -- Teszt feluliras: a napkorlat ki, hogy hetfotol csutortokig is be lehessen valtani
 update public.offers set napok = null where id = current_setting('sq.ajanlat')::bigint;
