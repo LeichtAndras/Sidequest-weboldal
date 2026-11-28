@@ -1,8 +1,8 @@
 -- =====================================================================
 -- Funnel ujrainditas (2026-11-28): a funnel_esemenyek tabla urites.
--- MEG NEM FUTOTT. Csak a src/fiok/funnel.ts szurese (csak sidequestbp.hu,
--- automata bongeszo nelkul, popup munkamenetenkent egyszer) eles deployja
--- UTAN, elotte rollbackes probaval.
+-- LEFUTOTT 2026-11-28 (a 9052951 deploy utan, rollbackes probaval elotte):
+-- 266 sor torolve (popup 224, elkezdte 17, kesz 16, ajandek 9); a profiles (15)
+-- es a claims (12) valtozatlan.
 --
 -- Csak a funnel_esemenyek tablat torli (nev es user nelkuli esemenyek).
 -- A profiles es a claims tablahoz nem nyul. A regisztraciok szama a
