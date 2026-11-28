@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import partnersData from '../../data/partners.json'
 import type { Partner } from '../../types'
 import { ajandekAllapot, type Ajanlat } from '../../fiok/kinalat'
@@ -46,6 +46,12 @@ type Props = {
   /** Nem gomb, csak kep (pl. a megerosito lap tetejen). */
   statikus?: boolean
   disabled?: boolean
+  /** A keszlet helyere sajat elem (pl. a /drop/ oldalon a keszlet es ido szalag). */
+  alsoElem?: ReactNode
+  /** LIMITÁLT jelveny statikus kartyan is (a /drop/ oldalon). */
+  limitalt?: boolean
+  /** A matricaban athuzott regi kedvezmeny (pl. Baltadobálás: "−10%"). */
+  athuzott?: string | null
 }
 
 /**
@@ -55,7 +61,19 @@ type Props = {
  * /ajandek/ oldalon es a megerosito lapon, hogy regisztracio elott es utan
  * ugyanazt lassa a user.
  */
-export default function AjandekKartya({ ajanlat, max, onClick, kijelolt, elfogyott, alsoSor, statikus, disabled }: Props) {
+export default function AjandekKartya({
+  ajanlat,
+  max,
+  onClick,
+  kijelolt,
+  elfogyott,
+  alsoSor,
+  statikus,
+  disabled,
+  alsoElem,
+  limitalt,
+  athuzott,
+}: Props) {
   const partner = partnerek.get(ajanlat.partner_slug)
   const fomo = useFomo()
   const kep = partner?.venue ? `/venues/${partner.venue.replace(/(\.\w+)$/, '-640$1')}` : null
@@ -79,9 +97,11 @@ export default function AjandekKartya({ ajanlat, max, onClick, kijelolt, elfogyo
       <span className="ap-ajandek-nev">{ajanlat.partner}</span>
       {/* A matricaban csak a szam all; a teljes ajanlat a kepolvasonak */}
       <span className="sr-only">{ajanlat.szoveg}</span>
-      {fomo && !statikus ? <LimitaltJelveny className="ap-limitalt" /> : null}
+      {(fomo && !statikus) || limitalt ? <LimitaltJelveny className="ap-limitalt" /> : null}
       {fomo && elfogyott ? <FomoPecset fajta={alsoSor === 'Lejárt' ? 'lejart' : 'elfogyott'} /> : null}
-      {alsoSor || elfogyott ? (
+      {alsoElem ? (
+        alsoElem
+      ) : alsoSor || elfogyott ? (
         <span className="ap-also-sor">{alsoSor ?? 'Elfogyott'}</span>
       ) : fomo ? (
         // FOMO: "MÁR CSAK N MARADT" a kozos szalaggal
@@ -91,6 +111,7 @@ export default function AjandekKartya({ ajanlat, max, onClick, kijelolt, elfogyo
         <span className={`ap-keszlet${keves ? ' ap-keszlet-keves' : ''}`}>Még {ajanlat.szabad} maradt</span>
       )}
       <span className={`ap-matrica${kiemelt ? ' ap-matrica-kiemelt' : ''}`} aria-hidden="true">
+        {athuzott ? <s className="ap-matrica-regi">{athuzott}</s> : null}
         {sz !== null ? (
           <span className="ap-matrica-szam">−{sz}%</span>
         ) : (

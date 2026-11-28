@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import BelepesAblak from './BelepesAblak'
 import Kodjaim, { KodMasolo, Visszaadas } from './Kodjaim'
 import AjandekFoglalas from './AjandekFoglalas'
+import DropErtesites from './DropErtesites'
 import { bevalthatoMost, korlatMondat, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { legnagyobbSzazalek, szazalek } from './AjandekKartya'
 import KodJegy from './KodJegy'
@@ -280,11 +281,13 @@ function Ajandek({
           kedvezmeny={max !== null ? `${max}%` : null}
           kedvezmenyFelette={max !== null ? 'akár' : undefined}
         >
-          <p className="fk-szoveg">
-            {fomo
-              ? 'Még vár rád egy üdvözlő ajándék. Új partnereknél is választhatsz majd.'
-              : 'Egyszeri ajándék a regisztrációért: válassz egy helyet, és ott beváltod a kedvezményt.'}
-          </p>
+          {fomo ? (
+            <a className="fk-ajandek-link" href="/ajandek/">
+              Még nem választottál üdvözlő ajándékot →
+            </a>
+          ) : (
+            <p className="fk-szoveg">Egyszeri ajándék a regisztrációért: válassz egy helyet, és ott beváltod a kedvezményt.</p>
+          )}
           <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href="/ajandek/">
             <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{fomo ? 'Megnézem' : 'Ajándék választása'}</span>
             <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true">
@@ -485,6 +488,7 @@ function Beallitasok({ email, tippek }: { email: string | null; tippek: boolean 
         </p>
       ) : null}
       {tippek ? <HetiTippek /> : null}
+      {tippek ? <DropErtesites cimmel /> : null}
       <TesztVisszaallitas />
       <FiokMuveletek />
     </section>

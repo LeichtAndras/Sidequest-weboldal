@@ -8015,3 +8015,118 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
 .pb-masodlagos + .pb-lepes-megj {
   margin-top: 0.6rem;
 }
+
+/* ----- /ajandek/: "Most nem kérek ajándékot" es a megerosites ----- */
+.aj-nem-kerek {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 1rem;
+}
+
+.aj-kihagyva {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 2.5px solid var(--sotetkek);
+  border-radius: 16px;
+  background-color: #ffffff;
+  box-shadow: 0 4px 0 var(--sotetkek);
+}
+
+.aj-kihagyva-szoveg {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--sotetkek);
+}
+
+.aj-kihagyva-gomb {
+  text-decoration: none;
+}
+
+/* Fiókom: meg nem valasztott ajandek, jol lathato link */
+.fk-ajandek-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--sotetkek);
+  text-decoration: underline;
+}
+
+/* ----- /drop/ kartyak: banner (az /ajandek/ kartyaja), alatta a szabalyok es a gomb ----- */
+.drop-tetel .ap-ajandek {
+  min-height: 7.5rem;
+  margin-bottom: 0.8rem;
+}
+
+.drop-tetel .ap-ajandek .fomo-szalagok .fomo-szalag,
+.drop-tetel .ap-ajandek > .fomo-szalag {
+  font-size: 0.78rem;
+}
+
+.drop-ajanlat-banner-alatt {
+  margin: 0 0 0.7rem;
+}
+
+/* Athuzott regi kedvezmeny a dontott matricaban (Baltadobálás: −10%) */
+.ap-matrica-regi {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.55em;
+  line-height: 1;
+  opacity: 0.85;
+  text-decoration-thickness: 3px;
+}
+
+.drop-foglalas-info {
+  margin: -0.2rem 0 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border-left: 4px solid var(--pink);
+  border-radius: 8px;
+  background-color: #fff7d6;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+.drop-foglalas-info a,
+.drop-foglalas-link {
+  font-weight: 800;
+  color: var(--sotetkek);
+  text-decoration: underline;
+}
+
+/* A Mai Drop gombjarol erkezve: a partner kartyaja roviden kiemelve */
+.hk-kiemelve {
+  border-radius: 20px;
+  outline: 4px solid var(--pink);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hk-kiemelve {
+    animation: hk-kiemel 0.7s ease-in-out 3;
+  }
+}
+
+@keyframes hk-kiemel {
+  0%,
+  100% {
+    outline-color: var(--pink);
+    outline-offset: 3px;
+  }
+  50% {
+    outline-color: rgba(255, 45, 120, 0.25);
+    outline-offset: 8px;
+  }
+}
+
+.md-kartya .kh-foto {
+  cursor: pointer;
+}

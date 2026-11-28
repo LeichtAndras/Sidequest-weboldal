@@ -49,6 +49,8 @@ export type Fiok = {
   bevaltasGorget: boolean
   /** Kert-e heti tippeket e-mailben (profiles.marketing_opt_in). */
   marketing: boolean
+  /** Kert-e e-mailt az uj dropokrol (profiles.drop_notify); null: meg nem dontott. */
+  dropErtesites: boolean | null
   /**
    * Tesztelo fiok (profiles.tesztelo). A szerver (uj_jogosult) a tesztelonek
    * a meg ki nem kapcsolt partnernel is engedi a beváltást; a kliens ebbol
@@ -116,7 +118,7 @@ export function aktivWelcome(igenylesek: Igenyles[] | null, slug: string): Igeny
   return w?.statusz === 'aktiv' && w.igenyles?.partner_slug === slug ? w.igenyles : null
 }
 
-const KINT = { email: null, keresztnev: null, igenylesek: null, igenylesHiba: false, marketing: false, tesztelo: false }
+const KINT = { email: null, keresztnev: null, igenylesek: null, igenylesHiba: false, marketing: false, dropErtesites: null, tesztelo: false }
 
 const SZERVER: Fiok = {
   allapot: 'ismeretlen',
@@ -281,6 +283,7 @@ export async function profilBetoltese() {
     email: felhasznalo.user.email ?? null,
     keresztnev: (data?.first_name as string | undefined) ?? null,
     marketing: data?.marketing_opt_in === true,
+    dropErtesites: typeof data?.drop_notify === 'boolean' ? (data.drop_notify as boolean) : null,
     tesztelo: data?.tesztelo === true,
   })
   await igenylesekBetoltese()
@@ -563,6 +566,17 @@ export async function marketingBeallitasa(be: boolean) {
     throw new FiokHiba('Nem sikerült menteni. Próbáld újra.')
   }
   beallit({ marketing: be })
+}
+
+/** "Szólj e-mailben, ha új drop indul" (supabase/drop_ertesites.sql). */
+export async function dropErtesitesBeallitasa(be: boolean) {
+  const sb = await sbKliens()
+  const { data, error } = await sb.rpc('drop_ertesites_beallitasa', { p_be: be })
+  if (error) throw forditas(error)
+  if ((data as { statusz?: string } | null)?.statusz !== 'ok') {
+    throw new FiokHiba('Nem sikerült menteni. Próbáld újra.')
+  }
+  beallit({ dropErtesites: be })
 }
 
 /** A funnel lepesei, ahogy az admin oldal mutatja. */

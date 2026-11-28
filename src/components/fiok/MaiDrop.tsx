@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import partnersData from '../../data/partners.json'
 import type { Partner } from '../../types'
 import Felirat from '../Felirat'
-import { bevaltasKerese, regisztracioNyitasa, useFiok } from '../../fiok/fiok'
-import { ajandekMax, regisztracioBevaltashoz } from '../../fiok/bevaltasKeres'
+import { regisztracioNyitasa, useFiok } from '../../fiok/fiok'
+import { ajandekMax } from '../../fiok/bevaltasKeres'
 import { hataridoNap, type Kinalat } from '../../fiok/kinalat'
 import { napokRovid, type FomoElem } from '../../fiok/fomo'
 import { szazalek } from './AjandekKartya'
-import { regPopupNyitasa } from '../../fiok/regPopup'
+import { kartyahozGorget } from '../../fiok/kartyahoz'
 import { FomoPecset, IdoSzalagElem, KeszletSzalag, LimitaltJelveny, MaIgenyelt } from './Fomo'
 
 const partnerSlug = new Map((partnersData as Partner[]).map((p) => [p.slug, p]))
@@ -131,30 +131,20 @@ function MaiDropKartya({ elem, kinalat, most }: { elem: FomoElem; kinalat: Kinal
     gomb = belepve
       ? { szoveg: 'Szólj, ha jön új drop', href: '/fiokom/' }
       : { szoveg: 'Szólj, ha jön új drop', katt: () => regisztracioNyitasa(ajandekMax(kinalat)) }
-  } else if (elem.fajta === 'drop') {
-    // Drop csak regisztracioval: kijelentkezve a popup, ezzel a droppal
-    gomb = belepve
-      ? { szoveg: 'Megszerzem', href: '/drop/' }
-      : { szoveg: 'Regisztrálj és megszerzem', katt: () => regPopupNyitasa(a.id) }
   } else {
-    // Ugyanaz, mint a Mai Quest Beváltom gombja: a hely sajat Beváltom blokkja
+    // A partner kartyajahoz a listaban (ott a szabalyok, a foglalas es az
+    // Igénylem / Beváltom); ha nincs kartyaja, a /drop/ oldalra
     gomb = {
-      szoveg: 'Beváltom',
-      katt: () => {
-        if (!belepve) {
-          regisztracioBevaltashoz(a.partner_slug, kinalat)
-          return
-        }
-        if (document.getElementById(`partner-${a.partner_slug}`)) bevaltasKerese(a.partner_slug, false)
-        else window.location.assign(`/${a.partner_slug}/?bevaltas=1`)
-      },
+      szoveg: 'Megnézem',
+      katt: () =>
+        kartyahozGorget(a.partner_slug, elem.fajta === 'drop' ? `/drop/#drop-${a.id}` : `/drop/#partner-${a.partner_slug}`),
     }
   }
 
   return (
     <article className={`kh-polaroid kh-polaroid-drop md-kartya${elem.elfogyott ? ' fomo-szurke' : ''}`}>
       <span className="szalag kh-szalag" aria-hidden="true" />
-      <div className="kh-foto">
+      <div className="kh-foto" onClick={elem.elfogyott ? undefined : gomb.katt} role={elem.elfogyott ? undefined : 'presentation'}>
         {kep ? (
           <img src={kep} alt={p?.kepAlt ?? `${a.partner}, Budapest`} decoding="async" onError={() => setKepHiba(true)} />
         ) : (

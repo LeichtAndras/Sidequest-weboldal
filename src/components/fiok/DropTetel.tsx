@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { createPortal } from 'react-dom'
-import Felirat from '../Felirat'
 import CouponCode from '../CouponCode'
 import {
   FiokHiba,
@@ -20,10 +19,11 @@ import Visszaszamlalo from './Visszaszamlalo'
 import MarkaLogo from './MarkaLogo'
 import KulsoGomb from '../KulsoGomb'
 import { FoglalasLepes, FoglalasMegjegyzes } from './DropFoglalas'
+import AjandekKartya, { szazalek } from './AjandekKartya'
 import { oraPercMp, useFomo } from '../../fiok/fomo'
 import { dropCelOlvasasa, dropCelTorlese, regPopupNyitasa } from '../../fiok/regPopup'
 import { valaszthat, welcomeAllapot } from '../../fiok/fiok'
-import { FomoSzalagok, LimitaltJelveny, MaIgenyelt } from './Fomo'
+import { FomoSzalagok, MaIgenyelt } from './Fomo'
 
 const ket = (n: number) => String(n).padStart(2, '0')
 
@@ -190,19 +190,25 @@ export default function DropTetel({
     <section id={`drop-${ajanlat.id}`} className={`${beagyazott ? 'drop-beagyazott' : 'tn-panel-blokk'} drop-tetel drop-${allapot}`}>
       {beagyazott ? null : (
         <>
-          <h2 className="tn-panel-cim">
-            <Felirat szoveg={ajanlat.partner} kicsi valtozat="sotet" className="mozi-fejlec" />
-          </h2>
-          {fomo ? (
-            <div className="drop-fomo">
-              <LimitaltJelveny />
-              {allapot === 'elo' ? <FomoSzalagok ajanlat={ajanlat} most={most} /> : null}
-            </div>
-          ) : null}
-          <p className="drop-ajanlat">
-            {ajanlat.jelveny ? <span className="drop-jelveny">{ajanlat.jelveny}</span> : null}
-            {ajanlat.szoveg}
-          </p>
+          {/* Banner, ugyanaz a kartya, mint az /ajandek/ oldalon: foto, nev,
+              LIMITÁLT, keszlet / ido szalag, a nagy dontott % matrica */}
+          <h2 className="sr-only">{ajanlat.partner}</h2>
+          <AjandekKartya
+            statikus
+            limitalt
+            ajanlat={ajanlat}
+            max={szazalek(ajanlat)}
+            elfogyott={allapot === 'lezart'}
+            alsoSor={allapot === 'lezart' ? dropZaroSzoveg(ajanlat) : undefined}
+            alsoElem={
+              allapot === 'elo' ? (
+                <FomoSzalagok ajanlat={ajanlat} most={most} />
+              ) : allapot === 'kozelgo' ? (
+                <span className="ap-also-sor">Indul: {dropIndulas(ajanlat)}</span>
+              ) : undefined
+            }
+          />
+          <p className="drop-ajanlat drop-ajanlat-banner-alatt">{ajanlat.szoveg}</p>
           {/* Napkorlat: nem lehet elnezni (a sima 25%-os kedvezmeny barmelyik nap jo, ez nem) */}
           {/* Igenyles utan a sajat resznel all (egyszer), lezart dropnal mar nem kell. Ha a
               dropnak sajat feltetelei vannak (pl. "Csak hétvégi..."), azok mondjak el. */}
@@ -217,6 +223,13 @@ export default function DropTetel({
             </ul>
           ) : feltetelek.length === 1 ? (
             <p className="drop-feltetel">{feltetelek[0]}</p>
+          ) : null}
+          {/* Ideiglenes telefonos foglalas (offers.foglalas): mar igenyles elott is latszik */}
+          {ajanlat.foglalas?.mod === 'telefon' && ajanlat.foglalas.telefon && !sajat ? (
+            <p className="drop-foglalas-info">
+              Foglalás telefonon: <a href={`tel:${ajanlat.foglalas.tel ?? ajanlat.foglalas.telefon.replace(/[^\d+]/g, '')}`}>{ajanlat.foglalas.telefon}</a>,
+              fizetés a helyszínen.
+            </p>
           ) : null}
         </>
       )}

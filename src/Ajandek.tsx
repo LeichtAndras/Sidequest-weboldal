@@ -14,7 +14,7 @@ import {
   type Igenyles,
 } from './fiok/fiok'
 import { ajandekAllapot, hataridoNap, kinalatFrissitese, useKinalat, type Ajanlat } from './fiok/kinalat'
-import { korlatMondat, pipaSzoveg, vanKorlat } from './fiok/napkorlat'
+import { korlatMondat, korlatRovid, pipaSzoveg, vanKorlat } from './fiok/napkorlat'
 import { Visszaadas } from './components/fiok/Kodjaim'
 import { partnerek } from './components/fiok/BevaltasFolyamat'
 import AjandekFoglalas from './components/fiok/AjandekFoglalas'
@@ -22,7 +22,8 @@ import { visszaCim, visszaOlvasasa, visszaTorlese } from './fiok/vissza'
 
 import MarkaLogo from './components/fiok/MarkaLogo'
 import { partnerSorrend } from './partner'
-import { ajandekokLatva, fomoElemek, useFomo } from './fiok/fomo'
+import { ajandekokLatva, useFomo } from './fiok/fomo'
+import DropErtesites from './components/fiok/DropErtesites'
 /**
  * A welcome ajandek valasztasa. Regisztracio utan ide jon a user, es a
  * Fiokom oldalrol is elerheto, amig nem valasztott. Ugyanazok a kartyak es
@@ -72,6 +73,8 @@ export default function Ajandek() {
   const kinalat = useKinalat()
   const [kijelolt, setKijelolt] = useState<number | null>(null)
   const [kerdes, setKerdes] = useState<Ajanlat | null>(null)
+  // "Most nem kérek ajándékot": a lista helyett a megerosites
+  const [kihagy, setKihagy] = useState(false)
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
   // A megerosito lapon a sikeres valasztas utan ugyanott jon a "Megvan!"
@@ -332,6 +335,19 @@ export default function Ajandek() {
                     <p className="ap-szoveg">Most nincs választható ajándék. Nézz vissza később.</p>
                   ) : null}
 
+                  {kihagy ? (
+                    // "Most nem kérek ajándékot": rovid megerosites, az ajandek megvar
+                    <div className="aj-kihagyva" role="status">
+                      <p className="aj-kihagyva-szoveg">
+                        Oké! Az ajándékod megvár: a Fiókomban bármikor választhatsz, amíg van készlet.
+                      </p>
+                      <DropErtesites alapbolBe />
+                      <a className="tn-kapszula mozi-gomb ap-cta aj-kihagyva-gomb" href="/">
+                        <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Vissza a főoldalra</span>
+                      </a>
+                    </div>
+                  ) : (
+                  <>
                   <ul className={`ap-lista${kijeloltAjanlat ? ' ap-lista-van-kijelolt' : ''}`}>
                     {ajanlatok.map((a, i) => {
                       const all = allapotA(a)
@@ -359,15 +375,48 @@ export default function Ajandek() {
                               setKijelolt(kijelolve ? null : a.id)
                             }}
                           />
-                          {/* A feltetelek a kartya alatt, amig valaszthato */}
-                          {all === 'szabad' && (vanKorlat(a) || a.feltetel || a.bevalthato_ig) ? (
-                            <p className="aj-ajandek-info">{ajandekInfo(a)}</p>
-                          ) : null}
-                          {all === 'szabad' ? <AjandekFoglalas ajanlat={a} className="aj-ajandek-info" /> : null}
+                          {/* A feltetelek a kartya alatt, amig valaszthato. Napkorlatos ajandeknal
+                              (Baltadobálás 50%) egy bekezdes: mikor, hogyan foglalj, es a foglalasi link */}
+                          {all === 'szabad' && vanKorlat(a) && partnerek.get(a.partner_slug)?.ajandekLepes ? (
+                            <p className="aj-ajandek-info">
+                              {korlatRovid(a)} {partnerek.get(a.partner_slug)!.ajandekLepes}
+                              {a.feltetel ? ` ${a.feltetel}` : ''}
+                              {partnerek.get(a.partner_slug)?.bookingUrl ? (
+                                <>
+                                  {' '}
+                                  <a href={partnerek.get(a.partner_slug)!.bookingUrl} target="_blank" rel="noopener noreferrer">
+                                    Időpontfoglalás
+                                  </a>
+                                </>
+                              ) : null}
+                            </p>
+                          ) : (
+                            <>
+                              {all === 'szabad' && (vanKorlat(a) || a.feltetel || a.bevalthato_ig) ? (
+                                <p className="aj-ajandek-info">{ajandekInfo(a)}</p>
+                              ) : null}
+                              {all === 'szabad' ? <AjandekFoglalas ajanlat={a} className="aj-ajandek-info" /> : null}
+                            </>
+                          )}
                         </li>
                       )
                     })}
                   </ul>
+
+                  {/* Nem kell most valasztani: masodlagos gomb, nem visz a dropra */}
+                  <button
+                    type="button"
+                    className="fk-gomb-masod aj-nem-kerek"
+                    onClick={() => {
+                      setKijelolt(null)
+                      setKihagy(true)
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                  >
+                    Most nem kérek ajándékot
+                  </button>
+                  </>
+                  )}
 
                   {hiba && !kerdes ? <p className="mozi-hiba">{hiba}</p> : null}
 
@@ -384,15 +433,6 @@ export default function Ajandek() {
           </div>
         </div>
       </div>
-
-      {/* FOMO: regisztracio utan elobb az ajandek, aztan a futo drop */}
-      {fomo && kinalat && fomoElemek(kinalat.ajanlatok, Date.now()).some((e) => e.fajta === 'drop' && !e.elfogyott) ? (
-        <p className="aj-drop-link-sor">
-          <a className="aj-drop-link" href="/drop/">
-            Most fut egy drop →
-          </a>
-        </p>
-      ) : null}
 
       {/* Ragados gomb alul, amig van kijelolt kartya */}
       {valasztas && kijeloltAjanlat && !kerdes ? (

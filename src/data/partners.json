@@ -2,7 +2,7 @@
   {
     "name": "Sugár Bowling",
     "slug": "sugar-bowling",
-    "sorrend": 3,
+    "sorrend": 4,
     "addedDate": "",
     "discount": "10%",
     "redemptionMode": "helyszini",
@@ -35,7 +35,7 @@
   {
     "name": "Magic Rooms",
     "slug": "magic-rooms",
-    "sorrend": 6,
+    "sorrend": 7,
     "addedDate": "",
     "discount": "25%",
     "redemptionMode": "helyszini",
@@ -74,7 +74,7 @@
   {
     "name": "SugárMozi",
     "slug": "sugarmozi",
-    "sorrend": 8,
+    "sorrend": 9,
     "addedDate": "",
     "discount": "20%",
     "redemptionMode": "helyszini",
@@ -106,7 +106,7 @@
   {
     "name": "TimeHeist",
     "slug": "timeheist",
-    "sorrend": 5,
+    "sorrend": 6,
     "addedDate": "",
     "discount": "20%",
     "redemptionMode": "helyszini",
@@ -138,7 +138,7 @@
   {
     "name": "Szelfimúzeum",
     "slug": "szelfimuzeum",
-    "sorrend": 10,
+    "sorrend": 11,
     "addedDate": "",
     "discount": "15%",
     "redemptionMode": "helyszini",
@@ -200,12 +200,13 @@
       "Mutasd a kedvezményt fizetés előtt"
     ],
     "conditions": "",
-    "venue": "baltadobalas.webp"
+    "venue": "baltadobalas.webp",
+    "ajandekLepes": "Foglalj időpontot online legalább 24 órával előtte (aznapra telefonon), és a helyszínen mutasd meg a pultnál."
   },
   {
     "name": "Leonoria Kvízbox",
     "slug": "leonoria-kvizbox",
-    "sorrend": 7,
+    "sorrend": 8,
     "addedDate": "",
     "discount": "10%",
     "redemptionMode": "helyszini",
@@ -236,7 +237,7 @@
   {
     "name": "Base Bar",
     "slug": "base-bar",
-    "sorrend": 11,
+    "sorrend": 12,
     "addedDate": "",
     "discount": "10%",
     "redemptionMode": "helyszini",
@@ -300,7 +301,7 @@
   {
     "name": "Yoáron",
     "slug": "yoaron",
-    "sorrend": 9,
+    "sorrend": 10,
     "addedDate": "2026-10-07",
     "discount": "10%",
     "redemptionMode": "helyszini",
@@ -333,7 +334,7 @@
   {
     "name": "Rage Room Budapest",
     "slug": "rage-room-budapest",
-    "sorrend": 4,
+    "sorrend": 5,
     "addedDate": "2026-10-07",
     "discount": "10%",
     "redemptionMode": "online_kod",
@@ -367,7 +368,7 @@
   {
     "name": "Padel King Savoya",
     "slug": "padel-king-savoya",
-    "sorrend": 12,
+    "sorrend": 3,
     "addedDate": "2026-11-27",
     "discount": "25%",
     "redemptionMode": "helyszini",

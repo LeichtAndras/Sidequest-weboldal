@@ -19,6 +19,7 @@ import { InstagramIcon, TikTokIcon } from './components/Icons'
 import type { Partner } from './types'
 import { slugFromPath } from './site'
 import { sorrendSzerint } from './partner'
+import { KARTYA_NYITAS } from './fiok/kartyahoz'
 
 const mindenPartner = partnersData as Partner[]
 /**
@@ -157,6 +158,30 @@ export default function App({ utvonal }: Props = {}) {
       window.removeEventListener('touchstart', megall)
     }
   }, [elonezet, kezdoUt])
+
+  // A Mai Drop gombjarol: a partner kartyaja kinyilik, odagorgetunk, es roviden kiemeljuk
+  useEffect(() => {
+    const nyit = (e: Event) => {
+      const slug = (e as CustomEvent<string>).detail
+      const partner = lista.find((p) => p.slug === slug)
+      if (!partner) return
+      setCategory(ALL)
+      setOpenPartner(partner.name)
+      window.setTimeout(() => {
+        const elem = document.getElementById(`partner-${slug}`)
+        if (!elem) return
+        const keves = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        // A rogzitett fejlec sav ala
+        window.scrollTo({ top: Math.max(elem.getBoundingClientRect().top + window.scrollY - 64, 0), behavior: keves ? 'auto' : 'smooth' })
+        elem.classList.remove('hk-kiemelve')
+        void elem.offsetWidth
+        elem.classList.add('hk-kiemelve')
+        window.setTimeout(() => elem.classList.remove('hk-kiemelve'), 2200)
+      }, 80)
+    }
+    window.addEventListener(KARTYA_NYITAS, nyit)
+    return () => window.removeEventListener(KARTYA_NYITAS, nyit)
+  }, [lista])
 
   // A cimsor koveti a nyitott kartyat. replaceState, igy nem ugrik az oldal.
   useEffect(() => {

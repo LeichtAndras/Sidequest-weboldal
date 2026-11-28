@@ -72,6 +72,14 @@ export function korlatMondat(a: Korlatos, eleje = 'Csak'): string {
   return `${eleje} ${napResz(n)} váltható be${ablak ? ` (${ablak})` : ''}. ${kizartResz(n)}`.trim()
 }
 
+/** Egy mondatban, a tartomannyal: "Hétfőtől csütörtökig váltható be (nov. 30. és dec. 3. között)." */
+export function korlatRovid(a: Korlatos): string {
+  const n = napok(a)
+  const ablak = ablakResz(a)
+  const nap = n ? nagy(napResz(n)) : 'Csak'
+  return `${nap} váltható be${ablak ? ` (${ablak})` : ''}.`
+}
+
 /** A kotelezo pipa szovege: "Értem, csak hétfőtől csütörtökig tudom beváltani." */
 export const pipaSzoveg = (a: Korlatos) => `Értem, csak ${mikor(a)} tudom beváltani.`
 

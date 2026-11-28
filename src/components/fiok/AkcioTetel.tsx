@@ -1,12 +1,12 @@
 import type { Partner } from '../../types'
-import Felirat from '../Felirat'
 import { hataridoNap, type Ajanlat } from '../../fiok/kinalat'
 import { partnerek } from './BevaltasFolyamat'
 import BevaltasBlokk from './BevaltasBlokk'
 import { bpNapVege, useFomo } from '../../fiok/fomo'
 import { useSzerverIdo, useKinalat } from '../../fiok/kinalat'
 import { szazalek } from './AjandekKartya'
-import { IdoSzalagElem, LimitaltJelveny, MaIgenyelt } from './Fomo'
+import { IdoSzalagElem, MaIgenyelt } from './Fomo'
+import AjandekKartya from './AjandekKartya'
 
 /** "25%" -> "−25%"; mas szabad szoveg marad. */
 function matrica(jelveny: string): string {
@@ -36,26 +36,35 @@ export default function AkcioTetel({ ajanlat }: { ajanlat: Ajanlat }) {
     // ("Regisztráció nélkül folytatom") igy itt, a drop oldalon nyitja a
     // megerositest, nem visz at a partner oldalara
     <section id={`partner-${partner.slug}`} className="tn-panel-blokk drop-tetel drop-akcio">
-      <h2 className="tn-panel-cim">
-        <Felirat szoveg={partner.name} kicsi valtozat="sotet" className="mozi-fejlec" />
-      </h2>
-      {fomo ? (
-        <div className="drop-fomo">
-          <LimitaltJelveny />
-          <IdoSzalagElem ig={bpNapVege(ajanlat.akcio_ig)} most={most} />
-        </div>
-      ) : null}
-      <p className="drop-ajanlat">
-        {/* FOMO: athuzva a sima kedvezmeny (−10%) */}
-        {fomo && szazalek({ jelveny: null, szoveg: partner.discount }) !== szazalek(ajanlat) ? (
-          <s className="drop-athuzott">{matrica(partner.discount)}</s>
-        ) : null}
-        <span className="drop-jelveny">{matrica(ajanlat.jelveny)}</span>
-        {mikor}
-      </p>
+      {/* Banner, ugyanaz a kartya, mint az /ajandek/ oldalon: foto, nev, LIMITÁLT,
+          ido szalag, a dontott matricaban athuzva a sima kedvezmeny (−10%) */}
+      <h2 className="sr-only">{partner.name}</h2>
+      <AjandekKartya
+        statikus
+        limitalt
+        ajanlat={ajanlat}
+        max={szazalek(ajanlat)}
+        athuzott={
+          szazalek({ jelveny: null, szoveg: partner.discount }) !== szazalek(ajanlat) ? matrica(partner.discount) : null
+        }
+        alsoElem={<IdoSzalagElem ig={bpNapVege(ajanlat.akcio_ig)} most={most} />}
+      />
+      <p className="drop-ajanlat drop-ajanlat-banner-alatt">{mikor}</p>
       {fomo ? <MaIgenyelt ajanlat={ajanlat} /> : null}
       <ol className="pb-lepesek drop-akcio-lepes">
-        <BevaltasBlokk partner={partner} />
+        <BevaltasBlokk
+          partner={partner}
+          lepes={
+            partner.bookingUrl ? (
+              <>
+                Foglalj időpontot online, aztán a helyszínen, fizetés előtt nyomd meg a gombot és mutasd meg a pultnál.{' '}
+                <a href={partner.bookingUrl} target="_blank" rel="noopener noreferrer" className="drop-foglalas-link">
+                  Időpontfoglalás
+                </a>
+              </>
+            ) : undefined
+          }
+        />
       </ol>
     </section>
   )

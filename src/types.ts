@@ -51,6 +51,8 @@ export type Partner = {
    * ket lepeses (foglalas, aztan Beváltom).
    */
   foglalasLepes?: string
+  /** Napkorlatos udvozlo ajandeknal a foglalasi mondat az /ajandek/ oldalon (pl. Baltadobálás). */
+  ajandekLepes?: string
   /** A Beváltom lepes szovege, ha nem az alap (pl. Yoáron: "A kasszánál… írd be a végösszeget…"). */
   bevaltasLepes?: string
   /** A foglalasi gomb felirata, ha nem "Időpontfoglalás" (pl. "Jegyvásárlás", "Asztalfoglalás"). */

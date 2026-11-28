@@ -57,7 +57,7 @@ function maiNap(): number {
  *
  * A gomb csak kenyelmi: hogy mi valthato be, azt a szerver donti el.
  */
-export default function BevaltasBlokk({ partner }: { partner: Partner }) {
+export default function BevaltasBlokk({ partner, lepes }: { partner: Partner; lepes?: React.ReactNode }) {
   const fiok = useFiok()
   const kinalat = useKinalat()
   const kiemeles = tesztKiemeles(useKiemeles())
@@ -172,7 +172,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
     if (!import.meta.env.DEV || fiok.allapot === 'ismeretlen') return null
     return (
       <li className="pb-lepes bev-blokk">
-        <p className="pb-lepes-szoveg">{lepesSzoveg}</p>
+        <p className="pb-lepes-szoveg">{lepes ?? lepesSzoveg}</p>
         <p className="bev-elonezet">
           Előnézet: itt a beváltás még nincs élesítve, csak tesztelő fiókkal működik.{' '}
           {fiok.allapot === 'kint' ? (
@@ -268,7 +268,7 @@ export default function BevaltasBlokk({ partner }: { partner: Partner }) {
 
   return (
     <li className="pb-lepes bev-blokk">
-      <p className="pb-lepes-szoveg">{lepesSzoveg}</p>
+      <p className="pb-lepes-szoveg">{lepes ?? lepesSzoveg}</p>
       <button type="button" className="tn-kapszula bev-gomb" onClick={kattintas} disabled={tiltva || dolgozik}>
         <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">{felirat}</span>
       </button>
