@@ -5,6 +5,7 @@
 -- Budapesti ido szerint: "ma" = a mai budapesti nap, "7 nap" = ma es az
 -- elotte levo 6 nap. A tesztelo fiokok (profiles.tesztelo) es a PROBA-
 -- ajanlatok kimaradnak; a tesztelok szama kulon latszik.
+-- A funnel (popup, elkezdte) nev nelkuli esemeny; lasd lent a 'funnel' reszt.
 --
 -- Ami NINCS benne, mert nem a Supabase-ben van: a fooldal "Ne maradj le az
 -- új helyekről" feliratkozasa (Tally urlap, b5Px4o), azt a Tally feluleten
@@ -124,6 +125,34 @@ select json_build_object(
              'foglalas_link_katt', (select count(*) from public.kattintasok k where k.partner_slug = op.partner_slug and k.gomb = 'foglalas')
            ) order by op.partner_slug), '[]'::json)
     from online_partner op
+  ),
+
+  -- Funnel: popup -> regisztracio elkezdve -> regisztracio kesz.
+  -- A popup es az elkezdes a funnel_esemenyek tablabol jon (nev es user
+  -- nelkul, ezert soronkent nem szurheto); a tesztelo eszkozok 2026-11-28
+  -- ota nem kuldik (src/fiok/funnel.ts). A "kesz" a profilokbol jon,
+  -- tesztelok nelkul (pontos). Konverzio: az elozo lepes szazalekaban.
+  'funnel', (
+    select json_object_agg(idoszak, json_build_object(
+             'popup', popup, 'elkezdte', elkezdte, 'befejezte', befejezte,
+             'elkezdte_a_popupbol_pct', round(100.0 * elkezdte / nullif(popup, 0), 1),
+             'befejezte_az_elkezdokbol_pct', round(100.0 * befejezte / nullif(elkezdte, 0), 1),
+             'befejezte_a_popupbol_pct', round(100.0 * befejezte / nullif(popup, 0), 1))
+           order by sorrend)
+    from (
+      select i.idoszak, i.sorrend,
+             (select count(*) from public.funnel_esemenyek f
+               where f.esemeny = 'popup_shown' and (f.ido at time zone 'Europe/Budapest')::date >= i.tol) as popup,
+             (select count(*) from public.funnel_esemenyek f
+               where f.esemeny = 'registration_started' and (f.ido at time zone 'Europe/Budapest')::date >= i.tol) as elkezdte,
+             (select count(*) from public.profiles p
+               where not p.tesztelo and (p.created_at at time zone 'Europe/Budapest')::date >= i.tol) as befejezte
+      from ma, lateral (values
+        ('ma', 1, ma.nap),
+        ('utolso_7_nap', 2, ma.nap - 6),
+        ('osszesen', 3, date '2000-01-01')
+      ) as i (idoszak, sorrend, tol)
+    ) x
   ),
 
   -- A tobbi partner foglalasi link kattintasai (pl. Baltadobálás, Magic Rooms)
