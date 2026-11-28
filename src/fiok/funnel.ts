@@ -6,12 +6,27 @@ import { CIM, KULCS } from './kliens'
  * kijelentkezett lepest kuldi; a regisztracio befejezeset, az ajandek
  * valasztasat es az elso beváltást a szerver triggerei irjak.
  *
+ * Csak az eles oldalrol (sidequestbp.hu), automatizalt bongeszo es tesztelo
+ * eszkoz nelkul; a popup munkamenetenkent egyszer.
+ *
  * Sima fetch, a Supabase konyvtar nelkul, hogy kijelentkezett latogatonal
  * se kelljen betolteni. Hiba eseten csendben elmarad.
  */
 export type KliensEsemeny = 'popup_shown' | 'registration_started'
 
 let popupMarVolt = false
+
+/** Csak az eles oldalrol (nem localhost, elonezet vagy mas cim). */
+const ELES_HOST = 'sidequestbp.hu'
+
+/** A popup bongeszo-munkamenetenkent egyszer szamit (ujratoltes, oldalvaltas sem duplaz). */
+const POPUP_KULCS = 'sq-funnel-popup'
+
+/** Automatizalt bongeszo (Lighthouse, Playwright, headless Chrome): nem latogato. */
+function automata(): boolean {
+  if (navigator.webdriver) return true
+  return /HeadlessChrome|Chrome-Lighthouse|Lighthouse/i.test(navigator.userAgent)
+}
 
 /**
  * Tesztelo eszkoz: itt mar belepett egy tesztelo fiok (sq-tesztelo), vagy az
@@ -36,14 +51,21 @@ export function teszteloEszkozJelolese() {
 }
 
 export function funnelEsemeny(esemeny: KliensEsemeny) {
-  // A popup egy oldalbetoltesen belul egyszer szamit (a popup es a
-  // belepo lap egymas utan ne duplazzon)
+  if (!CIM || !KULCS) return
+  if (window.location.hostname !== ELES_HOST) return
+  if (automata() || teszteloEszkoz()) return
+  // A popup munkamenetenkent egyszer szamit (a popup es a belepo lap
+  // egymas utan, ujratoltes vagy masik oldal se duplazzon)
   if (esemeny === 'popup_shown') {
     if (popupMarVolt) return
     popupMarVolt = true
+    try {
+      if (sessionStorage.getItem(POPUP_KULCS) === '1') return
+      sessionStorage.setItem(POPUP_KULCS, '1')
+    } catch {
+      // Tarolo nelkul csak az oldalbetoltesen belul szamit egyszer
+    }
   }
-  if (!CIM || !KULCS) return
-  if (teszteloEszkoz()) return
   void fetch(`${CIM}/rest/v1/rpc/esemeny_rogzitese`, {
     method: 'POST',
     headers: { apikey: KULCS, 'Content-Type': 'application/json' },
