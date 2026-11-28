@@ -90,7 +90,7 @@ function ThumbCard({ partner, open, onToggle }: Props) {
             alt={kepLeiras(partner)}
             width={960}
             height={720}
-            // A nyitott (partner oldalon legfelul levo) kartya kepe az LCP: nem lusta
+            // A partner oldalon nyitott kartyahoz gorgetunk: a kepe LCP jelolt, nem lusta
             loading={open ? 'eager' : 'lazy'}
             fetchPriority={open ? 'high' : undefined}
             decoding="async"

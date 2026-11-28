@@ -100,25 +100,33 @@ function seoAdat(kulcs) {
   return a
 }
 
+/**
+ * Az LCP elem a fooldalon, a partner oldalakon (a fejlec nagy logoja) es a
+ * /drop/-on (a popup logoja) ugyanaz a CSS hatterkep: a fejben elore toltjuk,
+ * kulonben csak a CSS (a /drop/-on a JS) utan indulna.
+ */
+const LOGO_ELORE = '<link rel="preload" as="image" href="/sidequest-logo-uj-540.webp" fetchpriority="high" />'
+
 /** Kisebb kep fajlneve: "base-bar.webp" -> "base-bar-640.webp". */
 const kisebb = (fajl) => fajl.replace(/\.webp$/, '-640.webp')
 
+/**
+ * A partner oldal betoltes utan a partner kartyajahoz gorget: ott a kartya
+ * fotoja is LCP jelolt. A logoval egyutt elore toltjuk (ugyanaz a srcset es
+ * sizes, mint a kartyan), hogy a gorgetes elott kirajzolodjon.
+ */
+const fotoElore = (venue) =>
+  `<link rel="preload" as="image" href="/venues/${venue}" imagesrcset="/venues/${kisebb(venue)} 640w, /venues/${venue} 960w" imagesizes="(min-width: 768px) 440px, 92vw" fetchpriority="high" />`
+
 function partnerBlokk(partner) {
   const { cim, leiras } = seoAdat(partner.slug)
-  // A partner kartyajanak foto ja (LCP) a fejben elore: a ket verzio miatt a
-  // torzs szkriptbol irodik, a bongeszo kulonben csak keson talalna meg
-  const preload = partner.venue
-    ? [
-        `<link rel="preload" as="image" href="/venues/${partner.venue}" imagesrcset="/venues/${kisebb(partner.venue)} 640w, /venues/${partner.venue} 960w" imagesizes="(min-width: 768px) 440px, 92vw" fetchpriority="high" />`,
-      ]
-    : []
   return fejBlokk({
     utvonal: `/${partner.slug}/`,
     cim,
     leiras,
     kep: partner.venue ? `${SITE_URL}/og/${partner.slug}.jpg` : OG_ALAP.kep,
     kepAlt: kepLeiras(partner),
-    extra: preload,
+    extra: [LOGO_ELORE, ...(partner.venue ? [fotoElore(partner.venue)] : [])],
   })
 }
 
@@ -182,7 +190,7 @@ writeFileSync(
       utvonal: '/',
       ...fooldal,
       extra: [
-        '<link rel="preload" as="image" href="/sidequest-logo-uj-540.webp" fetchpriority="high" />',
+        LOGO_ELORE,
         `<script type="application/ld+json">${WEBSITE_LD}</script>`,
       ],
     }),
@@ -217,7 +225,8 @@ const SAJAT_OLDALAK = [
 for (const { utvonal, noindex } of SAJAT_OLDALAK) {
   const { cim, leiras } = seoAdat(utvonal)
   mkdirSync(join(dist, utvonal), { recursive: true })
-  writeFileSync(join(dist, utvonal, 'index.html'), oldal(utvonal, fejBlokk({ utvonal, cim, leiras, noindex })))
+  const extra = utvonal === '/drop/' ? [LOGO_ELORE] : []
+  writeFileSync(join(dist, utvonal, 'index.html'), oldal(utvonal, fejBlokk({ utvonal, cim, leiras, noindex, extra })))
 }
 
 // Ismeretlen cimre is a weboldal jojjon be, ne a GitHub hibaoldala.

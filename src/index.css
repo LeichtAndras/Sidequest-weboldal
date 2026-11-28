@@ -1542,6 +1542,11 @@ body {
   mix-blend-mode: screen;
 }
 
+/* A regi neon logo csak a regi hatteren (?bg=off) kap kepet */
+html:not([data-bg="feher"]) .hero-logo {
+  background: url("/sidequest-logo-glow.webp") center / contain no-repeat;
+}
+
 /* Lagy sotet folt a logo mogott, ezen latszik a kek derengés */
 .hero-logo-halo {
   position: absolute;

@@ -5,7 +5,7 @@ import DropTetel from './components/fiok/DropTetel'
 import AkcioTetel from './components/fiok/AkcioTetel'
 import { partnerek } from './components/fiok/BevaltasFolyamat'
 import { useUjRendszer } from './fiok/kapcsolo'
-import { dropAllapot, kinalatFrissitese, useKinalat, useSzerverIdo, type Ajanlat } from './fiok/kinalat'
+import { dropAllapot, kinalatFrissitese, useKinalat, useKinalatFrissites, useSzerverIdo, type Ajanlat } from './fiok/kinalat'
 
 const SORREND = { elo: 0, kozelgo: 1, lezart: 2 }
 
@@ -49,11 +49,8 @@ export default function Drop() {
     return allapot === 'elo' || (allapot === 'kozelgo' && Date.parse(a.drop_kezdes!) - most <= 60_000)
   })
 
-  useEffect(() => {
-    if (!frissitesKell) return
-    const ido = window.setInterval(() => void kinalatFrissitese(), 3000)
-    return () => window.clearInterval(ido)
-  }, [frissitesKell])
+  // Elo keszlet: 30 mp-enkent, csak amig a ful latszik (kinalat.ts)
+  useKinalatFrissites(frissitesKell)
 
   return (
     <div className="drop-oldal relative min-h-dvh">

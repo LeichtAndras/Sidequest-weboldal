@@ -1,9 +1,8 @@
-import { useEffect } from 'react'
 import partnersData from '../data/partners.json'
 import { elesVan } from '../eles'
 import type { Partner } from '../types'
 import { useElonezet } from './kapcsolo'
-import { kinalatFrissitese, type Ajanlat } from './kinalat'
+import { useKinalatFrissites, type Ajanlat } from './kinalat'
 
 /**
  * FOMO elemek (keszlet es ido szalag, LIMITÁLT jelveny, ELFOGYOTT pecset,
@@ -132,18 +131,8 @@ export function maIgenyeltSzoveg(a: Pick<Ajanlat, 'ma_igenyelt' | 'tipus'>): str
  * Elo keszlet: amig van FOMO elem az oldalon, a kinalat 30 mp-enkent
  * frissul. Egy kozos idozito, akarhany elem kerul ki.
  */
-let figyelok = 0
-let idozito: number | undefined
 export function useKeszletFrissites(aktiv: boolean) {
-  useEffect(() => {
-    if (!aktiv) return
-    figyelok++
-    if (figyelok === 1) idozito = window.setInterval(() => void kinalatFrissitese(), 30000)
-    return () => {
-      figyelok--
-      if (figyelok === 0) window.clearInterval(idozito)
-    }
-  }, [aktiv])
+  useKinalatFrissites(aktiv)
 }
 
 /** A partner rovid neve a fejlec gombjahoz: "PADEL", "BALTA". */

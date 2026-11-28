@@ -125,6 +125,47 @@ export function kinalatFrissitese(): Promise<void> {
   return folyamatban
 }
 
+/**
+ * Idoszakos kinalat frissites (elo keszlet): egyetlen kozos, 30 mp-es
+ * idozito, akarhany elem kéri. Csak amig a ful latszik; rejtett fulnel
+ * szunetel, es amikor ujra latszik, azonnal frissit. Igenyles / beváltás
+ * utan a fiok.ts muveletei amugy is azonnal frissitenek.
+ */
+const FRISSITES_MS = 30_000
+let frissitoDb = 0
+let frissitoIdo: number | undefined
+
+function frissitoInditasa() {
+  window.clearInterval(frissitoIdo)
+  frissitoIdo = undefined
+  if (frissitoDb > 0 && document.visibilityState === 'visible') {
+    frissitoIdo = window.setInterval(() => void kinalatFrissitese(), FRISSITES_MS)
+  }
+}
+
+function lathatosagValtas() {
+  if (frissitoDb > 0 && document.visibilityState === 'visible') void kinalatFrissitese()
+  frissitoInditasa()
+}
+
+export function useKinalatFrissites(aktiv: boolean) {
+  useEffect(() => {
+    if (!aktiv) return
+    frissitoDb++
+    if (frissitoDb === 1) {
+      document.addEventListener('visibilitychange', lathatosagValtas)
+      frissitoInditasa()
+    }
+    return () => {
+      frissitoDb--
+      if (frissitoDb === 0) {
+        document.removeEventListener('visibilitychange', lathatosagValtas)
+        frissitoInditasa()
+      }
+    }
+  }, [aktiv])
+}
+
 function feliratkozas(f: () => void) {
   figyelok.add(f)
   if (adat === null) void kinalatFrissitese()

@@ -3,13 +3,7 @@ import { csoport, kepernyoEl } from './BevaltasFolyamat'
 import { regisztracioNyitasa, useFiok, valaszthat, welcomeAllapot, type Igenyles } from '../../fiok/fiok'
 import { ajandekMax } from '../../fiok/bevaltasKeres'
 import { visszaTorlese } from '../../fiok/vissza'
-import {
-  dropAllapot,
-  kiemeltDrop,
-  kinalatFrissitese,
-  useKinalat,
-  useSzerverIdo,
-} from '../../fiok/kinalat'
+import { dropAllapot, kiemeltDrop, kinalatFrissitese, useKinalat, useSzerverIdo, useKinalatFrissites } from '../../fiok/kinalat'
 import { tesztKinalat } from '../../fiok/teszt'
 import { fomoElemek, naptariNapok, rovidNev, useFomo, useKeszletFrissites, type FomoElem } from '../../fiok/fomo'
 import { szazalek } from './AjandekKartya'
@@ -94,7 +88,7 @@ export default function FejlecSav() {
             tabIndex={logoLathato ? -1 : 0}
             aria-hidden={logoLathato}
           >
-            <img src="/sidequest-logo-kicsi.png" alt="" width={33} height={28} className="fs-logo-regi" />
+            <img src="/sidequest-logo-kicsi.png" alt="" width={33} height={28} loading="lazy" className="fs-logo-regi" />
             <span className="fs-logo-uj" aria-hidden="true" />
           </a>
         </div>
@@ -114,11 +108,8 @@ function DropGomb() {
   // Elo dropnal a darabszam fogy: fel percenkent frissitjuk. Kozelgonel az
   // indulas pillanataban egyszer, hogy a valodi keszlettel valtson elore.
   const indulas = drop?.drop_kezdes ? Date.parse(drop.drop_kezdes) : null
+  useKinalatFrissites(allapot === 'elo')
   useEffect(() => {
-    if (allapot === 'elo') {
-      const ido = window.setInterval(() => void kinalatFrissitese(), 30000)
-      return () => window.clearInterval(ido)
-    }
     if (allapot === 'kozelgo' && indulas !== null) {
       const ido = window.setTimeout(() => void kinalatFrissitese(), Math.max(0, indulas - most) + 1500)
       return () => window.clearTimeout(ido)

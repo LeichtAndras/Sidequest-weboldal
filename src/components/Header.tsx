@@ -44,7 +44,9 @@ export default function Header() {
                 <img
                   src={foto.src}
                   alt={foto.alt}
-                  loading="eager"
+                  // Az uj (feher) hatteren a kollazs rejtett (display:none): lustan
+                  // le sem toltodik. A regi hatteren (?bg=off) legfelul van, azonnal jon.
+                  loading="lazy"
                   className="aspect-[3/4] w-full object-cover"
                 />
                 <span
@@ -65,13 +67,13 @@ export default function Header() {
             ezert alatta egy lagy sotet glória all, azon ervenyesul a neon.
           */}
           <span className="hero-logo-halo" aria-hidden="true" />
-          <img
-            src="/sidequest-logo-glow.webp"
-            alt="SideQuest logó"
-            width={260}
-            height={260}
-            fetchPriority="high"
-            className="hero-logo absolute top-1/2 left-1/2 z-10 h-auto w-[260px] -translate-x-1/2 -translate-y-1/2"
+          {/* A regi (neon) logo: CSS hatterkep, csak a regi hatteren (?bg=off) toltodik le.
+              Az uj hatteren lathatatlan, de a helye kell (a fejlec sav ebbol tudja,
+              mikor mutassa a kis logot). */}
+          <span
+            role="img"
+            aria-label="SideQuest logó"
+            className="hero-logo absolute top-1/2 left-1/2 z-10 h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2"
           />
           {/* Az uj, atlatszo hatteru logo (alapbol ez latszik, data-bg="feher"), keveres es
               sotet folt nelkul. CSS hatterkep, igy ?bg=off eseten (rejtve) le sem toltodik. */}
