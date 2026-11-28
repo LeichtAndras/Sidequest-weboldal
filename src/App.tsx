@@ -12,7 +12,7 @@ import { useElonezet, useUjRendszer } from './fiok/kapcsolo'
 import { beallitas } from './mozi/beallitas'
 import CategoryFilter, { ALL } from './components/CategoryFilter'
 import Reveal from './components/Reveal'
-import Subscribe from './components/Subscribe'
+import RegisztracioCta from './components/fiok/RegisztracioCta'
 import Header from './components/Header'
 import Milestone from './components/Milestone'
 import { InstagramIcon, TikTokIcon } from './components/Icons'
@@ -272,7 +272,8 @@ export default function App({ utvonal }: Props = {}) {
             </p>
           </section>
 
-          <Subscribe />
+          {/* A regi Tally feliratkozas (components/Subscribe.tsx) helyett */}
+          <RegisztracioCta />
 
           <footer className="mt-12 text-center">
             <p className="falon-szoveg text-[0.95rem] leading-snug text-cream/80">

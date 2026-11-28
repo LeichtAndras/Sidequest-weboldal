@@ -8130,3 +8130,23 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
 .md-kartya .kh-foto {
   cursor: pointer;
 }
+
+/* Fooldal: regisztracios felhivas a regi Tally feliratkozas helyen */
+.reg-cta .reg-cta-gomb {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 1rem;
+  justify-content: center;
+  padding: 0.7rem 1rem;
+  border-width: 2.5px;
+  box-shadow: 0 4px 0 var(--sotetkek);
+}
+
+.reg-cta .reg-cta-gomb:active {
+  transform: translateY(2px);
+}
+
+.reg-cta .tn-gomb-felirat {
+  font-size: 1.05rem;
+}

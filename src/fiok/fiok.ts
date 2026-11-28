@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { teszteloEszkozJelolese } from './funnel'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { kliens, vanTaroltMunkamenet } from './kliens'
 import { kinalatFrissitese } from './kinalat'
@@ -286,6 +287,7 @@ export async function profilBetoltese() {
     dropErtesites: typeof data?.drop_notify === 'boolean' ? (data.drop_notify as boolean) : null,
     tesztelo: data?.tesztelo === true,
   })
+  if (data?.tesztelo === true) teszteloEszkozJelolese()
   await igenylesekBetoltese()
 }
 
