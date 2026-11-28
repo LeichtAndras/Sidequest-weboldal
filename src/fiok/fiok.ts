@@ -49,7 +49,7 @@ export type Fiok = {
   bevaltasGorget: boolean
   /** Kert-e heti tippeket e-mailben (profiles.marketing_opt_in). */
   marketing: boolean
-  /** Kert-e e-mailt az uj dropokrol (profiles.drop_notify); null: meg nem dontott. */
+  /** Kert-e e-mailt az uj dropokrol (profiles.drop_notify); null: meg nem dontott (= ki). */
   dropErtesites: boolean | null
   /**
    * Tesztelo fiok (profiles.tesztelo). A szerver (uj_jogosult) a tesztelonek

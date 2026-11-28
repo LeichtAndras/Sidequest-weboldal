@@ -2,16 +2,15 @@
 -- "Szólj e-mailben, ha új drop indul" (2026-11-28). MEG NEM FUTOTT: a user
 -- OK-ja utan, elotte rollbackes probaval. Tobbszor is lefuttathato.
 --
---   1. profiles.drop_notify: kert-e e-mailt az uj dropokrol. Ures: meg nem
---      dontott (a kapcsolo az /ajandek/ "Most nem kérek ajándékot" utan
---      alapbol be van kapcsolva, es az ott mentodik).
+--   1. profiles.drop_notify: kert-e e-mailt az uj dropokrol. Alapbol FALSE
+--      (marketing e-mail, csak kifejezett bekapcsolassal).
 --   2. drop_ertesites_beallitasa(be): a belepett user a sajat profiljan
 --      allitja (az /ajandek/ megerositesen es a Fiókomban).
 -- E-mail kuldes meg nincs; a lista lent (3.), csak olvas.
 -- =====================================================================
 
 -- 1. Uj oszlop
-alter table public.profiles add column if not exists drop_notify boolean;
+alter table public.profiles add column if not exists drop_notify boolean not null default false;
 
 -- 2. A sajat beallitas mentese
 create or replace function public.drop_ertesites_beallitasa(p_be boolean)

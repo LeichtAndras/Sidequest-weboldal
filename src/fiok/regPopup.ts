@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 /**
  * A regisztracios popup kezi megnyitasa (Regisztráció gomb, drop "Regisztrálj
- * és megszerzem" gombja, fejlec drop gomb, Mai Drop). A popup maga az
+ * és igénylem" gombja, fejlec drop gomb, Mai Drop). A popup maga az
  * AjandekPopup; ez csak azt mondja meg, hogy nyiljon, es miert (drop id).
  *
  * A drop cel (sessionStorage, csak ezen a fulon): regisztracio vagy belepes

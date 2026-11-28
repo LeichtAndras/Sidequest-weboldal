@@ -286,7 +286,7 @@ export default function DropTetel({
                 'Igénylem'
               ) : fomo ? (
                 <>
-                  <Lakat /> Regisztrálj és megszerzem
+                  <Lakat /> Regisztrálok és igénylem
                 </>
               ) : (
                 'Lépj be az igényléshez'
@@ -488,7 +488,7 @@ export default function DropTetel({
   )
 }
 
-/** Kis lakat a "Regisztrálj és megszerzem" gombon. */
+/** Kis lakat a "Regisztrálok és igénylem" gombon. */
 function Lakat() {
   return (
     <svg className="drop-lakat" viewBox="0 0 24 24" width="0.95em" height="0.95em" aria-hidden="true">

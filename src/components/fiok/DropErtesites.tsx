@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { FiokHiba, dropErtesitesBeallitasa, useFiok } from '../../fiok/fiok'
 
 /**
  * "Szólj e-mailben, ha új drop indul" kapcsolo (profiles.drop_notify).
- * alapbolBe: ha a user meg nem dontott, a kapcsolo bekapcsolva jelenik meg,
- * es ez azonnal el is mentodik (az /ajandek/ "Most nem kérek ajándékot"
- * megerositesen). A Fiókomban csak a mentett allapot latszik.
+ * Alapbol KI: marketing e-mail, csak kifejezett bekapcsolassal (opt-in).
+ * Az /ajandek/ "Most nem kérek ajándékot" megerositesen es a Fiókomban.
  */
-export default function DropErtesites({ alapbolBe = false, cimmel = false }: { alapbolBe?: boolean; cimmel?: boolean }) {
+export default function DropErtesites({ cimmel = false }: { cimmel?: boolean }) {
   const fiok = useFiok()
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
-  const mentve = useRef(false)
 
   const valtas = async (be: boolean) => {
     setDolgozik(true)
@@ -25,14 +23,7 @@ export default function DropErtesites({ alapbolBe = false, cimmel = false }: { a
     }
   }
 
-  // Alapbol bekapcsolva: ha meg nem dontott, egyszer elmentjuk
-  useEffect(() => {
-    if (!alapbolBe || mentve.current || fiok.allapot !== 'bent' || fiok.dropErtesites !== null) return
-    mentve.current = true
-    void valtas(true)
-  }, [alapbolBe, fiok.allapot, fiok.dropErtesites])
-
-  const be = fiok.dropErtesites ?? alapbolBe
+  const be = fiok.dropErtesites === true
   return (
     <div className="fk-beallitas-sor" aria-labelledby={cimmel ? 'drop-ertesites-cim' : undefined}>
       {cimmel ? (

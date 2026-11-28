@@ -341,7 +341,7 @@ export default function Ajandek() {
                       <p className="aj-kihagyva-szoveg">
                         Oké! Az ajándékod megvár: a Fiókomban bármikor választhatsz, amíg van készlet.
                       </p>
-                      <DropErtesites alapbolBe />
+                      <DropErtesites />
                       <a className="tn-kapszula mozi-gomb ap-cta aj-kihagyva-gomb" href="/">
                         <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Vissza a főoldalra</span>
                       </a>

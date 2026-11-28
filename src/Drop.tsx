@@ -91,7 +91,7 @@ export default function Drop() {
       </div>
 
       <BelepesAblak />
-      {/* A regisztracios popup: a drop "Regisztrálj és megszerzem" gombjarol is */}
+      {/* A regisztracios popup: a drop "Regisztrálok és igénylem" gombjarol is */}
       <AjandekPopup />
     </div>
   )

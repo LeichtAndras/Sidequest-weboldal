@@ -184,7 +184,7 @@ export default function Adatkezeles() {
                 <ul className="adat-lista">
                   <li>
                     {uj
-                      ? 'Nem küldünk kéretlen reklám e-mailt. A belépési kódon kívül csak akkor írunk, ha kérted a heti tippeket.'
+                      ? 'Nem küldünk kéretlen reklám e-mailt. A belépési kódon kívül csak akkor írunk, ha kérted a heti tippeket vagy az új dropok értesítőjét.'
                       : 'Nem küldünk reklám e-mailt. E-mailt csak a belépési kódhoz küldünk. Ha később hírlevelet indítunk, arra külön kérjük a hozzájárulásodat.'}
                   </li>
                   <li>Nem adjuk el az adataidat, és nem adjuk át őket reklámcélra senkinek.</li>
@@ -209,6 +209,10 @@ export default function Adatkezeles() {
                       írsz nekünk. A visszavonás nem érinti a korábbi küldések jogszerűségét.
                     </p>
                     <Jogalap>a hozzájárulásod (GDPR 6. cikk (1) a) pont).</Jogalap>
+                    <p>
+                      Ha bekapcsolod a „Szólj e-mailben, ha új drop indul” kapcsolót, az e-mail-címedre értesítést
+                      küldünk az új dropokról. Ez is alapból ki van kapcsolva, és bármikor kikapcsolhatod a Fiókom oldalon.
+                    </p>
                   </>
                 ) : null}
               </Fejezet>
