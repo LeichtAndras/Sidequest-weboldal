@@ -146,7 +146,7 @@ function MaiDropKartya({ elem, kinalat, most }: { elem: FomoElem; kinalat: Kinal
       <span className="szalag kh-szalag" aria-hidden="true" />
       <div className="kh-foto" onClick={elem.elfogyott ? undefined : gomb.katt} role={elem.elfogyott ? undefined : 'presentation'}>
         {kep ? (
-          <img src={kep} alt={p?.kepAlt ?? `${a.partner}, Budapest`} decoding="async" onError={() => setKepHiba(true)} />
+          <img src={kep} alt={p?.kepAlt ?? `${a.partner}, Budapest`} width={640} height={480} decoding="async" onError={() => setKepHiba(true)} />
         ) : (
           <span className="kh-fal" style={{ '--fal-szin': p?.brandColor ?? '#0B1B3A' } as React.CSSProperties} />
         )}

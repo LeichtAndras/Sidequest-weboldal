@@ -1,8 +1,10 @@
 /**
  * Build utani lepes. Harom dolgot csinal:
  *  1. elorendereli az oldalt, hogy a tartalom a statikus HTML-ben is benne legyen
- *  2. legyartja a partnerenkenti megoszthato oldalakat sajat meta adatokkal
- *  3. kiirja a sitemap.xml-t a partners.json alapjan
+ *  2. legyartja a partnerenkenti es a sajat oldalakat (/drop/, /ajandek/ ...)
+ *     sajat <head>-del: cim, leiras, canonical, Open Graph, Twitter
+ *     (szovegek: src/data/seo.json, megosztasi kepek: public/og/)
+ *  3. kiirja a sitemap.xml-t (csak az indexelheto oldalak)
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -24,6 +26,9 @@ const moziBeallitas = JSON.parse(readFileSync(join(gyoker, 'src/data/movie-vote.
 const moziAktiv = moziBeallitas.aktiv === true
 const kategoriaSzo = JSON.parse(readFileSync(join(gyoker, 'src/data/kategoriak.json'), 'utf8'))
 const alap = readFileSync(join(dist, 'index.html'), 'utf8')
+// Cimek es leirasok (csak a <head>-be): src/data/seo.json
+const seo = JSON.parse(readFileSync(join(gyoker, 'src/data/seo.json'), 'utf8'))
+const OG_ALAP = { kep: `${SITE_URL}/og-image.png`, alt: 'SideQuest Budapest: programok és kedvezmények fiataloknak' }
 
 const eleje = alap.indexOf(KEZDET)
 const vege = alap.indexOf(VEG)
@@ -49,70 +54,72 @@ const esc = (szoveg) =>
  * Budapesten". A kartya oldalan a ThumbCard kepLeiras fuggvenye adja.
  */
 function kepLeiras(partner) {
+  if (partner.kepAlt) return partner.kepAlt
   const szo = kategoriaSzo[partner.category] ?? partner.category.toLowerCase()
   return `${partner.name}, ${szo} Budapesten`
 }
 
 /**
- * A keresoben megjeleno leiras legfeljebb 155 karakter. Ha a partner szovege
- * hosszabb, az utolso olyan mondat vegen vagjuk el, ami meg belefer. Ha meg az
- * elso mondat sem fer bele, szohataron vagunk, es harom pont zarja.
+ * A <head> megosztasi blokkja: title, description, canonical, robots, Open
+ * Graph, Twitter, es oldalanként extra sorok (preload, JSON-LD). Minden
+ * oldal ezt hasznalja; az oldalon semmi nem latszik belole.
  */
-const LEIRAS_MAX = 155
-
-function rovidLeiras(szoveg, max = LEIRAS_MAX) {
-  const tiszta = szoveg.trim().replace(/\s+/g, ' ')
-  if (tiszta.length <= max) return tiszta
-
-  const mondatok = tiszta.match(/[^.!?]+[.!?]+(?:\s+|$)/g) ?? []
-  let kesz = ''
-  for (const mondat of mondatok) {
-    if ((kesz + mondat).trim().length > max) break
-    kesz += mondat
-  }
-  if (kesz.trim()) return kesz.trim()
-
-  const vagott = tiszta.slice(0, max - 1)
-  const szokoz = vagott.lastIndexOf(' ')
-  return (szokoz > 0 ? vagott.slice(0, szokoz) : vagott).trim() + '…'
-}
-
-function metaBlokk(partner) {
-  const url = `${SITE_URL}/${partner.slug}/`
-  const kep = partner.image ? `${SITE_URL}${partner.image}` : `${SITE_URL}/sidequest-logo.png`
-  // Az uj rendszerben a kedvezmeny az adatbazisbol jon (pl. akcioban 25%), a
-  // statikus szam rossz lehet: a cimben es a megosztasi elonezetben nincs %
-  const kedvezmeny = partner.ujBevaltas ? 'kedvezmény' : `${partner.discount} kedvezmény`
-  const cim = partner.ujBevaltas ? `${partner.name} kedvezmény | SideQuest` : `${partner.name}: ${kedvezmeny} | SideQuest`
-  const leiras =
-    partner.description?.trim() ||
-    (partner.ujBevaltas
-      ? `${partner.name} kedvezménnyel, SideQuest-tel.`
-      : `${partner.name} ${partner.discount} kedvezménnyel, SideQuest-tel. ${partner.redeem}.`)
-  // A kereso leiras rovid, a megosztasi elonezete maradhat teljes.
-  // A meta tagek egy soros ertekek, ezert a bekezdeskozoket osszevonjuk.
-  const rovid = rovidLeiras(leiras)
-  const egysoros = leiras.replace(/\s+/g, ' ').trim()
-
+function fejBlokk({ utvonal, cim, leiras, kep = OG_ALAP.kep, kepAlt = OG_ALAP.alt, noindex = false, extra = [] }) {
+  const url = `${SITE_URL}${utvonal}`
   return [
     `<title>${esc(cim)}</title>`,
-    `<meta name="description" content="${esc(rovid)}" />`,
+    `<meta name="description" content="${esc(leiras)}" />`,
+    ...(noindex ? ['<meta name="robots" content="noindex" />'] : []),
     `<link rel="canonical" href="${url}" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="SideQuest" />`,
+    `<meta property="og:site_name" content="SideQuest Budapest" />`,
     `<meta property="og:locale" content="hu_HU" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:title" content="${esc(`${partner.name} ${kedvezmeny}`)}" />`,
-    `<meta property="og:description" content="${esc(egysoros)}" />`,
+    `<meta property="og:title" content="${esc(cim)}" />`,
+    `<meta property="og:description" content="${esc(leiras)}" />`,
     `<meta property="og:image" content="${kep}" />`,
-    `<meta property="og:image:alt" content="${esc(kepLeiras(partner))}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${esc(kepAlt)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${esc(`${partner.name} ${kedvezmeny}`)}" />`,
-    `<meta name="twitter:description" content="${esc(egysoros)}" />`,
+    `<meta name="twitter:title" content="${esc(cim)}" />`,
+    `<meta name="twitter:description" content="${esc(leiras)}" />`,
     `<meta name="twitter:image" content="${kep}" />`,
+    `<meta name="twitter:image:alt" content="${esc(kepAlt)}" />`,
+    ...extra,
   ]
     .map((sor) => `    ${sor}`)
     .join('\n')
+}
+
+/** A seo.json bejegyzese, kulonben hiba (minden oldalnak kell sajat cim). */
+function seoAdat(kulcs) {
+  const a = seo[kulcs]
+  if (!a?.cim || !a?.leiras) throw new Error(`Hianyzo SEO cim / leiras: ${kulcs} (src/data/seo.json)`)
+  if (/[–—]/.test(a.cim + a.leiras)) throw new Error(`Gondolatjel a SEO szovegben: ${kulcs}`)
+  return a
+}
+
+/** Kisebb kep fajlneve: "base-bar.webp" -> "base-bar-640.webp". */
+const kisebb = (fajl) => fajl.replace(/\.webp$/, '-640.webp')
+
+function partnerBlokk(partner) {
+  const { cim, leiras } = seoAdat(partner.slug)
+  // A partner kartyajanak foto ja (LCP) a fejben elore: a ket verzio miatt a
+  // torzs szkriptbol irodik, a bongeszo kulonben csak keson talalna meg
+  const preload = partner.venue
+    ? [
+        `<link rel="preload" as="image" href="/venues/${partner.venue}" imagesrcset="/venues/${kisebb(partner.venue)} 640w, /venues/${partner.venue} 960w" imagesizes="(min-width: 768px) 440px, 92vw" fetchpriority="high" />`,
+      ]
+    : []
+  return fejBlokk({
+    utvonal: `/${partner.slug}/`,
+    cim,
+    leiras,
+    kep: partner.venue ? `${SITE_URL}/og/${partner.slug}.jpg` : OG_ALAP.kep,
+    kepAlt: kepLeiras(partner),
+    extra: preload,
+  })
 }
 
 /**
@@ -156,14 +163,38 @@ function oldal(utvonal, meta) {
   return fejjel.replace(GYOKER, `<div id="root">${render(utvonal)}</div>`)
 }
 
-writeFileSync(join(dist, 'index.html'), oldal('/', null))
+// Fooldal: sajat blokk (seo.json), a logo elore (LCP), es WebSite JSON-LD
+const WEBSITE_LD = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'SideQuest Budapest',
+  alternateName: ['SideQuest', 'Side Quest Budapest'],
+  url: `${SITE_URL}/`,
+  inLanguage: 'hu',
+  publisher: { '@type': 'Organization', name: 'SideQuest Budapest', url: `${SITE_URL}/` },
+})
+const fooldal = seoAdat('/')
+writeFileSync(
+  join(dist, 'index.html'),
+  oldal(
+    '/',
+    fejBlokk({
+      utvonal: '/',
+      ...fooldal,
+      extra: [
+        '<link rel="preload" as="image" href="/sidequest-logo-uj-540.webp" fetchpriority="high" />',
+        `<script type="application/ld+json">${WEBSITE_LD}</script>`,
+      ],
+    }),
+  ),
+)
 
 let db = 0
 for (const partner of partners) {
   if (!partner.slug) throw new Error(`Hianyzo slug: ${partner.name}`)
   const mappa = join(dist, partner.slug)
   mkdirSync(mappa, { recursive: true })
-  writeFileSync(join(mappa, 'index.html'), oldal(`/${partner.slug}/`, metaBlokk(partner)))
+  writeFileSync(join(mappa, 'index.html'), oldal(`/${partner.slug}/`, partnerBlokk(partner)))
   db++
 }
 
@@ -173,39 +204,34 @@ if (moziAktiv) {
   writeFileSync(join(dist, 'mozi/index.html'), oldal('/mozi/', moziBlokk()))
 }
 
-/**
- * Sajat oldalak, amik nem kellenek a keresonek: a Fiokom szemelyes, az
- * adatkezelesi tajekoztatot pedig kozvetlenul linkeljuk. Ezert noindex, es
- * a sitemapbe sem kerulnek. Az uj rendszer oldalai (/ajandek/, /drop/)
- * szandekosan nincsenek eloreneneleve: amig nincs elesites, a 404.html
- * (fooldal) szolgalja ki oket, es a kliens csak tesztelonek mutatja.
- */
-function belsoBlokk(utvonal, cim, leiras) {
-  return [
-    `<title>${esc(cim)}</title>`,
-    `<meta name="description" content="${esc(leiras)}" />`,
-    `<meta name="robots" content="noindex" />`,
-    `<link rel="canonical" href="${SITE_URL}${utvonal}" />`,
-  ]
-    .map((sor) => `    ${sor}`)
-    .join('\n')
-}
-
-for (const [utvonal, cim, leiras] of [
-  ['/fiokom/', 'Fiókom | SideQuest Budapest', 'A SideQuest fiókod: beváltott kedvezmények és online kódok.'],
-  ['/adatkezeles/', 'Adatkezelési tájékoztató | SideQuest Budapest', 'A SideQuest adatkezelési tájékoztatója.'],
-]) {
+// Az uj rendszer oldalai: sajat, elorenderelt fajl, igy 200-zal jonnek (eddig
+// a 404.html szolgalta ki oket). A /drop/ indexelheto; a /ajandek/, /fiokom/,
+// /adatkezeles/ es /admin/ noindex, es a sitemapbe sem kerulnek.
+const SAJAT_OLDALAK = [
+  { utvonal: '/drop/', noindex: false },
+  { utvonal: '/ajandek/', noindex: true },
+  { utvonal: '/fiokom/', noindex: true },
+  { utvonal: '/adatkezeles/', noindex: true },
+  { utvonal: '/admin/', noindex: true },
+]
+for (const { utvonal, noindex } of SAJAT_OLDALAK) {
+  const { cim, leiras } = seoAdat(utvonal)
   mkdirSync(join(dist, utvonal), { recursive: true })
-  writeFileSync(join(dist, utvonal, 'index.html'), oldal(utvonal, belsoBlokk(utvonal, cim, leiras)))
+  writeFileSync(join(dist, utvonal, 'index.html'), oldal(utvonal, fejBlokk({ utvonal, cim, leiras, noindex })))
 }
 
 // Ismeretlen cimre is a weboldal jojjon be, ne a GitHub hibaoldala.
-writeFileSync(join(dist, '404.html'), oldal('/', null))
+// (A GitHub Pages 404-es kodot ad hozza; a noindex biztos, ami biztos.)
+writeFileSync(
+  join(dist, '404.html'),
+  oldal('/', fejBlokk({ utvonal: '/', ...fooldal, noindex: true })),
+)
 
 // Sitemap: a fooldal es minden partner megoszthato cime.
 const ma = new Date().toISOString().slice(0, 10)
 const cimek = [
   `${SITE_URL}/`,
+  `${SITE_URL}/drop/`,
   ...(moziAktiv ? [`${SITE_URL}/mozi/`] : []),
   ...partners.map((partner) => `${SITE_URL}/${partner.slug}/`),
 ]

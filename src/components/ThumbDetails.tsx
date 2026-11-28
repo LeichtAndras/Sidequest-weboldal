@@ -309,6 +309,8 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
           srcSet={`/partnerkepek/${partner.panelImage}-640.webp 640w, /partnerkepek/${partner.panelImage}.webp 960w`}
           sizes="(min-width: 768px) 440px, 92vw"
           alt={partner.panelImageAlt ?? ''}
+          width={960}
+          height={632}
           loading="lazy"
           decoding="async"
         />

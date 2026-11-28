@@ -35,8 +35,8 @@ export default function Oldal({ utvonal }: Props) {
 /**
  * Az uj rendszer oldalai (/ajandek/, /drop/, /admin/). Ha az uj rendszer nincs
  * bekapcsolva, a sima fooldalt kapja a latogato: semmi uj nem latszik, es
- * nem megy Supabase keres. Ezek az oldalak nincsenek eloreneneleve, a
- * 404.html (fooldal) szolgalja ki oket.
+ * nem megy Supabase keres. Sajat, elorenderelt fajljuk van
+ * (scripts/generate-partner-pages.mjs), igy 200-zal jonnek.
  */
 function CsakUj({ children }: { children: React.ReactNode }) {
   const uj = useUjRendszer()

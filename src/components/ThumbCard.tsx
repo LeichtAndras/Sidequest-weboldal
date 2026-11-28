@@ -88,7 +88,11 @@ function ThumbCard({ partner, open, onToggle }: Props) {
             srcSet={`/venues/${kisebbKep(partner.venue!)} 640w, ${kep} 960w`}
             sizes="(min-width: 768px) 440px, 92vw"
             alt={kepLeiras(partner)}
-            loading="lazy"
+            width={960}
+            height={720}
+            // A nyitott (partner oldalon legfelul levo) kartya kepe az LCP: nem lusta
+            loading={open ? 'eager' : 'lazy'}
+            fetchPriority={open ? 'high' : undefined}
             decoding="async"
             onError={() => setKepHiba(true)}
           />

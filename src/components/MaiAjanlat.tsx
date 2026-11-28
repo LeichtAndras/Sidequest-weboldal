@@ -138,6 +138,8 @@ export default function MaiAjanlat() {
                 srcSet={`/venues/${kisebbKep(mai.venue!)} 640w, ${kep} 960w`}
                 sizes="(min-width: 768px) 460px, 92vw"
                 alt={kepLeiras(mai)}
+                width={960}
+                height={720}
                 decoding="async"
                 onError={() => setKepHiba(true)}
               />

@@ -1,0 +1,75 @@
+{
+  "_megjegyzes": "Csak a <head>-be kerul (title, description, og, twitter), az oldalon nem latszik. A build olvassa: scripts/generate-partner-pages.mjs. Cim: benne a SideQuest Budapest; leiras: max 160 karakter, gondolatjel nelkul.",
+  "/": {
+    "cim": "SideQuest Budapest | Programok és kedvezmények fiataloknak",
+    "leiras": "SideQuest Budapest: programok és kedvezmények fiataloknak. Szabadulószoba, rage room, bowling, kvízszoba, mozi és más élmények olcsóbban."
+  },
+  "/drop/": {
+    "cim": "Limitált dropok | SideQuest Budapest",
+    "leiras": "Limitált kedvezmények budapesti programokra, csak regisztrált SideQuest tagoknak, amíg a készlet tart. Ingyenes regisztráció, fiataloknak."
+  },
+  "/ajandek/": {
+    "cim": "Üdvözlő ajándék | SideQuest Budapest",
+    "leiras": "Regisztrált SideQuest tagként egy üdvözlő ajándékot választhatsz budapesti programokra."
+  },
+  "/fiokom/": {
+    "cim": "Fiókom | SideQuest Budapest",
+    "leiras": "A SideQuest fiókod: beváltott kedvezmények és online kódok."
+  },
+  "/adatkezeles/": {
+    "cim": "Adatkezelési tájékoztató | SideQuest Budapest",
+    "leiras": "A SideQuest adatkezelési tájékoztatója."
+  },
+  "/admin/": {
+    "cim": "Admin | SideQuest Budapest",
+    "leiras": "SideQuest admin."
+  },
+  "sugar-bowling": {
+    "cim": "Sugár Bowling kedvezménnyel | SideQuest Budapest",
+    "leiras": "Bowling, biliárd és darts az Örs vezér terén, a Sugár üzletközpontban. Kedvezmény a SideQuest Budapesttel, programok fiataloknak."
+  },
+  "magic-rooms": {
+    "cim": "Magic Rooms szabadulószoba kedvezménnyel | SideQuest Budapest",
+    "leiras": "Kijutós játék Budapesten: Magic Rooms szabadulószobák a Harry Potter hangulatútól a Jumanjiig. Kedvezmény a SideQuest Budapesttel, fiataloknak."
+  },
+  "sugarmozi": {
+    "cim": "SugárMozi kedvezményes mozijegy | SideQuest Budapest",
+    "leiras": "Nyugodt mozi az Örs vezér terén, olcsóbb jeggyel, mint a belvárosi multiplexek. Kedvezmény a SideQuest Budapesttel, programok fiataloknak."
+  },
+  "timeheist": {
+    "cim": "TimeHeist szabadulószoba kedvezménnyel | SideQuest Budapest",
+    "leiras": "Kijutós játék a IX. kerületben: hét tematikus szabadulószoba a Squid Game-től a Stranger Thingsig. Kedvezmény a SideQuest Budapesttel, fiataloknak."
+  },
+  "szelfimuzeum": {
+    "cim": "Szelfimúzeum Budapest kedvezménnyel | SideQuest Budapest",
+    "leiras": "Színes, fotózásra kitalált termek a Paulay Ede utcában, a VI. kerületben. Kedvezmény a SideQuest Budapesttel, programok fiataloknak."
+  },
+  "baltadobalas": {
+    "cim": "Baltadobálás Budapest kedvezménnyel | SideQuest Budapest",
+    "leiras": "Baltadobálás a VII. kerületben, oktatással és biztonsági felügyelettel. Kedvezmény a SideQuest Budapesttel, programok fiataloknak."
+  },
+  "leonoria-kvizbox": {
+    "cim": "Leonoria Kvízbox kvízszoba kedvezménnyel | SideQuest Budapest",
+    "leiras": "Kvízszoba Budapesten: TV-showszerű kvízjáték 30 témakörrel a VI. kerületben. Kedvezmény a SideQuest Budapesttel, programok fiataloknak."
+  },
+  "base-bar": {
+    "cim": "Base Bar kedvezmény | SideQuest Budapest",
+    "leiras": "A SideQuest Budapest programokat és kedvezményeket gyűjt fiataloknak. Partnerünk a Base Bar, egy kis, nyugodt bár a Paulay Ede utcában."
+  },
+  "pixity": {
+    "cim": "Pixity Budapest kedvezménnyel | SideQuest Budapest",
+    "leiras": "Mozgásos csapatjáték a XIII. kerületben: futás és ugrálás a kockák közt, észrevétlen kardió. Kedvezmény a SideQuest Budapesttel, fiataloknak."
+  },
+  "yoaron": {
+    "cim": "Yoáron secondhand ruhabolt kedvezménnyel | SideQuest Budapest",
+    "leiras": "Márkás secondhand ruhák a VI. kerületben, több mint 7000 darabból: streetwear, vintage, y2k. Kedvezmény a SideQuest Budapesttel, fiataloknak."
+  },
+  "rage-room-budapest": {
+    "cim": "Rage Room Budapest dühöngő szoba | SideQuest Budapest",
+    "leiras": "Romboló szoba a X. kerületben, a Kozma Depóban: baseballütővel törhetsz, zúzhatsz. Rage room kedvezménnyel a SideQuest Budapesttel, fiataloknak."
+  },
+  "padel-king-savoya": {
+    "cim": "Padel King Savoya padel kedvezménnyel | SideQuest Budapest",
+    "leiras": "Magyarország legnagyobb beltéri padelklubja a Savoya Parkban: 6 pálya, ütőbérlés, ingyen parkolás. Kedvezmény a SideQuest Budapesttel, fiataloknak."
+  }
+}

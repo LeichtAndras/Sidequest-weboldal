@@ -260,7 +260,7 @@ export default function KiemeltHely() {
 
         <div className="kh-foto">
           {kep ? (
-            <img src={kep} alt={`${nev}, Budapest`} decoding="async" onError={() => setKepHiba(true)} />
+            <img src={kep} alt={`${nev}, Budapest`} width={640} height={480} decoding="async" onError={() => setKepHiba(true)} />
           ) : (
             // Nincs foto: a graffiti fal egy darabja a hely szinere szinezve, rajta
             // a logo matricakent, vagy ha az sincs, a hely neve a falra fujva
