@@ -1,6 +1,6 @@
 -- =====================================================================
--- "Szólj e-mailben, ha új drop indul" (2026-11-28). MEG NEM FUTOTT: a user
--- OK-ja utan, elotte rollbackes probaval. Tobbszor is lefuttathato.
+-- "Szólj e-mailben, ha új drop indul" (2026-11-28). LEFUTOTT 2026-11-28
+-- (elotte rollbackes probaval). Tobbszor is lefuttathato.
 --
 --   1. profiles.drop_notify: kert-e e-mailt az uj dropokrol. Alapbol FALSE
 --      (marketing e-mail, csak kifejezett bekapcsolassal).
