@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { CheckIcon, CopyIcon } from '../Icons'
 import { FiokHiba, visszaadas, useFiok, type Igenyles } from '../../fiok/fiok'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
-import { hataridoNap, useKinalat, type Ajanlat } from '../../fiok/kinalat'
+import { hataridoNap, useTeljesKinalat, type Ajanlat } from '../../fiok/kinalat'
 import { bevalthatoMost, ervenyesNapok, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { szazalek } from './AjandekKartya'
 import { TIPUS, csoport, kepernyoEl, partnerek, usePartnerNev } from './BevaltasFolyamat'
@@ -37,7 +37,9 @@ type Props = {
 export default function Kodjaim({ onBevalt, dolgozik, hiba, rejtett }: Props) {
   const fiok = useFiok()
   const nev = usePartnerNev()
-  const kinalat = useKinalat()
+  // A teljes kinalat: a felvaltott drop (pl. a regi telefonos Padel King) is,
+  // hogy a regi igenyles a sajat szabalyait mutassa
+  const kinalat = useTeljesKinalat()
   // Az igenyeles ajanlata (a napkorlatok miatt), ha meg a kinalatban van
   const ajanlatok = new Map((kinalat?.ajanlatok ?? []).map((a) => [a.id, a]))
   if (fiok.igenylesek === null) return null
@@ -135,7 +137,10 @@ function Jegy({
 }) {
   const allapot = csoport(c)
   const sz = szazalek({ jelveny: null, szoveg: c.szoveg })
-  const foglalas = partnerek.get(c.partner_slug)?.bookingUrl
+  // A regi, telefonos foglalasu drop igenylese (pl. Padel King nov. 28-ig):
+  // telefonszam es helyszini fizetes, a partner (Playtomic) linkje helyett
+  const telefon = !c.kod && ajanlat?.foglalas?.mod === 'telefon' && ajanlat.foglalas.telefon ? ajanlat.foglalas : null
+  const foglalas = telefon ? undefined : partnerek.get(c.partner_slug)?.bookingUrl
   const el = kepernyoEl(c)
   // Napkorlatos drop (pl. csak hetfotol csutortokig): a napok a kodon, es a
   // gomb csak az ablakban aktiv
@@ -148,7 +153,8 @@ function Jegy({
     allapot === 'aktiv' &&
     !c.visszaadva &&
     !el &&
-    ((c.tipus === 'drop' && (c.kod !== null || c.bevaltva === null)) ||
+    // Egyedi online drop kod (kodbank, pl. Playtomic) nem adhato vissza: mar latta
+    ((c.tipus === 'drop' && (c.kod !== null ? Boolean(ajanlat?.kozos) : c.bevaltva === null)) ||
       (c.tipus === 'welcome' && c.bevaltva === null))
 
   const datum =
@@ -186,6 +192,13 @@ function Jegy({
       {c.kod && allapot !== 'aktiv' ? <p className="fk-jegy-kod-halvany">{c.kod}</p> : null}
 
       <p className="kj-sor">{sor}.</p>
+
+      {telefon && allapot === 'aktiv' && !el ? (
+        <p className="kj-telefon">
+          Foglalás telefonon:{' '}
+          <a href={`tel:${telefon.tel ?? telefon.telefon!.replace(/[^\d+]/g, '')}`}>{telefon.telefon}</a>, fizetés a helyszínen.
+        </p>
+      ) : null}
 
       {allapot === 'aktiv' && !c.kod ? (
         // Az egyetlen elsodleges muvelet: tomor, nem teljes szelessegu

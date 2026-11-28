@@ -8155,3 +8155,83 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
 .reg-cta .tn-gomb-felirat {
   font-size: 1.05rem;
 }
+
+/* ----- Drop: egyedi online kod (pl. Padel King, Playtomic) ----- */
+.drop-idopont-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.2rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--sotetkek);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.drop-online-kod {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.drop-online-kod .bev-kod-cimke {
+  margin: 0;
+}
+
+.drop-kod-nagy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.drop-kod-nagy-szoveg {
+  display: block;
+  padding: 0.85rem 0.75rem;
+  border: 2.5px dashed var(--sotetkek);
+  border-radius: 14px;
+  background-color: rgba(54, 185, 240, 0.14);
+  color: var(--sotetkek);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  word-break: break-all;
+  user-select: all;
+}
+
+.drop-masolas-gomb,
+.drop-playtomic-gomb {
+  min-height: 48px;
+  text-decoration: none;
+}
+
+.drop-playtomic-gomb {
+  background-color: #ffffff;
+}
+
+.drop-online-magyarazat {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: rgba(11, 27, 58, 0.82);
+}
+
+.drop-online-kod .bev-egy-kod {
+  align-self: flex-start;
+  margin-top: 0;
+}
+
+/* Fiókom: a regi, telefonos foglalasu drop igenyles */
+.kj-telefon {
+  margin: 0.35rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+.kj-telefon a {
+  font-weight: 800;
+  color: inherit;
+}

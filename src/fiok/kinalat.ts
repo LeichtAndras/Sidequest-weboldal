@@ -179,10 +179,39 @@ function rejtettNelkul(k: Kinalat | null): Kinalat | null {
   if (!k) return k
   if (k !== szurtForras) {
     szurtForras = k
-    const ajanlatok = k.ajanlatok.filter((a) => !rejtettPartner(a.partner_slug))
+    const ajanlatok = k.ajanlatok.filter((a) => !rejtettPartner(a.partner_slug) && !felvaltott(a, k.ajanlatok))
     szurt = ajanlatok.length === k.ajanlatok.length ? k : { ...k, ajanlatok }
   }
   return szurt
+}
+
+/**
+ * Felvaltott drop: ugyanannal a partnernel egy ujabb drop ott indult, ahol
+ * ez lezarult (pl. a Padel King telefonos dropja -> Playtomic kodos drop).
+ * A regi a nyilvanos helyeken (drop oldal, fejlec, Mai drop, popup) nem
+ * latszik; a meglevo igenylesei a Fiókomban igen (useTeljesKinalat).
+ */
+function felvaltott(a: Ajanlat, mind: Ajanlat[]): boolean {
+  if (a.tipus !== 'drop' || !a.drop_vege) return false
+  const vege = Date.parse(a.drop_vege)
+  return mind.some(
+    (b) => b.id !== a.id && b.tipus === 'drop' && b.partner_slug === a.partner_slug && b.drop_kezdes !== null && Date.parse(b.drop_kezdes) >= vege,
+  )
+}
+
+/**
+ * A teljes kinalat (a felvaltott dropokkal), a Fiókom igenyleseihez: a regi
+ * igenyles a sajat ajanlatanak szabalyait (pl. telefonos foglalas) mutatja.
+ */
+export function useTeljesKinalat(): Kinalat | null {
+  const elonezet = useElonezet()
+  const k = useSyncExternalStore(
+    feliratkozas,
+    () => adat,
+    () => null,
+  )
+  if (!k || elonezet) return k
+  return k.ajanlatok.some((a) => rejtettPartner(a.partner_slug)) ? { ...k, ajanlatok: k.ajanlatok.filter((a) => !rejtettPartner(a.partner_slug)) } : k
 }
 
 /**

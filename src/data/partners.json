@@ -386,6 +386,8 @@
     "extraField": null,
     "kozlemenyKod": null,
     "booking": "kotelezo",
+    "bookingUrl": "https://playtomic.com/clubs/padel-king-savoya",
+    "bookingLabel": "Időpontfoglalás",
     "bevaltasLepes": "A helyszínen, fizetés előtt nyomd meg a Beváltom gombot, és mutasd meg a képernyőt.",
     "ujBevaltas": true,
     "rejtett": false,

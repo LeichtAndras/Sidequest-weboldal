@@ -24,6 +24,7 @@ import { oraPercMp, useFomo } from '../../fiok/fomo'
 import { dropCelOlvasasa, dropCelTorlese, regPopupNyitasa } from '../../fiok/regPopup'
 import { valaszthat, welcomeAllapot } from '../../fiok/fiok'
 import { FomoSzalagok, MaIgenyelt } from './Fomo'
+import { kattintasNaplo } from '../../fiok/kattintas'
 
 const ket = (n: number) => String(n).padStart(2, '0')
 
@@ -102,15 +103,28 @@ export default function DropTetel({
   const ismetelheto = Boolean(ajanlat.varakozas_ora)
   // A legutobbi igenyles (a lista igenyles szerint csokkeno)
   const utolso = (fiok.igenylesek ?? []).find((c) => c.offer_id === ajanlat.id) ?? null
-  const utolsoKepernyo = utolso?.bevaltva ? Date.parse(utolso.bevaltva) + 5 * 60 * 1000 > Date.now() : false
+  // A pultnal beváltott kod kepernyoje 5 percig ujranyithato (online kodnal a
+  // "bevaltva" a kiadas ideje, ott nincs kepernyo)
+  const utolsoKepernyo = utolso?.bevaltva && !utolso.kod ? Date.parse(utolso.bevaltva) + 5 * 60 * 1000 > Date.now() : false
   // Ismetelheto dropnal a lezart (beváltott, lejart, visszaadott) kod mar nem
-  // "sajat": utana varakozas jon, aztan ujra igenyelheto
+  // "sajat": utana varakozas jon, aztan ujra igenyelheto. Online kodnal (pl.
+  // Playtomic) a kiadas nem beváltás: a kod a lejaratig a sajat, a varakozas
+  // a lejarattol (vagy a visszaadastol) szamit, ugyanugy, mint a szerveren.
+  const onlineKod = utolso?.kod != null
   const lezartKod =
-    ismetelheto && utolso !== null && !utolsoKepernyo && (utolso.bevaltva !== null || Boolean(utolso.visszaadva) || Date.parse(utolso.lejarat) <= most)
+    ismetelheto &&
+    utolso !== null &&
+    !utolsoKepernyo &&
+    (onlineKod
+      ? Boolean(utolso.visszaadva) || Date.parse(utolso.lejarat) <= most
+      : utolso.bevaltva !== null || Boolean(utolso.visszaadva) || Date.parse(utolso.lejarat) <= most)
   const sajat = lezartKod ? null : utolso
   const ujra =
     lezartKod && utolso
-      ? Math.min(Date.parse(utolso.bevaltva ?? utolso.visszaadva ?? utolso.lejarat), most) + (ajanlat.varakozas_ora ?? 0) * 3600e3
+      ? (onlineKod
+          ? Date.parse(utolso.visszaadva ?? utolso.lejarat)
+          : Math.min(Date.parse(utolso.bevaltva ?? utolso.visszaadva ?? utolso.lejarat), most)) +
+        (ajanlat.varakozas_ora ?? 0) * 3600e3
       : null
   const varakozik = ujra !== null && most < ujra
   const kepernyoEl = sajat?.bevaltva ? utolsoKepernyo : false
@@ -208,7 +222,11 @@ export default function DropTetel({
               ) : undefined
             }
           />
-          <p className="drop-ajanlat drop-ajanlat-banner-alatt">{ajanlat.szoveg}</p>
+          {/* Ha a feltetelek elso sora a szoveggel kezdodik (pl. Padel King: "3 000 Ft
+              kedvezmény a pályafoglalásból: ..."), a szoveg nem ismetlodik */}
+          {feltetelek[0]?.startsWith(ajanlat.szoveg) ? null : (
+            <p className="drop-ajanlat drop-ajanlat-banner-alatt">{ajanlat.szoveg}</p>
+          )}
           {/* Napkorlat: nem lehet elnezni (a sima 25%-os kedvezmeny barmelyik nap jo, ez nem) */}
           {/* Igenyles utan a sajat resznel all (egyszer), lezart dropnal mar nem kell. Ha a
               dropnak sajat feltetelei vannak (pl. "Csak hétvégi..."), azok mondjak el. */}
@@ -224,12 +242,17 @@ export default function DropTetel({
           ) : feltetelek.length === 1 ? (
             <p className="drop-feltetel">{feltetelek[0]}</p>
           ) : null}
-          {/* Ideiglenes telefonos foglalas (offers.foglalas): mar igenyles elott is latszik */}
-          {ajanlat.foglalas?.mod === 'telefon' && ajanlat.foglalas.telefon && !sajat ? (
-            <p className="drop-foglalas-info">
-              Foglalás telefonon: <a href={`tel:${ajanlat.foglalas.tel ?? ajanlat.foglalas.telefon.replace(/[^\d+]/g, '')}`}>{ajanlat.foglalas.telefon}</a>,
-              fizetés a helyszínen.
-            </p>
+          {/* Kodos foglalas (offers.foglalas, pl. Playtomic): a link mar igenyles elott is latszik */}
+          {ajanlat.foglalas?.mod === 'kod' && ajanlat.foglalas.url ? (
+            <a
+              className="drop-foglalas-link drop-idopont-link"
+              href={ajanlat.foglalas.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => kattintasNaplo(ajanlat.partner_slug, 'foglalas')}
+            >
+              Időpontfoglalás →
+            </a>
           ) : null}
         </>
       )}
@@ -245,7 +268,11 @@ export default function DropTetel({
       {varakozik && utolso ? (
         <div className="drop-varakozas">
           <p className="mozi-jelzes">
-            {utolso.bevaltva
+            {utolso.kod
+              ? utolso.visszaadva
+                ? 'A kódot visszaadtad.'
+                : `A kódod lejárt: ${BEVALTVA.format(new Date(utolso.lejarat))}.`
+              : utolso.bevaltva
               ? `Beváltva: ${BEVALTVA.format(new Date(utolso.bevaltva))}`
               : utolso.visszaadva
                 ? 'A kódot visszaadtad.'
@@ -308,6 +335,25 @@ export default function DropTetel({
         <div className="drop-sajat">
           {sajat.visszaadva ? (
             <p className="mozi-jelzes">Ezt a dropot visszaadtad, újra nem igényelheted.</p>
+          ) : sajat.kod && ajanlat.foglalas?.mod === 'kod' && ajanlat.foglalas.url ? (
+            // Egyedi online kod (pl. Playtomic): a kod nagyban, Masolas, foglalas gomb, magyarazat
+            <div className="drop-online-kod">
+              <p className="bev-kod-cimke">Megvan! A kódod {hataridoNap(sajat.lejarat)}-ig érvényes.</p>
+              <KodNagy kod={sajat.kod} partner={ajanlat.partner_slug} />
+              <a
+                className="tn-kapszula bev-gomb drop-playtomic-gomb"
+                href={ajanlat.foglalas.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => kattintasNaplo(ajanlat.partner_slug, 'foglalas')}
+              >
+                <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
+                  {ajanlat.foglalas.felirat ?? 'Időpontfoglalás'} →
+                </span>
+              </a>
+              {ajanlat.foglalas.lepes ? <p className="drop-online-magyarazat">{ajanlat.foglalas.lepes}</p> : null}
+              <p className="bev-egy-kod">1 kód / foglalás</p>
+            </div>
           ) : sajat.kod ? (
             <>
               <p className="bev-kod-cimke">
@@ -495,5 +541,47 @@ function Lakat() {
       <path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
       <rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor" />
     </svg>
+  )
+}
+
+/**
+ * Egyedi online kod nagyban, alatta teljes szelessegu Masolas gomb
+ * ("Kimásolva ✓" 2 mp-ig). A masolas kattintaskent is naplozodik.
+ */
+function KodNagy({ kod, partner }: { kod: string; partner: string }) {
+  const [kesz, setKesz] = useState(false)
+  useEffect(() => {
+    if (!kesz) return
+    const ido = window.setTimeout(() => setKesz(false), 2000)
+    return () => window.clearTimeout(ido)
+  }, [kesz])
+
+  const masol = async () => {
+    kattintasNaplo(partner, 'masolas')
+    try {
+      await navigator.clipboard.writeText(kod)
+    } catch {
+      const mezo = document.createElement('textarea')
+      mezo.value = kod
+      mezo.setAttribute('readonly', '')
+      mezo.style.position = 'fixed'
+      mezo.style.opacity = '0'
+      document.body.appendChild(mezo)
+      mezo.select()
+      document.execCommand('copy')
+      document.body.removeChild(mezo)
+    }
+    setKesz(true)
+  }
+
+  return (
+    <div className="drop-kod-nagy">
+      <code className="drop-kod-nagy-szoveg">{kod}</code>
+      <button type="button" className="tn-kapszula bev-gomb drop-masolas-gomb" onClick={() => void masol()}>
+        <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat" aria-live="polite">
+          {kesz ? 'Kimásolva ✓' : 'Másolás'}
+        </span>
+      </button>
+    </div>
   )
 }

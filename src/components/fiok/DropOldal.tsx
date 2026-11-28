@@ -84,7 +84,7 @@ export default function DropOldal({ partner, elem, most }: { partner: Partner; e
     const e = blokk.current
     if (!e) return
     e.scrollIntoView({ block: 'center' })
-    e.querySelector<HTMLButtonElement>('button.bev-gomb:not(:disabled)')?.click()
+    e.querySelector<HTMLButtonElement>('button.bev-gomb:not(:disabled):not(.drop-masolas-gomb)')?.click()
   }
   const savSzoveg = elem.fajta === 'drop' ? keszletSzoveg(a.szabad) : `Csak még ${vege}-ig`
   const savGombSzoveg = elem.fajta === 'drop' ? 'Igénylem' : 'Beváltom'
@@ -119,6 +119,15 @@ export default function DropOldal({ partner, elem, most }: { partner: Partner; e
       <section className="pb-hogyan" aria-label="Így működik">
         <h3 className="pb-szekcio-cim">Így működik</h3>
         <FoglalasMegjegyzes f={a.foglalas} />
+        {a.mod === 'online_kod' && a.foglalas?.mod === 'kod' ? (
+          // Egyedi online kod (pl. Playtomic): igenyles, aztan foglalas a koddal
+          <ol className="pb-lepesek">
+            <li className="pb-lepes">
+              <p className="pb-lepes-szoveg">Igényeld a kódot (fent), az igényléstől 7 napig érvényes.</p>
+            </li>
+            <FoglalasLepes f={a.foglalas} partner={partner.slug} />
+          </ol>
+        ) : (
         <ol className="pb-lepesek">
           {a.foglalas ? (
             // A foglalasi mod az ajanlat adatabol (telefon / kod)
@@ -141,6 +150,7 @@ export default function DropOldal({ partner, elem, most }: { partner: Partner; e
             </p>
           </li>
         </ol>
+        )}
       </section>
 
       {feltetelek.length > 0 ? (
