@@ -1,7 +1,9 @@
 -- =====================================================================
 -- Padel King Savoya: telefonos foglalas -> egyedi Playtomic kodok (2026-11-28).
--- MEG NEM FUTOTT. Sorrend: (1) a kliens push-ja, (2) ez az SQL, elotte
--- rollbackes probaval (supabase/padel_playtomic_proba.sql).
+-- LEFUTOTT 2026-11-28 15:08 (Budapest), a 810d953 deploy utan, elotte
+-- rollbackes probaval (supabase/padel_playtomic_proba.sql, 17/17 rendben).
+-- Eredmeny: regi drop (id 27) lezarva, 3 igenylese megvan; uj drop id 31,
+-- 17 szabad kod.
 --
 --   1. drop_igenyles: az ismetelheto drop szabalya a partner OSSZES dropjara
 --      (a regi telefonos igenyles is "aktiv kod"), es online kodnal a kiadas
