@@ -288,6 +288,10 @@ export default function DropTetel({
         <>
           {/* FOMO-ban a keszlet a szalagon (vagy a partner oldal blokkjaban nagyban) */}
           {fomo || kompakt ? null : <p className="bev-keret">Még {ajanlat.szabad} maradt</p>}
+          {/* Egyedi online kod (pl. Padel, Playtomic): az igenylessel rogton latszik */}
+          {ajanlat.mod === 'online_kod' && !ajanlat.kozos ? (
+            <p className="drop-figyelmeztetes">Igénylés után a kódot nem tudod visszaadni.</p>
+          ) : null}
           <button
             type="button"
             className="tn-kapszula bev-gomb"

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { gorgetesZarolasa } from './fiok/gorgetesZar'
 import { createPortal } from 'react-dom'
-import CouponCode from './components/CouponCode'
+import RejtettKod from './components/fiok/RejtettKod'
 import BelepesAblak from './components/fiok/BelepesAblak'
 import AjandekKartya, { legnagyobbSzazalek, szazalek } from './components/fiok/AjandekKartya'
 import {
@@ -260,10 +260,10 @@ export default function Ajandek() {
                   <AjandekFoglalas ajanlat={kinalat?.ajanlatok.find((a) => a.id === sajat.offer_id)} />
                   {sajat.kod ? (
                     <>
-                      {/* Online kod (Pixity): a kod itt, foglalaskor kell beirni */}
-                      <p className="ap-szoveg">Foglaláskor írd be a kódot. 1 kód / foglalás.</p>
-                      <CouponCode code={sajat.kod} />
-                      <FoglalasLink slug={sajat.partner_slug} />
+                      {/* Online kod (Pixity): elrejtve, "Mutasd a kódom" (megerositessel) fedi fel;
+                          utana a kod, a foglalasi link es a lejarat */}
+                      <RejtettKod igenyles={sajat} nagy />
+                      <p className="bev-egy-kod">1 kód / foglalás</p>
                       {sajatKartya && 'feltetel' in sajatKartya && sajatKartya.feltetel ? (
                         <p className="ap-szoveg aj-feltetel">{sajatKartya.feltetel}</p>
                       ) : null}
@@ -282,7 +282,7 @@ export default function Ajandek() {
                     </>
                   )}
                   {/* Mégsem kell: a hely visszakerul, es ujra valaszthat (ugyanazt is) */}
-                  {sajat.bevaltva === null ? (
+                  {sajat.bevaltva === null && !sajat.felfedve ? (
                     <div className="aj-visszaadas">
                       <Visszaadas igenyles={sajat} />
                     </div>
@@ -296,11 +296,9 @@ export default function Ajandek() {
                     <p className="ap-cimke">Megvan!</p>
                     <Cim szoveg="Ez a kódod" />
                     <p className="ap-szoveg">
-                      {sajatKartya?.partner}: {sajat.szoveg}. Foglaláskor írd be, {hataridoNap(sajat.lejarat)}-ig
-                      érvényes.
+                      {sajatKartya?.partner}: {sajat.szoveg}.
                     </p>
-                    <CouponCode code={sajat.kod} />
-                    <FoglalasLink slug={sajat.partner_slug} />
+                    <RejtettKod igenyles={sajat} nagy />
                     <p className="bev-egy-kod">1 kód / foglalás</p>
                     {sajatKartya && 'feltetel' in sajatKartya && sajatKartya.feltetel ? (
                       <p className="ap-szoveg aj-feltetel">{sajatKartya.feltetel}</p>
@@ -636,8 +634,7 @@ function SikerGombok({
   return (
     <>
       <AjandekFoglalas ajanlat={ajanlat} />
-      {online && igenyles?.kod ? <CouponCode code={igenyles.kod} /> : null}
-      {online && igenyles?.kod ? <FoglalasLink slug={ajanlat.partner_slug} /> : null}
+      {online && igenyles?.kod ? <RejtettKod igenyles={igenyles} nagy /> : null}
       {/* Ha egy hely beváltás gombjarol jott: oda vissza, nyitott beváltással */}
       {vissza ? (
         <VisszaGomb slug={vissza} nev={visszaNev} />
@@ -694,14 +691,3 @@ function ajandekInfo(a: Ajanlat): string {
   return reszek.join(' ')
 }
 
-/** "Időpontfoglalás", ha a helynek van foglalasi oldala. */
-function FoglalasLink({ slug }: { slug: string }) {
-  const url = partnerek.get(slug)?.bookingUrl
-  return url ? (
-    <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={url} target="_blank" rel="noopener noreferrer">
-      <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '0.9rem' }}>
-        Időpontfoglalás
-      </span>
-    </a>
-  ) : null
-}

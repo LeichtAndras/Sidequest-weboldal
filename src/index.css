@@ -8235,3 +8235,89 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
   font-weight: 800;
   color: inherit;
 }
+
+/* Online kod elrejtve: "Mutasd a kódom" (RejtettKod.tsx) */
+.rk {
+  margin: 0.4rem 0;
+}
+
+.rk .rk-gomb {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+  padding: 0.7rem 1rem;
+  border-width: 2.5px;
+  box-shadow: 0 4px 0 var(--sotetkek);
+}
+
+.rk .rk-gomb .tn-gomb-felirat {
+  font-size: 1rem;
+}
+
+/* "Mutasd a kódom" megerosites es a felfedett kod sorai */
+.rk-kerdes {
+  padding: 0.85rem 0.9rem;
+  border: 2.5px solid var(--sotetkek);
+  border-radius: 16px;
+  background-color: #fff8e1;
+  box-shadow: 0 4px 0 var(--sotetkek);
+}
+
+.rk-kerdes-szoveg {
+  margin: 0 0 0.75rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+.rk-kerdes-gombok {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.rk-kerdes .rk-megse {
+  width: 100%;
+  min-height: 46px;
+}
+
+.rk-felfedve {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.rk-foglalas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: flex-start;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--sotetkek);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rk-foglalas svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.rk-sor {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: rgba(11, 27, 58, 0.82);
+}
+
+/* Padel: egyedi kod, az igenyles elott */
+.drop-figyelmeztetes {
+  margin: 0.2rem 0 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--sotetkek);
+}

@@ -6,6 +6,7 @@ import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { hataridoNap, useTeljesKinalat, type Ajanlat } from '../../fiok/kinalat'
 import { bevalthatoMost, ervenyesNapok, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { szazalek } from './AjandekKartya'
+import RejtettKod from './RejtettKod'
 import { TIPUS, csoport, kepernyoEl, partnerek, usePartnerNev } from './BevaltasFolyamat'
 import KodJegy from './KodJegy'
 
@@ -140,7 +141,8 @@ function Jegy({
   // A regi, telefonos foglalasu drop igenylese (pl. Padel King nov. 28-ig):
   // telefonszam es helyszini fizetes, a partner (Playtomic) linkje helyett
   const telefon = !c.kod && ajanlat?.foglalas?.mod === 'telefon' && ajanlat.foglalas.telefon ? ajanlat.foglalas : null
-  const foglalas = telefon ? undefined : partnerek.get(c.partner_slug)?.bookingUrl
+  // Online kodnal a foglalasi link a kod mellett van (RejtettKod, "Foglalj itt")
+  const foglalas = telefon || c.kod ? undefined : partnerek.get(c.partner_slug)?.bookingUrl
   const el = kepernyoEl(c)
   // Napkorlatos drop (pl. csak hetfotol csutortokig): a napok a kodon, es a
   // gomb csak az ablakban aktiv
@@ -153,9 +155,10 @@ function Jegy({
     allapot === 'aktiv' &&
     !c.visszaadva &&
     !el &&
-    // Egyedi online drop kod (kodbank, pl. Playtomic) nem adhato vissza: mar latta
-    ((c.tipus === 'drop' && (c.kod !== null ? Boolean(ajanlat?.kozos) : c.bevaltva === null)) ||
-      (c.tipus === 'welcome' && c.bevaltva === null))
+    // Online kod: csak amig meg nem nezte meg ("Mutasd a kódom"); az egyedi
+    // drop kod (Playtomic) az igenylessel mar latszik, az nem adhato vissza
+    ((c.tipus === 'drop' && (c.kod !== null ? !c.felfedve : c.bevaltva === null)) ||
+      (c.tipus === 'welcome' && c.bevaltva === null && !c.felfedve))
 
   const datum =
     allapot === 'aktiv'
@@ -188,7 +191,7 @@ function Jegy({
       kedvezmeny={sz !== null ? `−${sz}%` : null}
       pecset={allapot}
     >
-      {c.kod && allapot === 'aktiv' ? <KodMasolo kod={c.kod} /> : null}
+      {c.kod && allapot === 'aktiv' ? <RejtettKod igenyles={c} /> : null}
       {c.kod && allapot !== 'aktiv' ? <p className="fk-jegy-kod-halvany">{c.kod}</p> : null}
 
       <p className="kj-sor">{sor}.</p>
@@ -323,13 +326,14 @@ export function Visszaadas({ igenyles }: { igenyles: Igenyles }) {
 }
 
 /** A kod monospace betuvel, mellette masolas gomb (a CouponCode menete). */
-export function KodMasolo({ kod }: { kod: string }) {
+export function KodMasolo({ kod, onMasolas }: { kod: string; onMasolas?: () => void }) {
   const [kesz, setKesz] = useState(false)
   const ido = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(ido.current), [])
 
   async function masol() {
+    onMasolas?.()
     try {
       await navigator.clipboard.writeText(kod)
     } catch {

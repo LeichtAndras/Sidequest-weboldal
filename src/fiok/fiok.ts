@@ -84,6 +84,8 @@ export type Igenyles = {
   visszaadva?: string | null
   /** Ismetelheto drop igenylese (pl. Padel King). */
   ismetelheto?: boolean
+  /** Mikor nezte meg az online kodjat ("Mutasd a kódom"); utana nem adhato vissza. */
+  felfedve?: string | null
 }
 
 /**
@@ -501,6 +503,21 @@ const VISSZAADAS_UZENET: Record<string, string> = {
   mar_visszaadva: 'Ezt már visszaadtad.',
   lejart: 'Ez a kód már lejárt, nem adható vissza.',
   mar_bevaltva: 'Beváltott ajándékot nem lehet visszaadni.',
+  mar_felfedve: 'A kódot már megnézted, ezért nem adható vissza.',
+}
+
+/**
+ * Az online kod felfedese ("Mutasd a kódom"): a szerver rogziti (az elso
+ * ideje szamit), utana a kod latszik, es mar nem adhato vissza.
+ */
+export async function kodFelfedese(igenyles: string) {
+  const sb = await sbKliens()
+  const { data, error } = await sb.rpc('kod_felfedese', { p_igenyles: igenyles })
+  if (error) throw forditas(error)
+  const v = data as { statusz?: string; felfedve?: string } | null
+  if (v?.statusz !== 'ok') throw new FiokHiba('Nem sikerült megnyitni a kódot. Próbáld újra.')
+  const felfedve = v.felfedve ?? new Date().toISOString()
+  beallit({ igenylesek: (allapot.igenylesek ?? []).map((c) => (c.id === igenyles ? { ...c, felfedve } : c)) })
 }
 
 /**

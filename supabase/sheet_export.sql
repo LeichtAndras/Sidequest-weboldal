@@ -15,6 +15,10 @@
 --      e-mail es nev nelkul, budapesti idovel.
 --
 -- Tobbszor is lefuttathato.
+--
+-- 2026-11-29: "Online kód kiadva" a felfedest is szamolja (claims.felfedve,
+-- supabase/javitasok_1129.sql), es a funnel "Regisztráció kész" sora csak a
+-- funnel meres indulasa utani regisztraciokat (nem lehet 100% folott).
 -- =====================================================================
 
 -- 1. Tokenek (csak hash)
@@ -96,6 +100,9 @@ begin
       from public.profiles p where not p.tesztelo
     union all select bev_nap, 'alap_pult' from c where tipus = 'alap' and mod = 'helyszini' and bevaltva is not null and visszaadva is null
     union all select ig_nap, 'online' from c where tipus = 'alap' and mod = 'online_kod' and kod is not null and visszaadva is null
+    -- Online kod kiadva: az ajandek / drop kodjanak felfedese ("Mutasd a kódom")
+    union all select (felfedve at time zone 'Europe/Budapest')::date, 'online' from c
+      where tipus in ('welcome', 'drop') and kod is not null and felfedve is not null
     union all select ig_nap, 'udv_val' from c where tipus = 'welcome'
     union all select bev_nap, 'udv_bev' from c where tipus = 'welcome' and bevaltva is not null and visszaadva is null
     union all select ig_nap, 'drop_ig' from c where tipus = 'drop'
@@ -106,6 +113,11 @@ begin
       from public.kattintasok k join partner pr on pr.slug = k.partner_slug
     union all select (f.ido at time zone 'Europe/Budapest')::date, 'f_' || f.esemeny
       from public.funnel_esemenyek f where f.esemeny in ('popup_shown', 'registration_started')
+    -- A funnel "kesz" lepese: csak a funnel meres indulasa (az elso esemeny) utani
+    -- regisztraciok, kulonben a szazalek tobb lehet 100-nal (a tabla ujraindult)
+    union all select (p.created_at at time zone 'Europe/Budapest')::date, 'reg_funnel'
+      from public.profiles p
+      where not p.tesztelo and p.created_at >= (select min(ido) from public.funnel_esemenyek)
   ),
   idoszak as (
     select m,
@@ -118,7 +130,7 @@ begin
   ertek as (
     select s.m, coalesce(i.ma, 0) as ma, coalesce(i.het, 0) as het, coalesce(i.honap, 0) as honap, coalesce(i.ossz, 0) as ossz
     from unnest(array['reg','alap_pult','online','udv_val','udv_bev','drop_ig','drop_bev','lejart','vissza',
-                      'katt_foglalas','katt_masolas','f_popup_shown','f_registration_started']) as s(m)
+                      'katt_foglalas','katt_masolas','f_popup_shown','f_registration_started','reg_funnel']) as s(m)
     left join idoszak i on i.m = s.m
   ),
   felirat (sorrend, m, nev) as (values
@@ -135,7 +147,7 @@ begin
     (11, 'katt_masolas', 'Kódmásolás kattintás'),
     (12, 'f_popup_shown', 'Popup megjelent'),
     (13, 'f_registration_started', 'Regisztráció elkezdve'),
-    (14, 'reg', 'Regisztráció kész')
+    (14, 'reg_funnel', 'Regisztráció kész')
   ),
   pct as (
     -- Konverzio szazalekban, idoszakonkent: a = szamlalo, b = nevezo
@@ -146,8 +158,8 @@ begin
       round(100.0 * a.ossz / nullif(b.ossz, 0), 1) as ossz
     from (values
       (15, 'Popup → elkezdte %', 'f_registration_started', 'f_popup_shown'),
-      (16, 'Elkezdte → kész %', 'reg', 'f_registration_started'),
-      (17, 'Popup → kész %', 'reg', 'f_popup_shown')
+      (16, 'Elkezdte → kész %', 'reg_funnel', 'f_registration_started'),
+      (17, 'Popup → kész %', 'reg_funnel', 'f_popup_shown')
     ) as x(sorrend, nev, szamlalo, nevezo)
     join ertek a on a.m = x.szamlalo
     join ertek b on b.m = x.nevezo
@@ -262,6 +274,8 @@ begin
             from c where tipus = 'alap' and mod = 'helyszini' and bevaltva is not null and visszaadva is null
           union all select to_char(ig_nap, 'YYYY-MM'), partner_nev, 'online', null, null
             from c where tipus = 'alap' and mod = 'online_kod' and kod is not null and visszaadva is null
+          union all select to_char((felfedve at time zone 'Europe/Budapest')::date, 'YYYY-MM'), partner_nev, 'online', null, null
+            from c where tipus in ('welcome', 'drop') and kod is not null and felfedve is not null
           union all select to_char(ig_nap, 'YYYY-MM'), partner_nev, 'udv_val', null, null from c where tipus = 'welcome'
           union all select to_char(bev_nap, 'YYYY-MM'), partner_nev, 'udv_bev', letszam, vegosszeg
             from c where tipus = 'welcome' and bevaltva is not null and visszaadva is null

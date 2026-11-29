@@ -146,7 +146,9 @@ select json_build_object(
              (select count(*) from public.funnel_esemenyek f
                where f.esemeny = 'registration_started' and (f.ido at time zone 'Europe/Budapest')::date >= i.tol) as elkezdte,
              (select count(*) from public.profiles p
-               where not p.tesztelo and (p.created_at at time zone 'Europe/Budapest')::date >= i.tol) as befejezte
+               where not p.tesztelo and (p.created_at at time zone 'Europe/Budapest')::date >= i.tol
+                 -- csak a funnel meres indulasa (elso esemeny) utan, kulonben >100%
+                 and p.created_at >= (select min(ido) from public.funnel_esemenyek)) as befejezte
       from ma, lateral (values
         ('ma', 1, ma.nap),
         ('utolso_7_nap', 2, ma.nap - 6),

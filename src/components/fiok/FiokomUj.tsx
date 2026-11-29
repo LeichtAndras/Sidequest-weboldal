@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import BelepesAblak from './BelepesAblak'
-import Kodjaim, { KodMasolo, Visszaadas } from './Kodjaim'
+import Kodjaim, { Visszaadas } from './Kodjaim'
+import RejtettKod from './RejtettKod'
 import AjandekFoglalas from './AjandekFoglalas'
 import DropErtesites from './DropErtesites'
 import { bevalthatoMost, korlatMondat, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
@@ -344,15 +345,9 @@ function Ajandek({
           {fomo && korlat && !c.kod ? <NapkorlatFomo a={korlat} most={most} /> : null}
           {c.kod ? (
             <>
-              <KodMasolo kod={c.kod} />
-              <p className="kj-sor">
-                Foglaláskor írd be ezt a kódot. 1 kód / foglalás.{ajanlat?.feltetel ? ` ${ajanlat.feltetel}` : ''}
-              </p>
-              {foglalas ? (
-                <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href={foglalas} target="_blank" rel="noopener noreferrer">
-                  <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Időpontfoglalás</span>
-                </a>
-              ) : null}
+              {/* Elrejtve, "Mutasd a kódom" (megerositessel); utana a kod, "Foglalj itt" es a lejarat */}
+              <RejtettKod igenyles={c} />
+              <p className="kj-sor">1 kód / foglalás.{ajanlat?.feltetel ? ` ${ajanlat.feltetel}` : ''}</p>
             </>
           ) : (
             <>
@@ -378,7 +373,7 @@ function Ajandek({
             </>
           )}
           {/* Mégsem kell: a hely visszakerul, es ujra valaszthat (ugyanazt is) */}
-          {c.bevaltva === null ? (
+          {c.bevaltva === null && !c.felfedve ? (
             <div className="aj-visszaadas">
               <Visszaadas igenyles={c} />
             </div>

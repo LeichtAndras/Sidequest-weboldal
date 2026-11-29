@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { createPortal } from 'react-dom'
 import type { Partner } from '../../types'
+import RejtettKod from './RejtettKod'
 import CouponCode from '../CouponCode'
 import { kattintasNaplo } from '../../fiok/kattintas'
 import RegisztracioSor from './RegisztracioSor'
@@ -300,7 +301,7 @@ export default function OnlineKodBlokk({ partner }: { partner: Partner }) {
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <CouponCode code={ajandek.kod} nagy onMasolas={() => kattintasNaplo(partner.slug, 'masolas')} />
+            <RejtettKod igenyles={ajandek} nagy />
           </div>
         ) : null}
 
