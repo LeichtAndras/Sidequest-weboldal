@@ -19,6 +19,9 @@
 -- 2026-11-29: "Online kód kiadva" a felfedest is szamolja (claims.felfedve,
 -- supabase/javitasok_1129.sql), es a funnel "Regisztráció kész" sora csak a
 -- funnel meres indulasa utani regisztraciokat (nem lehet 100% folott).
+-- Kesobb (emlekezteto): Beváltások ket uj oszlop a vegen (Felfedve,
+-- Emlékeztető kiküldve), uj kulcs: emlekeztetok; lezart dropnal nincs keszlet.
+-- A supabase/emlekezteto.sql UTAN kell futtatni (az emlekeztetok tabla miatt).
 -- =====================================================================
 
 -- 1. Tokenek (csak hash)
@@ -215,7 +218,11 @@ begin
         coalesce(to_char(lejarat at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI'), ''),
         letszam,
         vegosszeg,
-        case when user_id is null then 'nem' else 'igen' end
+        case when user_id is null then 'nem' else 'igen' end,
+        -- Uj oszlopok a vegen (2026-11-29): online kod felfedese, emlekezteto
+        coalesce(to_char(felfedve at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI'), ''),
+        coalesce((select to_char(em.kuldve at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI')
+                  from public.emlekeztetok em where em.igenyles_id = c.id and not em.teszt), '')
       ) order by igenyelve desc), '[]'::json)
       from c
     ),
@@ -233,7 +240,8 @@ begin
         (select count(*) from c where c.offer_id = o.id and c.allapot = 'beváltva'),
         (select count(*) from c where c.offer_id = o.id and c.allapot = 'lejárt'),
         (select count(*) from c where c.offer_id = o.id and c.allapot = 'visszaadva'),
-        case when o.aktiv then public.ajanlat_szabad(o.id) end
+        -- Lezart (pl. felvaltott) dropnal nincs keszlet
+        case when o.aktiv and not (o.tipus = 'drop' and o.drop_vege <= now()) then public.ajanlat_szabad(o.id) end
       ) order by o.aktiv desc, o.tipus, pr.name), '[]'::json)
       from public.offers o
       join partner pr on pr.slug = o.partner_slug
@@ -249,6 +257,23 @@ begin
                count(*) filter (where k.gomb = 'masolas') as masolas
         from public.kattintasok k join partner pr on pr.slug = k.partner_slug
         group by 1, 2
+      ) x
+    ),
+
+    -- Emlekeztetok: naponta (a teszt kuldesek nelkul) kiment, utana beváltva / felfedve
+    'emlekeztetok', (
+      select coalesce(json_agg(json_build_array(nap, kuldve, utana, round(100.0 * utana / nullif(kuldve, 0), 1)) order by sorrend, nap desc), '[]'::json)
+      from (
+        select 1 as sorrend, 'Összesen' as nap, count(*) as kuldve,
+               count(*) filter (where cc.bevaltva > em.kuldve or cc.felfedve > em.kuldve) as utana
+        from public.emlekeztetok em join public.claims cc on cc.id = em.igenyles_id
+        where not em.teszt
+        union all
+        select 2, to_char((em.kuldve at time zone 'Europe/Budapest')::date, 'YYYY-MM-DD'), count(*),
+               count(*) filter (where cc.bevaltva > em.kuldve or cc.felfedve > em.kuldve)
+        from public.emlekeztetok em join public.claims cc on cc.id = em.igenyles_id
+        where not em.teszt
+        group by 2
       ) x
     ),
 

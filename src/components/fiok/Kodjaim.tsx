@@ -185,6 +185,7 @@ function Jegy({
 
   return (
     <KodJegy
+      id={`kod-${c.id}`}
       halvany={allapot !== 'aktiv'}
       hely={nev}
       alcim={alcim}

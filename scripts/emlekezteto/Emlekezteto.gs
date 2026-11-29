@@ -1,0 +1,212 @@
+/**
+ * SideQuest emlekezteto e-mail a kod lejarata elott.
+ *
+ * A sidequestbp@gmail.com Google-fiokban fut (onnan megy a level "SideQuest"
+ * neven, a valasz is oda jon). Orankent megkerdezi a Supabase-tol, kinek
+ * esedekes emlekezteto (public.emlekezteto_kovetkezo, supabase/emlekezteto.sql),
+ * es elkuldi. Minden szabalyt (mikor, kinek, egyszer, ejjel nem) a Supabase
+ * dont el; a lista kiadasa egyben jeloles is, igy ketszer nem megy ki.
+ *
+ * Beallitas (Projekt beallitasai -> Szkripttulajdonsagok):
+ *   SUPABASE_ANON_KEY   az oldal nyilvanos anon kulcsa
+ *   EMLEKEZTETO_TOKEN   a select public.export_token_uj('emlekezteto') eredmenye
+ *   MOD                 "teszt" (alap) vagy "eles"
+ *   TESZT_EMAIL         teszt modban CSAK erre a cimre megy (es csak az o igenylesei)
+ * Utana a telepites() egyszeri futtatasa: orankenti futas + egy azonnali.
+ *
+ * Gmail korlat: naponta kb. 100 level; a szkript a maradek kerettel szamol.
+ */
+
+const SUPABASE_URL = 'https://qkmzfccvpgymejgmvlin.supabase.co'
+const VALASZ_CIM = 'sidequestbp@gmail.com'
+// Az oldal sajat logoja (a fejlec logojabol, sajat sotetkek alappal: vilagos es
+// sotet modban is latszik), az elo oldalrol toltodik be
+const LOGO_URL = 'https://sidequestbp.hu/email/sidequest-logo.png'
+const INSTAGRAM_URL = 'https://www.instagram.com/side_quest.bp/'
+// Az oldal fo markaszine (--color-accent) es a gombfelirat sotetkekje (--sotetkek)
+const MARKA_KEK = '#29BCFD'
+const SOTETKEK = '#0B1B3A'
+
+/** Egyszer kell futtatni: orankenti frissites (duplikalas nelkul) es egy futas. */
+function telepites() {
+  ScriptApp.getProjectTriggers()
+    .filter((t) => t.getHandlerFunction() === 'emlekeztetoFutas')
+    .forEach((t) => ScriptApp.deleteTrigger(t))
+  ScriptApp.newTrigger('emlekeztetoFutas').timeBased().everyHours(1).create()
+  emlekeztetoFutas()
+}
+
+/** Az idozito ezt hivja orankent. */
+function emlekeztetoFutas() {
+  const zar = LockService.getScriptLock()
+  if (!zar.tryLock(30000)) return
+  try {
+    const tul = PropertiesService.getScriptProperties()
+    const mod = (tul.getProperty('MOD') || 'teszt').trim()
+    const tesztEmail = (tul.getProperty('TESZT_EMAIL') || '').trim().toLowerCase()
+    if (mod !== 'eles' && !tesztEmail) throw new Error('Teszt módban kell a TESZT_EMAIL.')
+
+    const keret = MailApp.getRemainingDailyQuota()
+    if (keret < 1) {
+      console.log('Ma már elfogyott a Gmail küldési keret.')
+      return
+    }
+
+    const valasz = rpc_('emlekezteto_kovetkezo', {
+      p_token: token_(),
+      p_teszt_email: mod === 'eles' ? null : tesztEmail,
+      p_max: Math.min(keret, 50),
+    })
+    if (valasz.hiba) throw new Error(`Supabase: ${valasz.hiba} (rossz vagy visszavont EMLEKEZTETO_TOKEN)`)
+    if (valasz.ejjel) {
+      console.log('Éjjel nem küldünk (22:00-8:00).')
+      return
+    }
+
+    let kuldve = 0
+    for (const e of valasz.lista || []) {
+      // Kettos biztositek: teszt modban mas cimre semmi
+      if (mod !== 'eles' && String(e.email).toLowerCase() !== tesztEmail) {
+        rpc_('emlekezteto_sikertelen', { p_token: token_(), p_igenyles: e.igenyles })
+        continue
+      }
+      try {
+        const level = level_(e)
+        MailApp.sendEmail({
+          to: e.email,
+          subject: level.targy,
+          body: level.szoveg,
+          htmlBody: level.html,
+          name: 'SideQuest',
+          replyTo: VALASZ_CIM,
+        })
+        kuldve++
+      } catch (hiba) {
+        // A jeloles vissza: a kovetkezo orankenti futas ujra probalja
+        console.error(`Nem sikerült elküldeni (${e.igenyles}): ${hiba}`)
+        rpc_('emlekezteto_sikertelen', { p_token: token_(), p_igenyles: e.igenyles })
+      }
+    }
+    console.log(`Mód: ${mod}. Elküldve: ${kuldve} / ${(valasz.lista || []).length}.`)
+  } finally {
+    zar.releaseLock()
+  }
+}
+
+function token_() {
+  const t = PropertiesService.getScriptProperties().getProperty('EMLEKEZTETO_TOKEN')
+  if (!t) throw new Error('Hiányzik az EMLEKEZTETO_TOKEN (Projekt beállításai → Szkripttulajdonságok).')
+  return t
+}
+
+function rpc_(nev, test) {
+  const kulcs = PropertiesService.getScriptProperties().getProperty('SUPABASE_ANON_KEY')
+  if (!kulcs) throw new Error('Hiányzik a SUPABASE_ANON_KEY (Projekt beállításai → Szkripttulajdonságok).')
+  const valasz = UrlFetchApp.fetch(`${SUPABASE_URL}/rest/v1/rpc/${nev}`, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { apikey: kulcs, Authorization: `Bearer ${kulcs}` },
+    payload: JSON.stringify(test),
+    muteHttpExceptions: true,
+  })
+  if (valasz.getResponseCode() !== 200) {
+    throw new Error(`Supabase hiba (${nev}): ${valasz.getResponseCode()} ${valasz.getContentText().slice(0, 300)}`)
+  }
+  return JSON.parse(valasz.getContentText())
+}
+
+/** HTML-be irhato szoveg. */
+function esc_(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+const HONAPOK_ = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december']
+const NAPRAG_ = { Mon: 'hétfőn', Tue: 'kedden', Wed: 'szerdán', Thu: 'csütörtökön', Fri: 'pénteken', Sat: 'szombaton', Sun: 'vasárnap' }
+
+/** A nap ragja: 1-jén, 2-án, 3-án, 4-én, 5-én, 6-án, 7-én, 8-án, 9-én, 10-én, 20-án, 30-án ... */
+function napRag_(n) {
+  const egyes = n % 10
+  if (n === 1 || (n > 10 && egyes === 1)) return n === 1 ? '1-jén' : `${n}-én`
+  if (n % 10 === 0) return n === 10 ? '10-én' : `${n}-án`
+  // 2-án (masodikan), de 12-én, 22-én (kettedikén); 3, 6, 8: -án
+  return `${n}-${n === 2 || [3, 6, 8].includes(egyes) ? 'án' : 'én'}`
+}
+
+/** "2026-12-03" (budapesti nap) */
+function budapestiNap_(d) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+}
+
+/** "december 3-án, csütörtökön 23:59-kor" (budapesti ido) */
+function datumMondat_(iso) {
+  const d = new Date(iso)
+  const reszek = {}
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Budapest', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d).forEach((r) => { reszek[r.type] = r.value })
+  const honap = HONAPOK_[Number(reszek.month) - 1]
+  return `${honap} ${napRag_(Number(reszek.day))}, ${NAPRAG_[reszek.weekday]} ${Number(reszek.hour)}:${reszek.minute}-kor`
+}
+
+/**
+ * A level: ugy nez ki, mintha Gmailbol irtak volna. Feher alap, fekete
+ * szoveg, balra igazitva, doboz es szines hatter nelkul. Felul kicsiben az
+ * oldal logoja, a gomb szogletes, az oldal markaszinevel (sotetkek kerettel,
+ * igy sotet modban is latszik), az alairas alatt az Instagram.
+ */
+function level_(e, most) {
+  const nev = e.keresztnev ? `Szia ${e.keresztnev}!` : 'Szia!'
+  // Ha az ejszakai szunet miatt a level mar a lejarat napjan megy ki (pl. 23:59-es
+  // lejaratnal reggel 8-kor), a "Holnap lejár" nem lenne igaz: "Ma lejár"
+  const maLejar = budapestiNap_(new Date(e.lejarat_iso)) === budapestiNap_(most || new Date())
+  const targy = maLejar
+    ? `Ma lejár: ${e.ajanlat} – ${e.partner}`
+    : e.napos === 2
+      ? `Még 2 napig a tiéd: ${e.ajanlat} – ${e.partner}`
+      : `Holnap lejár: ${e.ajanlat} – ${e.partner}`
+  const mikor = datumMondat_(e.lejarat_iso)
+  const fo = e.online
+    ? `Még nem nézted meg a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
+    : `Még nem váltottad be a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
+  const visszaadas = e.visszaadhato ? 'Ha mégsem mész, a Fiókodban visszaadhatod, így más kaphatja meg.' : ''
+  const story = 'Ha voltál, jelölj meg minket a storydban (@side_quest.bp), és írd oda, hogy SideQuesttel mentél. Köszi szépen! 🙏'
+  const lablec = 'Ezt azért kapod, mert igényeltél egy kódot a sidequestbp.hu-n.'
+
+  const szoveg = [
+    nev, '', fo, '', `Megnézem a kódom: ${e.link}`, '',
+    ...(visszaadas ? [visszaadas, ''] : []),
+    story, '', 'Andris', 'SideQuest', `Instagram: @side_quest.bp (${INSTAGRAM_URL})`, '', '--', lablec,
+  ].join('\n')
+
+  const p = 'margin:0 0 16px 0;'
+  // A datumban nem toro kotojel, hogy a "23:59-kor" ne torjon ket sorba
+  const foHtml = esc_(fo).replace(esc_(mikor), esc_(mikor).replace(/-/g, '\u2011'))
+  const html = `<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${esc_(targy)}</title>
+
+</head>
+<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;text-align:left;">
+<div style="max-width:560px;">
+<p style="margin:0 0 20px 0;"><img src="${LOGO_URL}" width="120" height="118" alt="SideQuest" style="display:block;width:120px;height:auto;border:0;"></p>
+<p style="${p}">${esc_(nev)}</p>
+<p style="${p}">${foHtml}</p>
+<p style="${p}"><a href="${esc_(e.link)}" style="display:inline-block;padding:10px 18px;background-color:${MARKA_KEK};color:${SOTETKEK};border:2px solid ${SOTETKEK};border-radius:3px;font-size:14px;font-weight:bold;text-decoration:none;">Megnézem a kódom</a></p>
+${visszaadas ? `<p style="${p}">${esc_(visszaadas)}</p>\n` : ''}<p style="${p}">${esc_(story)}</p>
+<p style="margin:0 0 6px 0;">Andris<br>SideQuest</p>
+<p style="margin:0 0 28px 0;font-size:13px;"><a href="${INSTAGRAM_URL}" style="color:inherit;">@side_quest.bp</a></p>
+<p style="margin:0;font-size:12px;line-height:18px;color:#888888;">${esc_(lablec)}</p>
+</div>
+</body>
+</html>`
+  return { targy, szoveg, html }
+}

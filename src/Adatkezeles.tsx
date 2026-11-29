@@ -144,6 +144,14 @@ export default function Adatkezeles() {
                   ]}
                 />
                 <Jogalap>a szolgáltatás nyújtása (GDPR 6. cikk (1) b) pont).</Jogalap>
+                {uj ? (
+                  <p>
+                    <strong>Emlékeztető a lejárat előtt:</strong> ha igényeltél egy kódot, és még nem váltottad be (online
+                    kódnál: még nem nézted meg), a lejárata előtt egyszer e-mailt küldünk a keresztneveddel, a hellyel, az
+                    ajánlattal és a lejárattal. Ez a szolgáltatás része, nem hírlevél. A levelet a sidequestbp@gmail.com
+                    címről, a Google Gmail szolgáltatásával küldjük.
+                  </p>
+                ) : null}
                 <p>
                   Ezekből az adatokból <strong>összesített statisztikát</strong> is készítünk, például hogy egy hónapban
                   hány beváltás volt egy partnernél. Ezt a partnereinkkel is megoszthatjuk, de abban nincs név és
@@ -184,7 +192,7 @@ export default function Adatkezeles() {
                 <ul className="adat-lista">
                   <li>
                     {uj
-                      ? 'Nem küldünk kéretlen reklám e-mailt. A belépési kódon kívül csak akkor írunk, ha kérted a heti tippeket vagy az új dropok értesítőjét.'
+                      ? 'Nem küldünk kéretlen reklám e-mailt. A belépési kódon és a kódod lejárata előtti egy emlékeztetőn kívül csak akkor írunk, ha kérted a heti tippeket vagy az új dropok értesítőjét.'
                       : 'Nem küldünk reklám e-mailt. E-mailt csak a belépési kódhoz küldünk. Ha később hírlevelet indítunk, arra külön kérjük a hozzájárulásodat.'}
                   </li>
                   <li>Nem adjuk el az adataidat, és nem adjuk át őket reklámcélra senkinek.</li>
@@ -230,6 +238,11 @@ export default function Adatkezeles() {
                       'Resend Inc.',
                       'A belépési kódot tartalmazó e-mailek kiküldése',
                       'EU (Írország), a cég az USA-ban működik',
+                    ],
+                    [
+                      'Google Ireland Ltd.',
+                      'A kód lejárata előtti emlékeztető e-mail kiküldése (Gmail)',
+                      'EU (Írország), a cég az USA-ban is működik',
                     ],
                     ['GitHub Inc.', 'A weboldal tárhelye (GitHub Pages)', 'USA'],
                     ['Cloudflare Inc.', 'Látogatottsági statisztika (Web Analytics)', 'USA'],

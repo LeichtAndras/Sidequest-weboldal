@@ -21,6 +21,7 @@ export default function KodJegy({
   pecset,
   cimId,
   CimElem = 'h3',
+  id,
   children,
 }: {
   valtozat?: 'vilagos' | 'zsakmany'
@@ -33,11 +34,13 @@ export default function KodJegy({
   pecset?: PecsetFajta | null
   cimId?: string
   CimElem?: 'h2' | 'h3'
+  /** A jegy horgonya, pl. "kod-<igenyles>" (az emlekezteto e-mail linkje ide visz) */
+  id?: string
   children?: ReactNode
 }) {
   const hatter: CSSProperties | undefined = kep ? { backgroundImage: `url(${kep})` } : undefined
   return (
-    <article className={`kj kj-${valtozat}${halvany ? ' kj-halvany' : ''}`}>
+    <article id={id} className={`kj kj-${valtozat}${halvany ? ' kj-halvany' : ''}`}>
       <div className={`kj-fej${kep ? ' kj-fej-kep' : ''}`} style={hatter}>
         {pecset ? <Pecset fajta={pecset} className="kj-pecset" /> : null}
         <div className="kj-fej-szoveg">

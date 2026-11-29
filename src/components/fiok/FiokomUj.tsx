@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import BelepesAblak from './BelepesAblak'
 import Kodjaim, { Visszaadas } from './Kodjaim'
@@ -85,6 +85,25 @@ export default function FiokomUj() {
 
   const betolt = fiok.allapot === 'ismeretlen' || (fiok.allapot === 'bent' && fiok.email === null)
   const kesz = fiok.allapot === 'bent' && fiok.keresztnev !== null && fiok.email !== null
+
+  // Az emlekezteto e-mail linkje (/fiokom/#kod-<igenyles>): ha betoltottek az
+  // igenylesek (belepes utan is), a kodhoz gorget es roviden kiemeli
+  const ugrott = useRef(false)
+  useEffect(() => {
+    if (ugrott.current || !kesz || !fiok.igenylesek) return
+    const cel = /^#kod-([0-9a-f-]{36})$/i.exec(window.location.hash)?.[1]
+    if (!cel) return
+    const ido = window.setTimeout(() => {
+      const elem = document.getElementById(`kod-${cel}`)
+      if (!elem) return
+      ugrott.current = true
+      const keves = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      elem.scrollIntoView({ block: 'center', behavior: keves ? 'auto' : 'smooth' })
+      elem.classList.add('kj-kiemelve')
+      window.setTimeout(() => elem.classList.remove('kj-kiemelve'), 2500)
+    }, 200)
+    return () => window.clearTimeout(ido)
+  }, [kesz, fiok.igenylesek])
 
   return (
     <div className="relative min-h-dvh fk-oldal">
@@ -324,6 +343,7 @@ function Ajandek({
     return (
       <section className="fk-ajandek-szakasz" aria-label="Üdvözlő ajándék">
         <KodJegy
+          id={`kod-${c.id}`}
           valtozat="zsakmany"
           kep={kep}
           CimElem="h2"
@@ -388,6 +408,7 @@ function Ajandek({
   return (
     <section className="fk-ajandek-szakasz" aria-label="Üdvözlő ajándék">
       <KodJegy
+        id={`kod-${c.id}`}
         valtozat="zsakmany"
         halvany
         CimElem="h2"

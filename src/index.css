@@ -8321,3 +8321,16 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
   font-weight: 700;
   color: var(--sotetkek);
 }
+
+/* Az emlekezteto e-mail linkje: a kod jegye roviden kiemelve */
+.kj.kj-kiemelve {
+  outline: 4px solid var(--pink);
+  outline-offset: 4px;
+  border-radius: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kj.kj-kiemelve {
+    animation: hk-kiemel 0.7s ease-in-out 3;
+  }
+}
