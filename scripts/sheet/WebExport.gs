@@ -56,6 +56,11 @@ const WEB_FULEK = [
     nev: 'Web – Emlékeztetők',
     fejlec: ['Nap', 'Kiküldve', 'Utána beváltva vagy felfedve', 'Arány %'],
   },
+  {
+    kulcs: 'osztalykeresek',
+    nev: 'Osztálykérések',
+    fejlec: ['Beérkezett', 'Iskola és osztály', 'Tanár neve', 'Email', 'Telefon', 'Hova', 'Hány fő', 'Lehetséges időpontok', 'Megjegyzés', 'Suli', 'Visszaigazolás kiment'],
+  },
 ]
 
 /** Egyszer kell futtatni: oranketi frissites beallitasa (duplikalas nelkul) es egy frissites. */

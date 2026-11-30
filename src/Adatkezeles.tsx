@@ -223,6 +223,17 @@ export default function Adatkezeles() {
                     </p>
                   </>
                 ) : null}
+
+                <h3 className="adat-alcim">Osztályprogram-kérések</h3>
+                <p>
+                  Ha osztályfőnökként programot kérsz az osztályprogram oldalon, eltároljuk az iskola és az osztály
+                  nevét, a tanár nevét, e-mail-címét és telefonszámát, a választott helyeket, a létszámot, a lehetséges
+                  időpontokat és a megjegyzést. Ezekre azért van szükség, hogy megszervezzük a programot, és
+                  felvegyük veled a kapcsolatot. Az adatokat az adatbázisunkban és egy belső Google-táblázatban
+                  tároljuk, a visszaigazolást a Gmailen keresztül küldjük. Ha szeretnéd, hogy töröljük, írj a
+                  leicht.andras@gmail.com címre.
+                </p>
+                <Jogalap>a kért program megszervezése (GDPR 6. cikk (1) b) pont).</Jogalap>
               </Fejezet>
 
               <Fejezet cim="3. Ki fér hozzá az adataidhoz?">

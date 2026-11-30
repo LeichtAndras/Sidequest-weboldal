@@ -24,6 +24,10 @@
     "cim": "Admin | SideQuest Budapest",
     "leiras": "SideQuest admin."
   },
+  "/osztalyprogram/": {
+    "cim": "Osztályprogram és osztálykirándulás Budapest | SideQuest",
+    "leiras": "Osztályprogramok Budapesten kedvezménnyel: paintball, padel, mozi, bowling, baltadobálás, rage room, kvízjáték. Mi szervezzük, az osztály a helyszínen fizet."
+  },
   "sugar-bowling": {
     "cim": "Sugár Bowling kedvezménnyel | SideQuest Budapest",
     "leiras": "Bowling, biliárd és darts az Örs vezér terén, a Sugár üzletközpontban. Kedvezmény a SideQuest Budapesttel, programok fiataloknak."

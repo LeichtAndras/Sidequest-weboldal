@@ -5,6 +5,7 @@ import Adatkezeles from './Adatkezeles'
 import Ajandek from './Ajandek'
 import Drop from './Drop'
 import Admin from './Admin'
+import Osztalyprogram from './Osztalyprogram'
 import { useUjRendszer } from './fiok/kapcsolo'
 import { beallitas } from './mozi/beallitas'
 import { slugFromPath } from './site'
@@ -24,6 +25,8 @@ export default function Oldal({ utvonal }: Props) {
   const slug = slugFromPath(ut)
   if (slug === 'fiokom') return <Fiokom />
   if (slug === 'adatkezeles') return <Adatkezeles />
+  // Kulon zona (osztalyfonokoknek): sehonnan nem linkeljuk, sajat fejlec
+  if (slug === 'osztalyprogram') return <Osztalyprogram />
   // Az uj oldalak csak az uj rendszerben leteznek; kulonben a fooldal jon
   if (slug === 'ajandek') return <CsakUj><Ajandek /></CsakUj>
   if (slug === 'drop') return <CsakUj><Drop /></CsakUj>

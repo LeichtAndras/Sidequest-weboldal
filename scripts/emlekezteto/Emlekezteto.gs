@@ -210,3 +210,101 @@ ${visszaadas ? `<p style="${p}">${esc_(visszaadas)}</p>\n` : ''}<p style="${p}">
 </html>`
   return { targy, szoveg, html }
 }
+
+/* =====================================================================
+ * Osztalyprogram-keresek (/osztalyprogram/): percenkent megnezi az uj
+ * kereseket (public.osztalykeres_kovetkezo, supabase/osztalyprogram.sql),
+ * es ket levelet kuld: Andrisnak (valasz a tanarnak megy) es a tanarnak
+ * (visszaigazolas, valasz Andrisnak). Egyszer kell: osztalykeresTelepites().
+ * ===================================================================== */
+
+const SZERVEZO_EMAIL = 'leicht.andras@gmail.com'
+const SZERVEZO_TEL = '+36 20 333 5751'
+
+/** Egyszer kell futtatni: percenkenti ellenorzes (duplikalas nelkul) es egy futas. */
+function osztalykeresTelepites() {
+  ScriptApp.getProjectTriggers()
+    .filter((t) => t.getHandlerFunction() === 'osztalykeresFutas')
+    .forEach((t) => ScriptApp.deleteTrigger(t))
+  ScriptApp.newTrigger('osztalykeresFutas').timeBased().everyMinutes(1).create()
+  osztalykeresFutas()
+}
+
+function osztalykeresFutas() {
+  const zar = LockService.getScriptLock()
+  if (!zar.tryLock(20000)) return
+  try {
+    const valasz = rpc_('osztalykeres_kovetkezo', { p_token: token_() })
+    if (valasz.hiba) throw new Error(`Supabase: ${valasz.hiba} (rossz vagy visszavont EMLEKEZTETO_TOKEN)`)
+    for (const k of valasz.lista || []) {
+      try {
+        const sz = osztalyLevelek_(k)
+        MailApp.sendEmail({ to: SZERVEZO_EMAIL, subject: sz.andrisTargy, body: sz.andrisSzoveg, name: 'SideQuest', replyTo: k.email })
+        MailApp.sendEmail({ to: k.email, subject: sz.tanarTargy, body: sz.tanarSzoveg, htmlBody: sz.tanarHtml, name: 'SideQuest', replyTo: SZERVEZO_EMAIL })
+        console.log(`Osztálykérés elküldve: ${k.iskola_osztaly}`)
+      } catch (hiba) {
+        console.error(`Osztálykérés levele nem ment ki (${k.id}): ${hiba}`)
+        rpc_('osztalykeres_sikertelen', { p_token: token_(), p_id: k.id })
+      }
+    }
+  } finally {
+    zar.releaseLock()
+  }
+}
+
+function osztalyLevelek_(k) {
+  const helyek = (k.helyek || []).join(', ')
+  const sorok = [
+    `Iskola és osztály: ${k.iskola_osztaly}`,
+    `Tanár neve: ${k.tanar_nev}`,
+    `Email: ${k.email}`,
+    `Telefon: ${k.telefon}`,
+    `Hova: ${helyek}`,
+    `Hány fő: ${k.letszam == null ? '' : k.letszam}`,
+    `Lehetséges időpontok: ${k.idopontok}`,
+    `Megjegyzés: ${k.megjegyzes || ''}`,
+    `Suli: ${k.suli || ''}`,
+    `Beérkezett: ${k.beerkezett}`,
+  ]
+  const andrisTargy = `Új osztálykérés – ${k.iskola_osztaly}`
+  const andrisSzoveg = `${sorok.join('\n')}\n\nVálaszolj erre a levélre: a tanárhoz megy (${k.email}).`
+
+  const tanarTargy = 'Megkaptuk az osztályprogram-kérést – SideQuest'
+  const fo = 'Megkaptuk, 48 órán belül visszaírunk a pontos időponttal és az árral.'
+  const osszegzes = [
+    ['Iskola és osztály', k.iskola_osztaly],
+    ['Hova', helyek],
+    ['Hány fő', k.letszam == null ? '' : String(k.letszam)],
+    ['Lehetséges időpontok', k.idopontok],
+    ['Megjegyzés', k.megjegyzes || ''],
+  ].filter(([, v]) => v)
+  const tanarSzoveg = [
+    `Kedves ${k.tanar_nev}!`, '', fo, '', 'A kérésed:',
+    ...osszegzes.map(([c, v]) => `${c}: ${v}`), '',
+    `Kérdés esetén: ${SZERVEZO_EMAIL}, ${SZERVEZO_TEL}`, '', 'Andris', 'SideQuest',
+  ].join('\n')
+  const p = 'margin:0 0 16px 0;'
+  const tanarHtml = `<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${esc_(tanarTargy)}</title>
+</head>
+<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;text-align:left;">
+<div style="max-width:560px;">
+<p style="margin:0 0 20px 0;"><img src="${LOGO_URL}" width="120" height="118" alt="SideQuest" style="display:block;width:120px;height:auto;border:0;"></p>
+<p style="${p}">Kedves ${esc_(k.tanar_nev)}!</p>
+<p style="${p}">${esc_(fo)}</p>
+<p style="margin:0 0 6px 0;font-weight:bold;">A kérésed:</p>
+<p style="${p}">${osszegzes.map(([c, v]) => `${esc_(c)}: ${esc_(v)}`).join('<br>')}</p>
+<p style="${p}">Kérdés esetén: <a href="mailto:${SZERVEZO_EMAIL}" style="color:inherit;">${SZERVEZO_EMAIL}</a>, <a href="tel:+36203335751" style="color:inherit;">${SZERVEZO_TEL}</a></p>
+<p style="margin:0 0 6px 0;">Andris<br>SideQuest</p>
+<p style="margin:0;font-size:13px;"><a href="${INSTAGRAM_URL}" style="color:inherit;">@side_quest.bp</a></p>
+</div>
+</body>
+</html>`
+  return { andrisTargy, andrisSzoveg, tanarTargy, tanarSzoveg, tanarHtml }
+}

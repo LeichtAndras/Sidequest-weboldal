@@ -22,6 +22,8 @@
 -- Kesobb (emlekezteto): Beváltások ket uj oszlop a vegen (Felfedve,
 -- Emlékeztető kiküldve), uj kulcs: emlekeztetok; lezart dropnal nincs keszlet.
 -- A supabase/emlekezteto.sql UTAN kell futtatni (az emlekeztetok tabla miatt).
+-- 2026-11-30: uj kulcs osztalykeresek (ful: Osztálykérések); a supabase/
+-- osztalyprogram.sql UTAN kell futtatni.
 -- =====================================================================
 
 -- 1. Tokenek (csak hash)
@@ -275,6 +277,19 @@ begin
         where not em.teszt
         group by 2
       ) x
+    ),
+
+    -- Osztalyprogram-keresek (/osztalyprogram/): minden mezo, legujabb elol
+    'osztalykeresek', (
+      select coalesce(json_agg(json_build_array(
+        to_char(k.created_at at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI'),
+        k.iskola_osztaly, k.tanar_nev, k.email, k.telefon,
+        array_to_string(k.helyek, ', '), k.letszam,
+        public.osztalykeres_idopontok(k.idopontok),
+        coalesce(k.megjegyzes, ''), coalesce(k.suli, ''),
+        coalesce(to_char(k.email_kiment at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI'), '')
+      ) order by k.created_at desc), '[]'::json)
+      from public.osztalykeresek k
     ),
 
     'havonta', (

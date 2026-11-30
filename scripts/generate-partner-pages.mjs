@@ -221,6 +221,8 @@ const SAJAT_OLDALAK = [
   { utvonal: '/fiokom/', noindex: true },
   { utvonal: '/adatkezeles/', noindex: true },
   { utvonal: '/admin/', noindex: true },
+  // Osztalyprogram (osztalyfonokoknek): indexelheto, de az oldalon sehonnan nem linkeljuk
+  { utvonal: '/osztalyprogram/', noindex: false },
 ]
 for (const { utvonal, noindex } of SAJAT_OLDALAK) {
   const { cim, leiras } = seoAdat(utvonal)
@@ -241,6 +243,7 @@ const ma = new Date().toISOString().slice(0, 10)
 const cimek = [
   `${SITE_URL}/`,
   `${SITE_URL}/drop/`,
+  `${SITE_URL}/osztalyprogram/`,
   ...(moziAktiv ? [`${SITE_URL}/mozi/`] : []),
   ...partners.map((partner) => `${SITE_URL}/${partner.slug}/`),
 ]

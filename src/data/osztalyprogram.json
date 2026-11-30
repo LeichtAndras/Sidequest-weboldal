@@ -1,0 +1,90 @@
+[
+  {
+    "id": "pannon-paintball",
+    "name": "Pannon Paintball",
+    "district": "Budafok",
+    "group": "egesz",
+    "leiras": "Paintball vagy airsoft 8 fedett pályán, állandó 15 fokban.",
+    "letszam": "Egész osztály",
+    "kedvezmeny": "10%",
+    "feltetelek": ["A kísérő tanár ingyen játszik", "Ingyenes parkolás és öltöző"]
+  },
+  {
+    "id": "padel-king-savoya",
+    "name": "Padel King Savoya",
+    "district": "XI. ker.",
+    "group": "egesz",
+    "partnerId": "padel-king-savoya",
+    "leiras": "Padel 6 fedett pályán.",
+    "letszam": "Egész osztály",
+    "kedvezmeny": "10% + ingyenes ütőbérlés",
+    "feltetelek": ["Hétköznap 16:00-ig, hétvégén bármikor"]
+  },
+  {
+    "id": "sugarmozi",
+    "name": "SugárMozi",
+    "district": "Örs vezér tere",
+    "group": "egesz",
+    "partnerId": "sugarmozi",
+    "leiras": "Mozi: bármelyik vetítés, vagy privát vetítés az osztálynak.",
+    "letszam": "Egész osztály; privát vetítés 30 főtől",
+    "kedvezmeny": "20% bármelyik vetítésre",
+    "feltetelek": ["Privát vetítés éppen műsoron lévő filmre 30 főtől", "Saját választású film legalább két osztálynak együtt"]
+  },
+  {
+    "id": "sugar-bowling",
+    "name": "Sugár Bowling",
+    "district": "Örs vezér tere",
+    "group": "egesz",
+    "partnerId": "sugar-bowling",
+    "leiras": "Bowling.",
+    "letszam": "Egész osztály",
+    "kedvezmeny": "10%",
+    "feltetelek": ["Télen nagyon foglaltak, 3-4 héttel előre érdemes szólni"]
+  },
+  {
+    "id": "baltadobalas",
+    "name": "Baltadobálás",
+    "district": "VII. ker., Dohány utca",
+    "group": "egesz",
+    "partnerId": "baltadobalas",
+    "leiras": "Baltadobálás 23 pályán.",
+    "letszam": "Egész osztály egyszerre",
+    "kedvezmeny": "10%",
+    "feltetelek": ["18 év alatt felnőtt kísérő kell, ez lehet a kísérő tanár"]
+  },
+  {
+    "id": "rage-room-budapest",
+    "name": "Rage Room Budapest",
+    "group": "egesz",
+    "partnerId": "rage-room-budapest",
+    "leiras": "Egy egész autót törhet szét az osztály, védőfelszerelésben.",
+    "letszam": "Egész osztály",
+    "kedvezmeny": "Egyedi ajánlat",
+    "feltetelek": ["Nincs fix kedvezmény, egyedi ajánlatot kérünk"]
+  },
+  {
+    "id": "pixity",
+    "name": "Pixity",
+    "district": "XIII. ker.",
+    "group": "fel",
+    "partnerId": "pixity",
+    "leiras": "Mozgásos csapatjáték világító padlón.",
+    "letszam": "Egyszerre max. 18 fő",
+    "kedvezmeny": "10%",
+    "feltetelek": [],
+    "capacity": 18
+  },
+  {
+    "id": "leonoria-kvizbox",
+    "name": "Leonoria Kvízbox",
+    "district": "VI. ker.",
+    "group": "fel",
+    "partnerId": "leonoria-kvizbox",
+    "leiras": "Tévés vetélkedő hangulatú kvízjáték, 60 perc.",
+    "letszam": "Egyszerre max. 16 fő",
+    "kedvezmeny": "10%",
+    "feltetelek": [],
+    "capacity": 16
+  }
+]
