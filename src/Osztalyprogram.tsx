@@ -49,9 +49,6 @@ function matrica(kedvezmeny: string): string {
   return szam ? `−${szam[1]}%` : 'Egyedi'
 }
 
-/** A kedvezmeny teljes szovege kell-e kulon sorban (ha tobb, mint a szam) */
-const csakSzam = (kedvezmeny: string) => /^\d+\s?%$/.test(kedvezmeny.trim())
-
 const kisebbKep = (fajl: string) => fajl.replace(/\.webp$/, '-640.webp')
 
 /** "2026-12-14" a mai budapesti nap + n nap */
@@ -112,11 +109,6 @@ function HelyKartya({ hely, onKerem }: { hely: Hely; onKerem: (h: Hely) => void 
         <p className="op-sor-adat">
           <strong>Létszám:</strong> {hely.letszam}
         </p>
-        {csakSzam(hely.kedvezmeny) ? null : (
-          <p className="op-sor-adat">
-            <strong>Kedvezmény:</strong> {hely.kedvezmeny}
-          </p>
-        )}
         {hely.feltetelek.length > 0 ? (
           <ul className="op-feltetelek">
             {hely.feltetelek.map((f) => (

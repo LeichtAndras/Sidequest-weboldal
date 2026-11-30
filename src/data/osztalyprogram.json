@@ -5,10 +5,10 @@
     "district": "Budafok",
     "group": "egesz",
     "kep": "pannon-paintball.webp",
-    "leiras": "Paintball vagy airsoft 8 fedett pályán, állandó 15 fokban.",
+    "leiras": "Paintball vagy airsoft 8 fedett pályán, időjárástól függetlenül. A kísérő tanár ingyen játszik, a parkolás és az öltöző ingyenes.",
     "letszam": "Egész osztály",
     "kedvezmeny": "10%",
-    "feltetelek": ["A kísérő tanár ingyen játszik", "Ingyenes parkolás és öltöző"]
+    "feltetelek": []
   },
   {
     "id": "padel-king-savoya",
@@ -16,10 +16,10 @@
     "district": "XI. ker.",
     "group": "egesz",
     "partnerId": "padel-king-savoya",
-    "leiras": "Padel 6 fedett pályán.",
+    "leiras": "Padel 6 fedett pályán, az ütőket ingyen kapjátok. Hétköznap 16:00-ig, hétvégén egész nap lehet jönni.",
     "letszam": "Egész osztály",
     "kedvezmeny": "10% + ingyenes ütőbérlés",
-    "feltetelek": ["Hétköznap 16:00-ig, hétvégén bármikor"]
+    "feltetelek": []
   },
   {
     "id": "sugarmozi",
@@ -27,10 +27,10 @@
     "district": "Örs vezér tere",
     "group": "egesz",
     "partnerId": "sugarmozi",
-    "leiras": "Mozi: bármelyik vetítés, vagy privát vetítés az osztálynak.",
+    "leiras": "Bármelyik vetítésre mehettek kedvezménnyel. 30 főtől privát vetítést is kérhettek egy éppen műsoron lévő filmre. Saját választású filmet legalább két osztály (kb. 60 fő) együtt kérhet.",
     "letszam": "Egész osztály; privát vetítés 30 főtől",
     "kedvezmeny": "20% bármelyik vetítésre",
-    "feltetelek": ["Privát vetítés éppen műsoron lévő filmre 30 főtől", "Saját választású film legalább két osztálynak együtt"]
+    "feltetelek": []
   },
   {
     "id": "sugar-bowling",
@@ -38,10 +38,10 @@
     "district": "Örs vezér tere",
     "group": "egesz",
     "partnerId": "sugar-bowling",
-    "leiras": "Bowling.",
+    "leiras": "Bowlingozás az egész osztállyal az Örs vezér terén. Télen nagyon foglaltak, ezért 3-4 héttel előre érdemes szólni.",
     "letszam": "Egész osztály",
     "kedvezmeny": "10%",
-    "feltetelek": ["Télen nagyon foglaltak, 3-4 héttel előre érdemes szólni"]
+    "feltetelek": []
   },
   {
     "id": "baltadobalas",
@@ -49,20 +49,20 @@
     "district": "VII. ker., Dohány utca",
     "group": "egesz",
     "partnerId": "baltadobalas",
-    "leiras": "Baltadobálás 23 pályán.",
+    "leiras": "Baltadobálás 23 pályán, így az egész osztály egyszerre dobhat. 18 év alatt felnőtt kísérő kell, ez lehet a kísérő tanár.",
     "letszam": "Egész osztály egyszerre",
     "kedvezmeny": "10%",
-    "feltetelek": ["18 év alatt felnőtt kísérő kell, ez lehet a kísérő tanár"]
+    "feltetelek": []
   },
   {
     "id": "rage-room-budapest",
     "name": "Rage Room Budapest",
     "group": "egesz",
     "partnerId": "rage-room-budapest",
-    "leiras": "Egy egész autót törhet szét az osztály, védőfelszerelésben.",
+    "leiras": "Védőfelszerelésben egy egész autót törhet szét az osztály. Nincs fix kedvezmény, egyedi ajánlatot kérünk nektek.",
     "letszam": "Egész osztály",
     "kedvezmeny": "Egyedi ajánlat",
-    "feltetelek": ["Nincs fix kedvezmény, egyedi ajánlatot kérünk"]
+    "feltetelek": []
   },
   {
     "id": "pixity",
@@ -70,7 +70,7 @@
     "district": "XIII. ker.",
     "group": "fel",
     "partnerId": "pixity",
-    "leiras": "Mozgásos csapatjáték világító padlón.",
+    "leiras": "Mozgásos csapatjáték világító padlón. Nagyobb osztály két körben játszik.",
     "letszam": "Egyszerre max. 18 fő",
     "kedvezmeny": "10%",
     "feltetelek": [],
@@ -82,7 +82,7 @@
     "district": "VI. ker.",
     "group": "fel",
     "partnerId": "leonoria-kvizbox",
-    "leiras": "Tévés vetélkedő hangulatú kvízjáték, 60 perc.",
+    "leiras": "60 perces kvízjáték tévés vetélkedő hangulatban. Nagyobb osztály két körben játszik.",
     "letszam": "Egyszerre max. 16 fő",
     "kedvezmeny": "10%",
     "feltetelek": [],
