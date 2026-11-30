@@ -9,7 +9,8 @@ import { osztalyKeresBekuldese, type BekuldesEredmeny } from './fiok/osztalykere
  * az oldalon: sehonnan nem linkeljuk, sajat minimalis fejlec (csak a logo),
  * nincs drop, Fiókom, regisztracio, popup. A helyek a sajat adatfajlbol jonnek
  * (src/data/osztalyprogram.json, lasd OSZTALYPROGRAM.md), nem a partners.json-bol;
- * a partners.json-bol csak a hely fotoja jon (partnerId).
+ * a partners.json-bol csak a hely fotoja jon (partnerId). Nem partner helynel
+ * a foto a "kep" mezobol jon (public/venues/, scripts/helyszinek.mjs keszíti).
  *
  * A kartyak a fooldal partnerkartyajanak szerkezete es stilusa (hk-kartya),
  * de beváltás, belepes es kinalat nelkul: a gomb "Ezt kérem", ami a helyet
@@ -21,6 +22,8 @@ type Hely = {
   district?: string
   group: 'egesz' | 'fel'
   partnerId?: string
+  /** Sajat foto a public/venues/-bol (pl. "pannon-paintball.webp"); elsobbsege van a partner fotoja elott */
+  kep?: string
   leiras: string
   letszam: string
   kedvezmeny: string
@@ -69,7 +72,8 @@ function gorgessIde(id: string) {
 function HelyKartya({ hely, onKerem }: { hely: Hely; onKerem: (h: Hely) => void }) {
   const partner = hely.partnerId ? PARTNER.get(hely.partnerId) : undefined
   const [kepHiba, setKepHiba] = useState(false)
-  const kep = partner?.venue && !kepHiba ? `/venues/${partner.venue}` : null
+  const fajl = hely.kep ?? partner?.venue
+  const kep = fajl && !kepHiba ? `/venues/${fajl}` : null
   return (
     <article id={`hely-${hely.id}`} className="hk-kartya op-kartya">
       <div className="hk-lap">
@@ -77,9 +81,9 @@ function HelyKartya({ hely, onKerem }: { hely: Hely; onKerem: (h: Hely) => void 
           <img
             className="hk-foto"
             src={kep}
-            srcSet={`/venues/${kisebbKep(partner!.venue!)} 640w, ${kep} 960w`}
+            srcSet={`/venues/${kisebbKep(fajl!)} 640w, ${kep} 960w`}
             sizes="(min-width: 768px) 360px, 92vw"
-            alt={partner?.kepAlt ?? `${hely.name}, Budapest`}
+            alt={(hely.kep ? undefined : partner?.kepAlt) ?? `${hely.name}, Budapest`}
             width={960}
             height={720}
             loading="lazy"

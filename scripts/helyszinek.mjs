@@ -46,6 +46,11 @@ const HELYSZINEK = {
   // A foto (padel-king.jpg) meg nincs meg; ha bekerul a kepek-eredeti mappaba:
   // npm run helyszinek -- padel-king-savoya
   'padel-king-savoya': { forras: 'padel-king.jpg', fokusz: 0.5 },
+  // Csak az /osztalyprogram/ oldalon (nem partner; src/data/osztalyprogram.json "kep").
+  // A foto a paintballzona.hu galeriajabol (kepernyokep, a lapozo pottyok nelkul vagva).
+  // A barlangfal nagyon reszletes, es a forras mar eles (kepernyokep): elesites
+  // nelkul, kisebb WebP minoseggel marad 200 KB alatt
+  'pannon-paintball': { forras: 'pannon-paintball.jpg', fokusz: 0.5, minoseg: 72, elesites: 0 },
 }
 
 /** 4:3-as kivagas a megadott fuggoleges fokusz korul. */
@@ -86,7 +91,9 @@ for (const [slug, be] of Object.entries(HELYSZINEK)) {
       munka = munka.linear(be.kontraszt ?? 1, be.fenyero ? (be.fenyero - 1) * 90 : 0)
     }
     // Enyhe elesites, mert a kicsinyites mindig lagyit egy keveset
-    const puffer = await munka.sharpen({ sigma: 0.7 }).webp({ quality: 82 }).toBuffer()
+    const elesites = be.elesites ?? 0.7
+    if (elesites > 0) munka = munka.sharpen({ sigma: elesites })
+    const puffer = await munka.webp({ quality: be.minoseg ?? 82 }).toBuffer()
     const fajl = szeles === MERETEK[0] ? `${slug}.webp` : `${slug}-${szeles}.webp`
     await writeFile(`${CEL}/${fajl}`, puffer)
     if (szeles === MERETEK[0]) nevek[slug] = fajl
