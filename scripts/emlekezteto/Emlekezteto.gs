@@ -173,7 +173,7 @@ function level_(e, most) {
     ? `Még nem nézted meg a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
     : `Még nem váltottad be a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
   // Helyszini (pultos) ajandek / drop: a Beváltom gomb felhasznalja a kodot (2026-12-01)
-  const helyszin = e.online ? '' : 'Fontos: a Beváltom gombot csak a helyszínen nyomd meg, közvetlenül fizetés előtt, ne korábban.'
+  const helyszin = e.online ? '' : 'Fontos: a beváltás gombjait csak a helyszínen nyomd meg, közvetlenül fizetés előtt, ne korábban.'
   const visszaadas = e.visszaadhato ? 'Ha mégsem mész, a Fiókodban visszaadhatod, így más kaphatja meg.' : ''
   const story = 'Ha voltál, jelölj meg minket a storydban (@side_quest.bp), és írd oda, hogy SideQuesttel mentél. Köszi szépen! 🙏'
   const lablec = 'Ezt azért kapod, mert igényeltél egy kódot a sidequestbp.hu-n.'
@@ -329,11 +329,11 @@ function baltaCsutortokigLevel_() {
   const targy = 'Csütörtökig váltható be az 50%-os Baltadobálás ajándékod'
   const lepesek = [
     `Foglalj időpontot a Baltadobálás oldalán: ${BALTA_FOGLALAS}`,
-    'A helyszínen, fizetés előtt nyisd meg a sidequestbp.hu-n a Fiókom oldalt, és nyomd meg a Beváltom gombot.',
+    'A helyszínen, fizetés előtt nyisd meg a sidequestbp.hu-n a Fiókom oldalt, nyomd meg a Beváltom a pultnál gombot, majd A pultnál vagyok, mutasd gombot.',
     'Mutasd meg a felugró képernyőt a pénztárnál.',
   ]
   const fo = 'Az 50%-os Baltadobálás ajándékod csütörtökig (dec. 3.) váltható be.'
-  const fontos = 'Fontos: a Beváltom gombot csak a helyszínen nyomd meg, közvetlenül fizetés előtt. A gomb megnyomásával az ajándék felhasználódik, és a képernyő 5 percig érvényes.'
+  const fontos = 'Fontos: ezeket a gombokat csak a helyszínen nyomd meg, közvetlenül fizetés előtt. A megerősítéssel az ajándék felhasználódik, és a képernyő 5 percig érvényes.'
   const vissza = 'Ha mégsem jutsz el, add vissza az ajándékot a Fiókom oldalon, hogy más is használhassa.'
 
   const szoveg = [
