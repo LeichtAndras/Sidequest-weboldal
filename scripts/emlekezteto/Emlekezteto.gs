@@ -172,12 +172,15 @@ function level_(e, most) {
   const fo = e.online
     ? `Még nem nézted meg a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
     : `Még nem váltottad be a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
+  // Helyszini (pultos) ajandek / drop: a Beváltom gomb felhasznalja a kodot (2026-12-01)
+  const helyszin = e.online ? '' : 'Fontos: a Beváltom gombot csak a helyszínen nyomd meg, közvetlenül fizetés előtt, ne korábban.'
   const visszaadas = e.visszaadhato ? 'Ha mégsem mész, a Fiókodban visszaadhatod, így más kaphatja meg.' : ''
   const story = 'Ha voltál, jelölj meg minket a storydban (@side_quest.bp), és írd oda, hogy SideQuesttel mentél. Köszi szépen! 🙏'
   const lablec = 'Ezt azért kapod, mert igényeltél egy kódot a sidequestbp.hu-n.'
 
   const szoveg = [
     nev, '', fo, '', `Megnézem a kódom: ${e.link}`, '',
+    ...(helyszin ? [helyszin, ''] : []),
     ...(visszaadas ? [visszaadas, ''] : []),
     story, '', 'Andris', 'SideQuest', `Instagram: @side_quest.bp (${INSTAGRAM_URL})`, '', '--', lablec,
   ].join('\n')
@@ -201,7 +204,7 @@ function level_(e, most) {
 <p style="${p}">${esc_(nev)}</p>
 <p style="${p}">${foHtml}</p>
 <p style="${p}"><a href="${esc_(e.link)}" style="display:inline-block;padding:10px 18px;background-color:${MARKA_KEK};color:${SOTETKEK};border:2px solid ${SOTETKEK};border-radius:3px;font-size:14px;font-weight:bold;text-decoration:none;">Megnézem a kódom</a></p>
-${visszaadas ? `<p style="${p}">${esc_(visszaadas)}</p>\n` : ''}<p style="${p}">${esc_(story)}</p>
+${helyszin ? `<p style="${p}">${esc_(helyszin)}</p>\n` : ''}${visszaadas ? `<p style="${p}">${esc_(visszaadas)}</p>\n` : ''}<p style="${p}">${esc_(story)}</p>
 <p style="margin:0 0 6px 0;">Andris<br>SideQuest</p>
 <p style="margin:0 0 28px 0;font-size:13px;"><a href="${INSTAGRAM_URL}" style="color:inherit;">@side_quest.bp</a></p>
 <p style="margin:0;font-size:12px;line-height:18px;color:#888888;">${esc_(lablec)}</p>
@@ -307,4 +310,95 @@ function osztalyLevelek_(k) {
 </body>
 </html>`
   return { andrisTargy, andrisSzoveg, tanarTargy, tanarSzoveg, tanarHtml }
+}
+
+/* =====================================================================
+ * EGYSZERI KAMPANY (2026-12-01): Baltadobálás 50% ajandek, csütörtökig.
+ * Egyszer kell futtatni: baltaCsutortokigKuldes(). A cimzetteket a Supabase
+ * adja (egyszeri_kuldes_lista): a megadott kodokbol csak a meg ervenyesek
+ * (nem beváltott, nem visszaadott, nem lejart), egyben naplozva, igy egy
+ * ujrafuttatas senkinek nem kuld ketszer. A kampany utan torolheto.
+ * ===================================================================== */
+
+const BALTA_KAMPANY = 'balta-1201'
+const BALTA_KODOK = ['DY5M', 'EQDV', 'N9F8', 'K43J', 'ECKR', 'K4KN', 'XG78', 'R7GQ', 'UMEX', 'RTVZ']
+// A partneradatbol (src/data/partners.json, baltadobalas.bookingUrl)
+const BALTA_FOGLALAS = 'https://baltadobalas.hu/idopontfoglalas.php'
+
+function baltaCsutortokigLevel_() {
+  const targy = 'Csütörtökig váltható be az 50%-os Baltadobálás ajándékod'
+  const lepesek = [
+    `Foglalj időpontot a Baltadobálás oldalán: ${BALTA_FOGLALAS}`,
+    'A helyszínen, fizetés előtt nyisd meg a sidequestbp.hu-n a Fiókom oldalt, és nyomd meg a Beváltom gombot.',
+    'Mutasd meg a felugró képernyőt a pénztárnál.',
+  ]
+  const fo = 'Az 50%-os Baltadobálás ajándékod csütörtökig (dec. 3.) váltható be.'
+  const fontos = 'Fontos: a Beváltom gombot csak a helyszínen nyomd meg, közvetlenül fizetés előtt. A gomb megnyomásával az ajándék felhasználódik, és a képernyő 5 percig érvényes.'
+  const vissza = 'Ha mégsem jutsz el, add vissza az ajándékot a Fiókom oldalon, hogy más is használhassa.'
+
+  const szoveg = [
+    'Szia!', '', fo, '', 'Így működik:',
+    ...lepesek.map((l, i) => `${i + 1}. ${l}`), '',
+    fontos, '', vissza, '', 'SideQuest',
+  ].join('\n')
+
+  const p = 'margin:0 0 16px 0;'
+  const lepesHtml = [
+    `Foglalj időpontot a Baltadobálás oldalán: <a href="${BALTA_FOGLALAS}" style="color:inherit;">${esc_(BALTA_FOGLALAS)}</a>`,
+    esc_(lepesek[1]),
+    esc_(lepesek[2]),
+  ]
+  const html = `<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${esc_(targy)}</title>
+</head>
+<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;text-align:left;">
+<div style="max-width:560px;">
+<p style="margin:0 0 20px 0;"><img src="${LOGO_URL}" width="120" height="118" alt="SideQuest" style="display:block;width:120px;height:auto;border:0;"></p>
+<p style="${p}">Szia!</p>
+<p style="${p}">${esc_(fo)}</p>
+<p style="margin:0 0 6px 0;">Így működik:</p>
+<ol style="margin:0 0 16px 0;padding-left:22px;">
+${lepesHtml.map((l) => `<li style="margin:0 0 6px 0;">${l}</li>`).join('\n')}
+</ol>
+<p style="${p}">${esc_(fontos)}</p>
+<p style="${p}">${esc_(vissza)}</p>
+<p style="margin:0;">SideQuest</p>
+</div>
+</body>
+</html>`
+  return { targy, szoveg, html }
+}
+
+function baltaCsutortokigKuldes() {
+  const ora = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Budapest', hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
+  if (ora < 8 || ora >= 22) throw new Error('Éjjel (22:00-8:00) nem küldünk.')
+  const zar = LockService.getScriptLock()
+  if (!zar.tryLock(30000)) throw new Error('Most fut egy másik küldés, próbáld újra egy perc múlva.')
+  try {
+    const valasz = rpc_('egyszeri_kuldes_lista', {
+      p_token: token_(), p_kampany: BALTA_KAMPANY, p_partner: 'baltadobalas', p_kodok: BALTA_KODOK,
+    })
+    if (valasz.hiba) throw new Error(`Supabase: ${valasz.hiba}`)
+    const lista = valasz.lista || []
+    const level = baltaCsutortokigLevel_()
+    let kuldve = 0
+    for (const e of lista) {
+      try {
+        MailApp.sendEmail({ to: e.email, subject: level.targy, body: level.szoveg, htmlBody: level.html, name: 'SideQuest', replyTo: VALASZ_CIM })
+        kuldve++
+      } catch (hiba) {
+        console.error(`Nem sikerült elküldeni (${e.igenyles}): ${hiba}`)
+        rpc_('egyszeri_kuldes_sikertelen', { p_token: token_(), p_kampany: BALTA_KAMPANY, p_igenyles: e.igenyles })
+      }
+    }
+    console.log(`Kampány: ${BALTA_KAMPANY}. Elküldve: ${kuldve} / ${lista.length}. Napi keretből maradt: ${MailApp.getRemainingDailyQuota()}`)
+  } finally {
+    zar.releaseLock()
+  }
 }

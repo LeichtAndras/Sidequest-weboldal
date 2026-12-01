@@ -21,6 +21,8 @@
 -- funnel meres indulasa utani regisztraciokat (nem lehet 100% folott).
 -- Kesobb (emlekezteto): Beváltások ket uj oszlop a vegen (Felfedve,
 -- Emlékeztető kiküldve), uj kulcs: emlekeztetok; lezart dropnal nincs keszlet.
+-- 2026-12-01: a kezi kampanyok (egyszeri_kuldesek) is latszanak; a
+-- supabase/egyszeri_kuldes.sql UTAN kell futtatni.
 -- A supabase/emlekezteto.sql UTAN kell futtatni (az emlekeztetok tabla miatt).
 -- 2026-11-30: uj kulcs osztalykeresek (ful: Osztálykérések); a supabase/
 -- osztalyprogram.sql UTAN kell futtatni.
@@ -223,8 +225,11 @@ begin
         case when user_id is null then 'nem' else 'igen' end,
         -- Uj oszlopok a vegen (2026-11-29): online kod felfedese, emlekezteto
         coalesce(to_char(felfedve at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI'), ''),
-        coalesce((select to_char(em.kuldve at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI')
-                  from public.emlekeztetok em where em.igenyles_id = c.id and not em.teszt), '')
+        -- 2026-12-01: a kezi kampanyok (egyszeri_kuldesek) is; tobb kuldesnel a legutolso
+        coalesce((select to_char(max(k.kuldve) at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI')
+                  from (select em.kuldve from public.emlekeztetok em where em.igenyles_id = c.id and not em.teszt
+                        union all
+                        select x.kuldve from public.egyszeri_kuldesek x where x.igenyles_id = c.id) k), '')
       ) order by igenyelve desc), '[]'::json)
       from c
     ),
@@ -262,20 +267,28 @@ begin
       ) x
     ),
 
-    -- Emlekeztetok: naponta (a teszt kuldesek nelkul) kiment, utana beváltva / felfedve
+    -- Emlekeztetok: naponta (a teszt kuldesek nelkul) kiment, utana beváltva / felfedve.
+    -- 2026-12-01: a kezi kampanyok (egyszeri_kuldesek) kulon sorban: "YYYY-MM-DD (kézi: kampany)"
     'emlekeztetok', (
+      with kuldes as (
+        select em.igenyles_id, em.kuldve,
+               to_char((em.kuldve at time zone 'Europe/Budapest')::date, 'YYYY-MM-DD') as nap
+        from public.emlekeztetok em where not em.teszt
+        union all
+        select x.igenyles_id, x.kuldve,
+               to_char((x.kuldve at time zone 'Europe/Budapest')::date, 'YYYY-MM-DD') || ' (kézi: ' || x.kampany || ')'
+        from public.egyszeri_kuldesek x
+      )
       select coalesce(json_agg(json_build_array(nap, kuldve, utana, round(100.0 * utana / nullif(kuldve, 0), 1)) order by sorrend, nap desc), '[]'::json)
       from (
         select 1 as sorrend, 'Összesen' as nap, count(*) as kuldve,
-               count(*) filter (where cc.bevaltva > em.kuldve or cc.felfedve > em.kuldve) as utana
-        from public.emlekeztetok em join public.claims cc on cc.id = em.igenyles_id
-        where not em.teszt
+               count(*) filter (where cc.bevaltva > k.kuldve or cc.felfedve > k.kuldve) as utana
+        from kuldes k join public.claims cc on cc.id = k.igenyles_id
         union all
-        select 2, to_char((em.kuldve at time zone 'Europe/Budapest')::date, 'YYYY-MM-DD'), count(*),
-               count(*) filter (where cc.bevaltva > em.kuldve or cc.felfedve > em.kuldve)
-        from public.emlekeztetok em join public.claims cc on cc.id = em.igenyles_id
-        where not em.teszt
-        group by 2
+        select 2, k.nap, count(*),
+               count(*) filter (where cc.bevaltva > k.kuldve or cc.felfedve > k.kuldve)
+        from kuldes k join public.claims cc on cc.id = k.igenyles_id
+        group by k.nap
       ) x
     ),
 
