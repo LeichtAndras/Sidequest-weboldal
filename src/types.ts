@@ -35,6 +35,14 @@ export type Partner = {
    * drop kartyaja all (igenyles, foglalas, Beváltom).
    */
   csakDrop?: boolean
+  /**
+   * Fejenkenti ar rovid szovege (pl. Padel King: "2 500 Ft/főtől"). Ahol
+   * megadva, a kartyan a chip alatt, a /drop/ oldalon a banner alatt, a
+   * partner oldal drop blokkjaban latszik. Ures: semmi.
+   */
+  perPersonNote?: string
+  /** A drop szazalekos matricaja (pl. −25%) ne latsszon sehol ennel a helynel. */
+  hideDropBadge?: boolean
   /** A kartya kepenek alt szovege, ha nem a kategoriabol kepzett. */
   kepAlt?: string
   /** Online partnernel a foglalasi oldal, ide visz a kod mellett a gomb. */

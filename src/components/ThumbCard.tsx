@@ -111,10 +111,21 @@ function ThumbCard({ partner, open, onToggle }: Props) {
           <h3 className="hk-nev">{partner.name}</h3>
 
           <div className="hk-sor">
-            <span className="hk-chip">
-              <bevaltas.Ikon className="hk-chip-ikon" />
-              {bevaltas.szoveg}
-            </span>
+            {uj && partner.perPersonNote?.trim() ? (
+              // A chip alatt a fejenkenti ar (pl. Padel King: "2 500 Ft/főtől")
+              <span className="hk-chip-oszlop">
+                <span className="hk-chip">
+                  <bevaltas.Ikon className="hk-chip-ikon" />
+                  {bevaltas.szoveg}
+                </span>
+                <span className="hk-ar">{partner.perPersonNote.trim()}</span>
+              </span>
+            ) : (
+              <span className="hk-chip">
+                <bevaltas.Ikon className="hk-chip-ikon" />
+                {bevaltas.szoveg}
+              </span>
+            )}
 
             {lenyithato ? (
               <button

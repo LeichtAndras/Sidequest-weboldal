@@ -392,6 +392,8 @@
     "ujBevaltas": true,
     "rejtett": false,
     "csakDrop": true,
+    "perPersonNote": "2 500 Ft/főtől",
+    "hideDropBadge": true,
     "dailyPick": false,
     "category": "Sport",
     "redeem": "Limitált drop",

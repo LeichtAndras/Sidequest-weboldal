@@ -5,7 +5,7 @@ import { alapAjanlat, useKinalat, ajandekAllapot } from '../../fiok/kinalat'
 import { funnelEsemeny } from '../../fiok/funnel'
 import { visszaTorlese } from '../../fiok/vissza'
 import { elutasitottaMost } from '../../fiok/bevaltasKeres'
-import AjandekKartya, { legnagyobbSzazalek, szazalek } from './AjandekKartya'
+import AjandekKartya, { dropSzazalek, legnagyobbSzazalek, szazalek } from './AjandekKartya'
 
 import MarkaLogo from './MarkaLogo'
 import { partnerSorrend } from '../../partner'
@@ -125,7 +125,7 @@ function RegAblak({ drop, azonnal = false, onBezar }: { drop: number | null; azo
 
   if (!nyitva) return null
 
-  const dropSz = foDrop ? szazalek(foDrop.ajanlat) : null
+  const dropSz = foDrop ? dropSzazalek(foDrop.ajanlat) : null
   const dropSzoveg = foDrop
     ? `${dropSz !== null ? `−${dropSz}% ` : ''}${foDrop.ajanlat.partner}, már csak ${foDrop.ajanlat.szabad} db`
     : null

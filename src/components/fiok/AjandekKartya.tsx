@@ -18,6 +18,21 @@ export function szazalek(a: Pick<Ajanlat, 'jelveny' | 'szoveg'> | null): number 
   return null
 }
 
+/** Ennel a helynel a drop szazalekos matricaja rejtve (partners.json hideDropBadge, pl. Padel King). */
+export function dropMatricaRejtve(slug: string): boolean {
+  return partnerek.get(slug)?.hideDropBadge === true
+}
+
+/** A drop szazaleka a matricahoz; null, ha a helynel rejtve van. */
+export function dropSzazalek(a: Pick<Ajanlat, 'jelveny' | 'szoveg' | 'partner_slug'> | null): number | null {
+  return a && dropMatricaRejtve(a.partner_slug) ? null : szazalek(a)
+}
+
+/** A fejenkenti ar rovid szovege (partners.json perPersonNote), pl. "2 500 Ft/főtől". */
+export function fejenkentiAr(slug: string): string | null {
+  return partnerek.get(slug)?.perPersonNote?.trim() || null
+}
+
 /**
  * A matrica szinszabalya, egy helyen: a legnagyobb szazalek (a meg
  * valaszthatok kozul) pink, a tobbi vilagoskek.
@@ -110,14 +125,16 @@ export default function AjandekKartya({
         // Csak a maradek, az osszes darabszam nem latszik (csik sem)
         <span className={`ap-keszlet${keves ? ' ap-keszlet-keves' : ''}`}>Még {ajanlat.szabad} maradt</span>
       )}
-      <span className={`ap-matrica${kiemelt ? ' ap-matrica-kiemelt' : ''}`} aria-hidden="true">
-        {athuzott ? <s className="ap-matrica-regi">{athuzott}</s> : null}
-        {sz !== null ? (
-          <span className="ap-matrica-szam">−{sz}%</span>
-        ) : (
-          <span className="ap-matrica-szam ap-matrica-szo">{ajanlat.jelveny ?? 'Ajándék'}</span>
-        )}
-      </span>
+      {partner?.hideDropBadge ? null : (
+        <span className={`ap-matrica${kiemelt ? ' ap-matrica-kiemelt' : ''}`} aria-hidden="true">
+          {athuzott ? <s className="ap-matrica-regi">{athuzott}</s> : null}
+          {sz !== null ? (
+            <span className="ap-matrica-szam">−{sz}%</span>
+          ) : (
+            <span className="ap-matrica-szam ap-matrica-szo">{ajanlat.jelveny ?? 'Ajándék'}</span>
+          )}
+        </span>
+      )}
       {kijelolt ? (
         <span className="ap-pipa" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="1em" height="1em">

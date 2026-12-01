@@ -6,7 +6,7 @@ import { visszaTorlese } from '../../fiok/vissza'
 import { dropAllapot, kiemeltDrop, kinalatFrissitese, useKinalat, useSzerverIdo, useKinalatFrissites } from '../../fiok/kinalat'
 import { tesztKinalat } from '../../fiok/teszt'
 import { fomoElemek, naptariNapok, rovidNev, useFomo, useKeszletFrissites, type FomoElem } from '../../fiok/fomo'
-import { szazalek } from './AjandekKartya'
+import { dropSzazalek, fejenkentiAr } from './AjandekKartya'
 import { latottAjandekok } from '../../fiok/fomo'
 import { regPopupNyitasa } from '../../fiok/regPopup'
 
@@ -175,11 +175,12 @@ function FomoDropGomb({ elem, most }: { elem: FomoElem; most: number }) {
   const fiok = useFiok()
   const belepve = fiok.allapot === 'bent' && fiok.keresztnev !== null
   useKeszletFrissites(elem.fajta === 'drop')
-  const sz = szazalek(a)
+  const sz = dropSzazalek(a)
+  const ar = elem.fajta === 'drop' ? fejenkentiAr(a.partner_slug) : null
   const nev = rovidNev(a.partner_slug, a.partner)
   const szovegek =
     elem.fajta === 'drop'
-      ? ['Drop élő', `Már csak ${a.szabad}`, `${sz !== null ? `−${sz}% ` : ''}${nev}`]
+      ? ['Drop élő', `Már csak ${a.szabad}`, `${sz !== null ? `−${sz}% ` : ''}${nev}${ar ? ` ${ar}` : ''}`]
       : ['Drop élő', `${sz !== null ? `−${sz}% ` : ''}${nev} · még ${elem.ig ? naptariNapok(elem.ig, most) : ''} nap`]
   const [i, setI] = useState(0)
   const [keves, setKeves] = useState(false)

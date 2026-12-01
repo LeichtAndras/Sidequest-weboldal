@@ -6,7 +6,7 @@ import { regisztracioNyitasa, useFiok } from '../../fiok/fiok'
 import { ajandekMax } from '../../fiok/bevaltasKeres'
 import { hataridoNap, type Kinalat } from '../../fiok/kinalat'
 import { napokRovid, type FomoElem } from '../../fiok/fomo'
-import { szazalek } from './AjandekKartya'
+import { dropMatricaRejtve, szazalek } from './AjandekKartya'
 import { kartyahozGorget } from '../../fiok/kartyahoz'
 import { FomoPecset, IdoSzalagElem, KeszletSzalag, LimitaltJelveny, MaIgenyelt } from './Fomo'
 
@@ -151,6 +151,7 @@ function MaiDropKartya({ elem, kinalat, most }: { elem: FomoElem; kinalat: Kinal
           <span className="kh-fal" style={{ '--fal-szin': p?.brandColor ?? '#0B1B3A' } as React.CSSProperties} />
         )}
         <span className="kh-pecset">{pecset}</span>
+        {elem.fajta === 'drop' && dropMatricaRejtve(a.partner_slug) ? null : (
         <span className="kh-matrica kh-matrica-harsany">
           {sima !== null && sima !== sz ? (
             <s className="kh-matrica-regi" aria-label={`helyett −${sima}%`}>
@@ -160,6 +161,7 @@ function MaiDropKartya({ elem, kinalat, most }: { elem: FomoElem; kinalat: Kinal
           <span className="kh-matrica-szam">{sz !== null ? `−${sz}%` : (a.jelveny ?? 'Drop')}</span>
           <span className="kh-matrica-alatta">{elem.fajta === 'akcio' ? 'Akció' : 'Drop'}</span>
         </span>
+        )}
         {/* A szalag a regi "VÉGE · 49 NAP" helyett: keszlet, es ha egy honapon belul van, az ido */}
         <span className="md-szalagok">
           {elem.fajta === 'drop' && !elem.elfogyott ? <KeszletSzalag n={a.szabad} /> : null}

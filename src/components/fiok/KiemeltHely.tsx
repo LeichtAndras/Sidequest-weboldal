@@ -11,7 +11,7 @@ import { regisztracioBevaltashoz } from '../../fiok/bevaltasKeres'
 import { kiemelesFrissitese, useKiemeles, type MaiExtra } from '../../fiok/kiemeles'
 import { alapAjanlat, dropAllapot, useKinalat, useSzerverIdo, type Ajanlat } from '../../fiok/kinalat'
 import { tesztKepNelkul, tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
-import { szazalek } from './AjandekKartya'
+import { dropMatricaRejtve, szazalek } from './AjandekKartya'
 import MaiDrop from './MaiDrop'
 import { fomoElemek, useFomo } from '../../fiok/fomo'
 import { honapNap, napPecset } from '../../fiok/datum'
@@ -199,7 +199,10 @@ export default function KiemeltHely() {
     ido = elo ? `Vége · ${hatra(Date.parse(d.drop_vege!) - most)}` : `Indul · ${hatra(Date.parse(d.drop_kezdes!) - most)}`
     darab = `még ${d.szabad} db`
     const sz = szazalek(d)
-    fo = { szam: sz !== null ? `−${sz}%` : (d.jelveny ?? 'Drop'), alatta: 'Drop', athuzott: null, harsany: true }
+    // Rejtett matricanal (partners.json hideDropBadge, pl. Padel King) nincs matrica
+    fo = dropMatricaRejtve(d.partner_slug)
+      ? { szam: '', alatta: null, athuzott: null, harsany: true }
+      : { szam: sz !== null ? `−${sz}%` : (d.jelveny ?? 'Drop'), alatta: 'Drop', athuzott: null, harsany: true }
     gomb = elo ? { szoveg: 'Megszerzem', href: '/drop/' } : { szoveg: 'Emlékeztess', katt: () => naptarba(d) }
   } else {
     const p = tartalom.partner
@@ -279,6 +282,7 @@ export default function KiemeltHely() {
 
           <span className="kh-pecset">{pecset}</span>
 
+          {fo.szam ? (
           <span className={`kh-matrica${fo.harsany ? ' kh-matrica-harsany' : ''}`}>
             {fo.athuzott ? (
               <s className="kh-matrica-regi" aria-label={`helyett ${fo.athuzott}`}>
@@ -288,6 +292,7 @@ export default function KiemeltHely() {
             <span className="kh-matrica-szam">{fo.szam}</span>
             {fo.alatta ? <span className="kh-matrica-alatta">{fo.alatta}</span> : null}
           </span>
+          ) : null}
 
           <span className="kh-ido" role="timer" aria-live="off">
             {ido}

@@ -4,7 +4,7 @@ import type { Partner } from '../../types'
 import { foglalos } from '../../partner'
 import { hataridoNap } from '../../fiok/kinalat'
 import { keszletSzoveg, napokRovid, type FomoElem } from '../../fiok/fomo'
-import { szazalek } from './AjandekKartya'
+import { dropSzazalek, fejenkentiAr, szazalek } from './AjandekKartya'
 import BevaltasBlokk from './BevaltasBlokk'
 import DropTetel from './DropTetel'
 import KedvezmenyMatrica from './KedvezmenyMatrica'
@@ -66,7 +66,8 @@ export default function DropOldal({ partner, elem, most }: { partner: Partner; e
     return () => figyelo.disconnect()
   }, [])
 
-  const sz = szazalek(a)
+  const sz = dropSzazalek(a)
+  const ar = elem.fajta === 'drop' ? fejenkentiAr(a.partner_slug) : null
   const sima = elem.fajta === 'akcio' ? szazalek({ jelveny: null, szoveg: partner.discount }) : null
   const napok = napokRovid(a.napok)
   const vege =
@@ -96,6 +97,7 @@ export default function DropOldal({ partner, elem, most }: { partner: Partner; e
       <section ref={blokk} className="dp-blokk" aria-label={elem.fajta === 'drop' ? 'Limitált drop' : 'Limitált akció'}>
         <div className="dp-fej">
           {sz !== null ? <KedvezmenyMatrica>{`−${sz}%`}</KedvezmenyMatrica> : null}
+          {ar ? <span className="dp-ar">{ar}</span> : null}
           {sima !== null && sima !== sz ? <s className="dp-athuzott">−{sima}%</s> : null}
           <span className="pb-kedv-szoveg">{elem.fajta === 'drop' ? 'Limitált drop' : 'Limitált akció'}</span>
         </div>

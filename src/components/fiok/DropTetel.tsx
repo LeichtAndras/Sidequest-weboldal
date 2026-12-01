@@ -19,7 +19,7 @@ import Visszaszamlalo from './Visszaszamlalo'
 import MarkaLogo from './MarkaLogo'
 import KulsoGomb from '../KulsoGomb'
 import { FoglalasLepes, FoglalasMegjegyzes } from './DropFoglalas'
-import AjandekKartya, { szazalek } from './AjandekKartya'
+import AjandekKartya, { dropSzazalek, fejenkentiAr } from './AjandekKartya'
 import { oraPercMp, useFomo } from '../../fiok/fomo'
 import { dropCelOlvasasa, dropCelTorlese, regPopupNyitasa } from '../../fiok/regPopup'
 import { valaszthat, welcomeAllapot } from '../../fiok/fiok'
@@ -211,7 +211,7 @@ export default function DropTetel({
             statikus
             limitalt
             ajanlat={ajanlat}
-            max={szazalek(ajanlat)}
+            max={dropSzazalek(ajanlat)}
             elfogyott={allapot === 'lezart'}
             alsoSor={allapot === 'lezart' ? dropZaroSzoveg(ajanlat) : undefined}
             alsoElem={
@@ -222,6 +222,7 @@ export default function DropTetel({
               ) : undefined
             }
           />
+          {fejenkentiAr(ajanlat.partner_slug) ? <p className="drop-ar">{fejenkentiAr(ajanlat.partner_slug)}</p> : null}
           {/* Ha a feltetelek elso sora a szoveggel kezdodik (pl. Padel King: "3 000 Ft
               kedvezmény a pályafoglalásból: ..."), a szoveg nem ismetlodik */}
           {feltetelek[0]?.startsWith(ajanlat.szoveg) ? null : (

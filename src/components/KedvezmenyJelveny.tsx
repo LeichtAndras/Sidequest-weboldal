@@ -44,7 +44,7 @@ function UjJelveny({ partner }: { partner: Partner }) {
   // Csak dropos helynel (pl. Padel King) a drop jelvenye
   const szoveg =
     alapAjanlat(kinalat, partner.slug)?.jelveny ??
-    (partner.csakDrop
+    (partner.csakDrop && !partner.hideDropBadge
       ? kinalat.ajanlatok.find((a) => a.tipus === 'drop' && a.partner_slug === partner.slug)?.jelveny
       : null)
   // FOMO: akcio alatt (Balta 25%) athuzva a sima kedvezmeny (−10%)
