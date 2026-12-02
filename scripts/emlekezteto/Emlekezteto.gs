@@ -163,15 +163,23 @@ function level_(e, most) {
   // Ha az ejszakai szunet miatt a level mar a lejarat napjan megy ki (pl. 23:59-es
   // lejaratnal reggel 8-kor), a "Holnap lejár" nem lenne igaz: "Ma lejár"
   const maLejar = budapestiNap_(new Date(e.lejarat_iso)) === budapestiNap_(most || new Date())
+  // Ajanlatonkenti hosszabb elore jelzes (pl. Pixity: 4 nap): a hatralevo napok szama (2026-12-01)
+  const hatraNap = Math.max(1, Math.round((new Date(e.lejarat_iso).getTime() - (most || new Date()).getTime()) / 86400000))
   const targy = maLejar
     ? `Ma lejár: ${e.ajanlat} – ${e.partner}`
-    : e.napos === 2
-      ? `Még 2 napig a tiéd: ${e.ajanlat} – ${e.partner}`
-      : `Holnap lejár: ${e.ajanlat} – ${e.partner}`
+    : e.napos > 2
+      ? `Még ${hatraNap} napig a tiéd: ${e.ajanlat} – ${e.partner}`
+      : e.napos === 2
+        ? `Még 2 napig a tiéd: ${e.ajanlat} – ${e.partner}`
+        : `Holnap lejár: ${e.ajanlat} – ${e.partner}`
   const mikor = datumMondat_(e.lejarat_iso)
-  const fo = e.online
-    ? `Még nem nézted meg a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
-    : `Még nem váltottad be a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
+  const fo = e.online && e.felfedett
+    // Mar megnezett online kod (pl. Pixity kozos kod): lehet, hogy mar foglalt
+    ? `A ${e.partner} kódod (${e.ajanlat}) ${mikor} lejár.`
+    : e.online
+      ? `Még nem nézted meg a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
+      : `Még nem váltottad be a ${e.partner} kódodat (${e.ajanlat}), és ${mikor} lejár.`
+  const marFoglalt = e.online && e.felfedett ? 'Ha már foglaltál, ezt nyugodtan hagyd figyelmen kívül.' : ''
   // Helyszini (pultos) ajandek / drop: a Beváltom gomb felhasznalja a kodot (2026-12-01)
   const helyszin = e.online ? '' : 'Fontos: a beváltás gombjait csak a helyszínen nyomd meg, közvetlenül fizetés előtt, ne korábban.'
   const visszaadas = e.visszaadhato ? 'Ha mégsem mész, a Fiókodban visszaadhatod, így más kaphatja meg.' : ''
@@ -179,7 +187,9 @@ function level_(e, most) {
   const lablec = 'Ezt azért kapod, mert igényeltél egy kódot a sidequestbp.hu-n.'
 
   const szoveg = [
-    nev, '', fo, '', `Megnézem a kódom: ${e.link}`, '',
+    nev, '', fo, '',
+    ...(marFoglalt ? [marFoglalt, ''] : []),
+    `Megnézem a kódom: ${e.link}`, '',
     ...(helyszin ? [helyszin, ''] : []),
     ...(visszaadas ? [visszaadas, ''] : []),
     story, '', 'Andris', 'SideQuest', `Instagram: @side_quest.bp (${INSTAGRAM_URL})`, '', '--', lablec,
@@ -203,7 +213,7 @@ function level_(e, most) {
 <p style="margin:0 0 20px 0;"><img src="${LOGO_URL}" width="120" height="118" alt="SideQuest" style="display:block;width:120px;height:auto;border:0;"></p>
 <p style="${p}">${esc_(nev)}</p>
 <p style="${p}">${foHtml}</p>
-<p style="${p}"><a href="${esc_(e.link)}" style="display:inline-block;padding:10px 18px;background-color:${MARKA_KEK};color:${SOTETKEK};border:2px solid ${SOTETKEK};border-radius:3px;font-size:14px;font-weight:bold;text-decoration:none;">Megnézem a kódom</a></p>
+${marFoglalt ? `<p style="${p}">${esc_(marFoglalt)}</p>\n` : ''}<p style="${p}"><a href="${esc_(e.link)}" style="display:inline-block;padding:10px 18px;background-color:${MARKA_KEK};color:${SOTETKEK};border:2px solid ${SOTETKEK};border-radius:3px;font-size:14px;font-weight:bold;text-decoration:none;">Megnézem a kódom</a></p>
 ${helyszin ? `<p style="${p}">${esc_(helyszin)}</p>\n` : ''}${visszaadas ? `<p style="${p}">${esc_(visszaadas)}</p>\n` : ''}<p style="${p}">${esc_(story)}</p>
 <p style="margin:0 0 6px 0;">Andris<br>SideQuest</p>
 <p style="margin:0 0 28px 0;font-size:13px;"><a href="${INSTAGRAM_URL}" style="color:inherit;">@side_quest.bp</a></p>
