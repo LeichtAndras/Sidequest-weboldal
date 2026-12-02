@@ -564,8 +564,14 @@ create temp table pentek2 on commit drop as
   select public.egyszeri_kuldes_lista((select t from tok), 'pixity-1204', 'pixity', array['JZ74','8PP4','52YE','8BGV'], true) as v;
 create temp table regi_hivas on commit drop as
   select public.egyszeri_kuldes_lista((select t from tok), 'proba-x', 'pixity', array['JZ74','8PP4','52YE','8BGV']) as v;
-create temp table dec16 on commit drop as
-  select public.emlekezteto_kovetkezo((select t from tok), null, 50, timestamptz '2026-12-16 08:25:00 Europe/Budapest') as v;
+-- Automatikus emlekezteto dec. 16-20. kozott (a sorrend szamit: a lista egyben jelol).
+-- A 4 valodi: mar kapott (ma 08:25, emlekeztetok) -> semmi. A proba "A" (felfedett,
+-- lejarat dec. 20. 23:59:59, 4 napos szabaly): egyszer, dec. 17. 08:25-kor.
+create temp table em (nap text, v json) on commit drop;
+insert into em select '12-16', public.emlekezteto_kovetkezo((select t from tok), null, 50, timestamptz '2026-12-16 08:25:00 Europe/Budapest');
+insert into em select '12-17', public.emlekezteto_kovetkezo((select t from tok), null, 50, timestamptz '2026-12-17 08:25:00 Europe/Budapest');
+insert into em select '12-19', public.emlekezteto_kovetkezo((select t from tok), null, 50, timestamptz '2026-12-19 08:25:00 Europe/Budapest');
+insert into em select '12-20', public.emlekezteto_kovetkezo((select t from tok), null, 50, timestamptz '2026-12-20 08:25:00 Europe/Budapest');
 create temp table export on commit drop as select public.sheet_export((select sheet from tok)) as v;
 
 select json_build_object(
@@ -584,7 +590,11 @@ select json_build_object(
   'pentek', (select json_agg(json_build_object('keresztnev', x->>'keresztnev', 'lejarat', to_char((x->>'lejarat_iso')::timestamptz at time zone 'Europe/Budapest', 'MM-DD HH24:MI'))) from pentek, json_array_elements(v->'lista') x),
   'pentek_ujra_db', (select json_array_length(v->'lista') from pentek2),
   'regi_hivas_db', (select json_array_length(v->'lista') from regi_hivas),
-  'dec16_pixity_db', (select count(*) from dec16, json_array_elements(v->'lista') x where x->>'partner' = 'Pixity'),
+  'valodi_4_mar_emlekeztetve', (select count(*) from public.emlekeztetok e join public.claims c on c.id = e.igenyles_id
+                                where c.rovid_kod in ('JZ74','8PP4','52YE','8BGV') and c.offer_id = 24 and not e.teszt),
+  'automatikus_dec16_20', (select json_object_agg(nap, json_build_object(
+       'valodi_pixity', (select count(*) from json_array_elements(v->'lista') x where x->>'partner' = 'Pixity' and x->>'keresztnev' <> 'Próba'),
+       'proba_A', (select count(*) from json_array_elements(v->'lista') x where x->>'keresztnev' = 'Próba'))) from em),
   'sheet_osszesito_20', (select r from export, json_array_elements(v->'osszesito') r where r->>0 like 'FIGYELMEZTET%'),
   'sheet_pixity_lejarat', (select json_agg(r->>7) from export, json_array_elements(v->'bevaltasok') r where r->>2 = 'Pixity')
 ) as proba;
