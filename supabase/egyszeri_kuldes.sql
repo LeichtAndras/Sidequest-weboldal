@@ -1,5 +1,7 @@
 -- =====================================================================
--- Egyszeri (kezi) e-mail kampanyok naploja, 2026-12-01. MEG NEM FUTOTT:
+-- FIGYELEM (2026-12-02): az egyszeri_kuldes_lista uj (5 parameteres) valtozata a
+-- supabase/pixity_lejarat.sql-ben van; ezt a fajlt ne futtasd ujra utana.
+-- Egyszeri (kezi) e-mail kampanyok naploja, 2026-12-01. ELES 2026-12-01 19:12 (korabban: MEG NEM FUTOTT):
 -- elotte rollbackes proba (supabase/egyszeri_kuldes_proba.sql), eles csak OK utan.
 -- Utana a supabase/sheet_export.sql (Beváltások: Emlékeztető kiküldve,
 -- Web – Emlékeztetők: a kezi kuldesek is).

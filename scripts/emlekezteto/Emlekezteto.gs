@@ -412,3 +412,89 @@ function baltaCsutortokigKuldes() {
     zar.releaseLock()
   }
 }
+
+/* =====================================================================
+ * EGYSZERI KAMPANY (2026-12-04 16:00): Pixity 40%, valos hatarido (dec. 20.).
+ * Egyszer kell futtatni: pixityPentekTelepites() -> egy idozito pentek
+ * 16:00-ra (Budapest), ami a pixityPentekKuldes()-t hivja, utana torli magat.
+ * A cimzetteket a Supabase adja (egyszeri_kuldes_lista, felfedett kodra is),
+ * egyben naplozva: egy ujrafuttatas senkinek nem kuld ketszer.
+ * ===================================================================== */
+
+const PIXITY_KAMPANY = 'pixity-1204'
+const PIXITY_KODOK = ['JZ74', '8PP4', '52YE', '8BGV']
+const PIXITY_IDOPONT = '2026-12-04T16:00:00+01:00'
+
+function pixityPentekTelepites() {
+  ScriptApp.getProjectTriggers()
+    .filter((t) => t.getHandlerFunction() === 'pixityPentekKuldes')
+    .forEach((t) => ScriptApp.deleteTrigger(t))
+  ScriptApp.newTrigger('pixityPentekKuldes').timeBased().at(new Date(PIXITY_IDOPONT)).create()
+  console.log(`Időzítve: ${PIXITY_IDOPONT}`)
+}
+
+function pixityPentekLevel_(e) {
+  const nev = e.keresztnev ? `Szia ${e.keresztnev}!` : 'Szia!'
+  const targy = 'Ne felejtsd el: 40% a Pixitynél december 20-ig'
+  const fo = 'A 40%-os Pixity kódod december 20-ig használhatod foglaláskor. Ha már foglaltál, ezt nyugodtan hagyd figyelmen kívül.'
+  const story = 'Ha voltál, jelölj meg minket a storydban (@side_quest.bp), és írd oda, hogy SideQuesttel mentél. Köszi szépen! 🙏'
+  const lablec = 'Ezt azért kapod, mert igényeltél egy kódot a sidequestbp.hu-n.'
+  const szoveg = [
+    nev, '', fo, '', `Megnézem a kódom: ${e.link}`, '',
+    story, '', 'Andris', 'SideQuest', `Instagram: @side_quest.bp (${INSTAGRAM_URL})`, '', '--', lablec,
+  ].join('\n')
+  const p = 'margin:0 0 16px 0;'
+  const html = `<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${esc_(targy)}</title>
+</head>
+<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;text-align:left;">
+<div style="max-width:560px;">
+<p style="margin:0 0 20px 0;"><img src="${LOGO_URL}" width="120" height="118" alt="SideQuest" style="display:block;width:120px;height:auto;border:0;"></p>
+<p style="${p}">${esc_(nev)}</p>
+<p style="${p}">${esc_(fo)}</p>
+<p style="${p}"><a href="${esc_(e.link)}" style="display:inline-block;padding:10px 18px;background-color:${MARKA_KEK};color:${SOTETKEK};border:2px solid ${SOTETKEK};border-radius:3px;font-size:14px;font-weight:bold;text-decoration:none;">Megnézem a kódom</a></p>
+<p style="${p}">${esc_(story)}</p>
+<p style="margin:0 0 6px 0;">Andris<br>SideQuest</p>
+<p style="margin:0 0 28px 0;font-size:13px;"><a href="${INSTAGRAM_URL}" style="color:inherit;">@side_quest.bp</a></p>
+<p style="margin:0;font-size:12px;line-height:18px;color:#888888;">${esc_(lablec)}</p>
+</div>
+</body>
+</html>`
+  return { targy, szoveg, html }
+}
+
+function pixityPentekKuldes() {
+  // Az idozito egyszeri: futas utan torli magat
+  ScriptApp.getProjectTriggers()
+    .filter((t) => t.getHandlerFunction() === 'pixityPentekKuldes')
+    .forEach((t) => ScriptApp.deleteTrigger(t))
+  const zar = LockService.getScriptLock()
+  if (!zar.tryLock(30000)) throw new Error('Most fut egy másik küldés.')
+  try {
+    const valasz = rpc_('egyszeri_kuldes_lista', {
+      p_token: token_(), p_kampany: PIXITY_KAMPANY, p_partner: 'pixity', p_kodok: PIXITY_KODOK, p_felfedett_is: true,
+    })
+    if (valasz.hiba) throw new Error(`Supabase: ${valasz.hiba}`)
+    const lista = valasz.lista || []
+    let kuldve = 0
+    for (const e of lista) {
+      try {
+        const level = pixityPentekLevel_(e)
+        MailApp.sendEmail({ to: e.email, subject: level.targy, body: level.szoveg, htmlBody: level.html, name: 'SideQuest', replyTo: VALASZ_CIM })
+        kuldve++
+      } catch (hiba) {
+        console.error(`Nem sikerült elküldeni (${e.igenyles}): ${hiba}`)
+        rpc_('egyszeri_kuldes_sikertelen', { p_token: token_(), p_kampany: PIXITY_KAMPANY, p_igenyles: e.igenyles })
+      }
+    }
+    console.log(`Kampány: ${PIXITY_KAMPANY}. Elküldve: ${kuldve} / ${lista.length}.`)
+  } finally {
+    zar.releaseLock()
+  }
+}

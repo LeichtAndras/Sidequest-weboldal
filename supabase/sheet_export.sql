@@ -23,6 +23,8 @@
 -- Emlékeztető kiküldve), uj kulcs: emlekeztetok; lezart dropnal nincs keszlet.
 -- 2026-12-01: a kezi kampanyok (egyszeri_kuldesek) is latszanak; a
 -- supabase/egyszeri_kuldes.sql UTAN kell futtatni.
+-- 2026-12-02: Osszesito 20. sor: kozos kod lejarat figyelmeztetes; a
+-- supabase/pixity_lejarat.sql UTAN kell futtatni.
 -- A supabase/emlekezteto.sql UTAN kell futtatni (az emlekeztetok tabla miatt).
 -- 2026-11-30: uj kulcs osztalykeresek (ful: Osztálykérések); a supabase/
 -- osztalyprogram.sql UTAN kell futtatni.
@@ -192,6 +194,11 @@ begin
         union all
         select 19, json_build_array('Drop értesítőt kér (összesen)', null, null, null,
           (select count(*) from public.profiles where drop_notify and not tesztelo))
+        union all
+        -- 2026-12-02: kozos kodos igenyles a partner hataridejenel korabban jarna le,
+        -- vagy kozos kodos ajandek / drop partnerhatarido nelkul. 0 = rendben.
+        select 20, json_build_array('FIGYELMEZTETÉS: közös kód lejárata (0 = rendben)', null, null, null,
+          public.kozos_kod_hibak_szama())
       ) x
     ),
 
