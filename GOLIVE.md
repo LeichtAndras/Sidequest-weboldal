@@ -364,3 +364,26 @@ kezdő dátum: a push az indulás.
       `?uj=1`-gyel már törölt függvényeket hív; a push ezt is rendbe teszi.
 - [ ] Az élő oldalon kijelentkezve és belépve is végignézni: kártyák,
       popup, beváltás, drop, Kódjaim.
+
+## Marketing e-mailek (heti tippek, drop értesítő): szabály a küldés indításakor
+
+2026-12-02-én nincs olyan kód, ami heti tippet vagy drop értesítőt küldene.
+Ha a küldés elindul (Grt. 6. §, Ektv. 14/A. §):
+
+- Csak annak, akinél `profiles.marketing_opt_in = true` (heti tippek), illetve
+  `profiles.drop_notify = true` (drop értesítő). Tesztelőnek csak teszt módban.
+- Minden levélben egy kattintásos leiratkozó link (belépés nélkül működjön),
+  ami a megfelelő kapcsolót `false`-ra állítja.
+- Feladóként a SideQuest látszik (név: SideQuest, cím: sidequestbp@gmail.com
+  vagy a saját domain).
+- Osztályprogram: csak annak a tanárnak írunk, aki maga küldte be a kérést
+  (`osztalykeresek.email`). Más tanári címre az oldal nem küld.
+
+## Fizetett partnerség jelölés (Fttv. melléklet 11.)
+
+- `partners.json` `fizetoPartner: true`: a kártyán és a partner oldalon
+  „Fizetett partnerség” jelölés. Most: Padel King Savoya, Pixity,
+  Baltadobálás, Yoaron, Leonoria Kvízbox, Rage Room.
+- **Januárban:** Sugár Bowling `fizetoPartner: true` (januártól fizet).
+- `fizetettKampany: true`: a jelölés a drop oldalon és a Mai Quest helyen is.
+  Most: Padel King Savoya.

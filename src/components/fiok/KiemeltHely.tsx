@@ -13,6 +13,7 @@ import { alapAjanlat, dropAllapot, useKinalat, useSzerverIdo, type Ajanlat } fro
 import { tesztKepNelkul, tesztKiemeles, tesztKinalat } from '../../fiok/teszt'
 import { dropMatricaRejtve, szazalek } from './AjandekKartya'
 import MaiDrop from './MaiDrop'
+import FizetettCimke from '../FizetettCimke'
 import { fomoElemek, useFomo } from '../../fiok/fomo'
 import { honapNap, napPecset } from '../../fiok/datum'
 
@@ -302,6 +303,12 @@ export default function KiemeltHely() {
 
         <div className="kh-alja">
           <h3 className="kh-nev">{nev}</h3>
+          {/* Fizetett kampany (Mai Quest vagy drop a helyen): jelolve */}
+          {partner?.fizetettKampany ? (
+            <p className="fizetett-sor">
+              <FizetettCimke />
+            </p>
+          ) : null}
           {leiras ? <p className="kh-leiras">{leiras}</p> : null}
           {korlat ? <p className="drop-korlat kh-korlat">{korlat}</p> : null}
           {gomb.href ? (

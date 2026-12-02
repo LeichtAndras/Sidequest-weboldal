@@ -6,6 +6,8 @@ import Ajandek from './Ajandek'
 import Drop from './Drop'
 import Admin from './Admin'
 import Osztalyprogram from './Osztalyprogram'
+import Impresszum from './Impresszum'
+import JogiLablec from './components/JogiLablec'
 import { useUjRendszer } from './fiok/kapcsolo'
 import { beallitas } from './mozi/beallitas'
 import { slugFromPath } from './site'
@@ -21,9 +23,20 @@ type Props = {
  * a statikus oldala, igy a 404.html jon be, az pedig a fooldalt mutatja.
  */
 export default function Oldal({ utvonal }: Props) {
+  // Minden oldal aljan az Impresszum es Adatkezelés link (Ektv. 4. §)
+  return (
+    <>
+      <Tartalom utvonal={utvonal} />
+      <JogiLablec />
+    </>
+  )
+}
+
+function Tartalom({ utvonal }: Props) {
   const ut = utvonal ?? (typeof window === 'undefined' ? '/' : window.location.pathname)
   const slug = slugFromPath(ut)
   if (slug === 'fiokom') return <Fiokom />
+  if (slug === 'impresszum') return <Impresszum />
   if (slug === 'adatkezeles') return <Adatkezeles />
   // Kulon zona (osztalyfonokoknek): sehonnan nem linkeljuk, sajat fejlec
   if (slug === 'osztalyprogram') return <Osztalyprogram />

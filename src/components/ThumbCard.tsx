@@ -8,6 +8,7 @@ import { useUjRendszer } from '../fiok/kapcsolo'
 import { QrIcon, SpeechIcon, TagIcon } from './Icons'
 import { useFomo } from '../fiok/fomo'
 import { KartyaFomo } from './fiok/KartyaFomo'
+import FizetettCimke from './FizetettCimke'
 
 type Props = {
   partner: Partner
@@ -100,7 +101,15 @@ function ThumbCard({ partner, open, onToggle }: Props) {
 
         <div className="hk-arnyek" />
 
-        <span className="hk-kategoria">{cimke}</span>
+        {partner.fizetoPartner ? (
+          // Fizeto partner: a kategoria mellett "Fizetett partnerség" (Fttv. melléklet 11.)
+          <span className="hk-felso-sor">
+            <span className="hk-kategoria">{cimke}</span>
+            <FizetettCimke className="hk-fizetett" />
+          </span>
+        ) : (
+          <span className="hk-kategoria">{cimke}</span>
+        )}
 
         <KedvezmenyJelveny partner={partner} />
 

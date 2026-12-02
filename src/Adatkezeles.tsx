@@ -10,8 +10,9 @@ import Felirat from './components/Felirat'
  * (Free, Pro es Scale csomagban egyforma).
  *
  * A hatalyba lepes napja az elesites napja: ha kesobb megy elesbe, ird at.
+ * (2026-12-02: Google sor, osztalyprogram torlesi cim; a push napjara ird at.)
  */
-const HATALYOS = '2026. 11. 03.'
+const HATALYOS = '2026. 12. 02.'
 
 const EMAIL = 'sidequestbp@gmail.com'
 
@@ -230,8 +231,8 @@ export default function Adatkezeles() {
                   nevét, a tanár nevét, e-mail-címét és telefonszámát, a választott helyeket, a létszámot, a lehetséges
                   időpontokat és a megjegyzést. Ezekre azért van szükség, hogy megszervezzük a programot, és
                   felvegyük veled a kapcsolatot. Az adatokat az adatbázisunkban és egy belső Google-táblázatban
-                  tároljuk, a visszaigazolást a Gmailen keresztül küldjük. Ha szeretnéd, hogy töröljük, írj a
-                  leicht.andras@gmail.com címre.
+                  tároljuk, a visszaigazolást a Gmailen keresztül küldjük. Ha szeretnéd, hogy töröljük, írj a{' '}
+                  {EMAIL} címre.
                 </p>
                 <Jogalap>a kért program megszervezése (GDPR 6. cikk (1) b) pont).</Jogalap>
               </Fejezet>
@@ -252,7 +253,7 @@ export default function Adatkezeles() {
                     ],
                     [
                       'Google Ireland Ltd.',
-                      'A kód lejárata előtti emlékeztető e-mail kiküldése (Gmail)',
+                      'Gmail (emlékeztető és visszaigazoló e-mailek) és Google Sheets (belső nyilvántartás, osztályprogram-kérések)',
                       'EU (Írország), a cég az USA-ban is működik',
                     ],
                     ['GitHub Inc.', 'A weboldal tárhelye (GitHub Pages)', 'USA'],

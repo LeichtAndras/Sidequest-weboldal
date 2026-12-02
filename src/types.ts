@@ -43,6 +43,13 @@ export type Partner = {
   perPersonNote?: string
   /** A drop szazalekos matricaja (pl. −25%) ne latsszon sehol ennel a helynel. */
   hideDropBadge?: boolean
+  /**
+   * A partner fizet nekunk (vendegenkent / jutalek / kampanydij): a kartyan es
+   * a partner oldalon "Fizetett partnerség" jeloles (Fttv. melléklet 11.).
+   */
+  fizetoPartner?: boolean
+  /** Fizetett kampany (pl. Padel King): a jeloles a drop oldalon es a Mai Quest helyen is. */
+  fizetettKampany?: boolean
   /** A kartya kepenek alt szovege, ha nem a kategoriabol kepzett. */
   kepAlt?: string
   /** Online partnernel a foglalasi oldal, ide visz a kod mellett a gomb. */

@@ -8728,3 +8728,69 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
   line-height: 1.1;
   color: var(--sotetkek);
 }
+
+/* ----- Jogi lablec (minden oldal alja): Impresszum · Adatkezelés ----- */
+.jogi-lablec {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 1rem 1.5rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--sotetkek);
+}
+
+.jogi-lablec a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.impresszum-lista li {
+  margin-bottom: 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+/* ----- Fizetett partnerség jeloles (Fttv. melléklet 11.) ----- */
+.fizetett-cimke {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 99px;
+  background-color: #fff6d6;
+  color: var(--sotetkek);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.fizetett-sor {
+  margin: 0.35rem 0 0.25rem;
+}
+
+/* Kartya: a kategoria mellett, ugyanabban a sorban, ugyanakkora */
+.hk-felso-sor {
+  position: absolute;
+  z-index: 5;
+  top: 4.5cqw;
+  left: 4.5cqw;
+  display: flex;
+  align-items: center;
+  gap: 1.5cqw;
+}
+
+.hk-felso-sor .hk-kategoria {
+  position: static;
+}
+
+.hk-fizetett {
+  padding: 0.7cqw 2cqw;
+  border-width: 0.55cqw;
+  font-size: 2.9cqw;
+}

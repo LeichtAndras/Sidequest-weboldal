@@ -20,6 +20,12 @@ import MarkaLogo from './MarkaLogo'
 import KulsoGomb from '../KulsoGomb'
 import { FoglalasLepes, FoglalasMegjegyzes } from './DropFoglalas'
 import AjandekKartya, { dropSzazalek, fejenkentiAr } from './AjandekKartya'
+import FizetettCimke from '../FizetettCimke'
+import partnerAdat from '../../data/partners.json'
+import type { Partner } from '../../types'
+
+/** Fizetett kampanyu helyek (partners.json fizetettKampany): a drop oldalon is jelolve. */
+const FIZETETT_KAMPANY = new Set((partnerAdat as Partner[]).filter((p) => p.fizetettKampany).map((p) => p.slug))
 import { oraPercMp, useFomo } from '../../fiok/fomo'
 import { dropCelOlvasasa, dropCelTorlese, regPopupNyitasa } from '../../fiok/regPopup'
 import { valaszthat, welcomeAllapot } from '../../fiok/fiok'
@@ -222,6 +228,11 @@ export default function DropTetel({
               ) : undefined
             }
           />
+          {FIZETETT_KAMPANY.has(ajanlat.partner_slug) ? (
+            <p className="fizetett-sor">
+              <FizetettCimke />
+            </p>
+          ) : null}
           {fejenkentiAr(ajanlat.partner_slug) ? <p className="drop-ar">{fejenkentiAr(ajanlat.partner_slug)}</p> : null}
           {/* Ha a feltetelek elso sora a szoveggel kezdodik (pl. Padel King: "3 000 Ft
               kedvezmény a pályafoglalásból: ..."), a szoveg nem ismetlodik */}

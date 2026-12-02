@@ -7,6 +7,7 @@ import { ajandekMax } from '../../fiok/bevaltasKeres'
 import { hataridoNap, type Kinalat } from '../../fiok/kinalat'
 import { napokRovid, type FomoElem } from '../../fiok/fomo'
 import { dropMatricaRejtve, szazalek } from './AjandekKartya'
+import FizetettCimke from '../FizetettCimke'
 import { kartyahozGorget } from '../../fiok/kartyahoz'
 import { FomoPecset, IdoSzalagElem, KeszletSzalag, LimitaltJelveny, MaIgenyelt } from './Fomo'
 
@@ -174,6 +175,11 @@ function MaiDropKartya({ elem, kinalat, most }: { elem: FomoElem; kinalat: Kinal
           <h3 className="kh-nev">{a.partner}</h3>
           <LimitaltJelveny />
         </div>
+        {p?.fizetettKampany ? (
+          <p className="fizetett-sor">
+            <FizetettCimke />
+          </p>
+        ) : null}
         <p className="kh-leiras">{leiras}</p>
         <MaIgenyelt ajanlat={a} />
         {gomb.href ? (

@@ -24,6 +24,10 @@
     "cim": "Admin | SideQuest Budapest",
     "leiras": "SideQuest admin."
   },
+  "/impresszum/": {
+    "cim": "Impresszum | SideQuest Budapest",
+    "leiras": "A SideQuest Budapest szolgáltatói adatai: szolgáltató, székhely, elérhetőség, nyilvántartási szám, adószám, tárhelyszolgáltató."
+  },
   "/osztalyprogram/": {
     "cim": "Osztályprogram és osztálykirándulás Budapest | SideQuest",
     "leiras": "Osztályprogramok Budapesten kedvezménnyel: paintball, padel, mozi, bowling, baltadobálás, rage room, kvízjáték. Mi szervezzük, az osztály a helyszínen fizet."

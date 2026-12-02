@@ -220,6 +220,7 @@ const SAJAT_OLDALAK = [
   { utvonal: '/ajandek/', noindex: true },
   { utvonal: '/fiokom/', noindex: true },
   { utvonal: '/adatkezeles/', noindex: true },
+  { utvonal: '/impresszum/', noindex: false },
   { utvonal: '/admin/', noindex: true },
   // Osztalyprogram (osztalyfonokoknek): indexelheto, de az oldalon sehonnan nem linkeljuk
   { utvonal: '/osztalyprogram/', noindex: false },
@@ -244,6 +245,7 @@ const cimek = [
   `${SITE_URL}/`,
   `${SITE_URL}/drop/`,
   `${SITE_URL}/osztalyprogram/`,
+  `${SITE_URL}/impresszum/`,
   ...(moziAktiv ? [`${SITE_URL}/mozi/`] : []),
   ...partners.map((partner) => `${SITE_URL}/${partner.slug}/`),
 ]

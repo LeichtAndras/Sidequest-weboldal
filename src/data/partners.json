@@ -178,6 +178,7 @@
   {
     "name": "Baltadobálás",
     "slug": "baltadobalas",
+    "fizetoPartner": true,
     "sorrend": 1,
     "addedDate": "",
     "discount": "10%",
@@ -212,6 +213,7 @@
   {
     "name": "Leonoria Kvízbox",
     "slug": "leonoria-kvizbox",
+    "fizetoPartner": true,
     "sorrend": 8,
     "addedDate": "",
     "discount": "10%",
@@ -277,6 +279,7 @@
   {
     "name": "Pixity",
     "slug": "pixity",
+    "fizetoPartner": true,
     "sorrend": 2,
     "addedDate": "",
     "discount": "10%",
@@ -310,6 +313,7 @@
   {
     "name": "Yoáron",
     "slug": "yoaron",
+    "fizetoPartner": true,
     "sorrend": 10,
     "addedDate": "2026-10-07",
     "discount": "10%",
@@ -344,6 +348,7 @@
   {
     "name": "Rage Room Budapest",
     "slug": "rage-room-budapest",
+    "fizetoPartner": true,
     "sorrend": 5,
     "addedDate": "2026-10-07",
     "discount": "10%",
@@ -379,6 +384,8 @@
   {
     "name": "Padel King Savoya",
     "slug": "padel-king-savoya",
+    "fizetoPartner": true,
+    "fizetettKampany": true,
     "sorrend": 3,
     "addedDate": "2026-11-27",
     "discount": "25%",
