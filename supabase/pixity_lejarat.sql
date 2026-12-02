@@ -9,9 +9,12 @@
 --      (2026-12-20 23:59:59). A helyuk tovabbra sem ker vissza a keszletbe
 --      (felfedett online kod, supabase/pixity_keszlet_emlekezteto.sql).
 --   2. Szabaly a jovore: kozos kodos (offers.kozos_kod) ajandeknal es dropnal
---      az igenyles lejarata soha nem korabbi, mint a partner valodi hatarideje
---      (offers.bevalthato_ig): trigger a claims tablan (beszuras es lejarat
---      modositas). Igy az emlekezteto is csak valos hataridot irhat.
+--      a FELFEDETT kodu igenyles lejarata soha nem korabbi, mint a partner
+--      valodi hatarideje (offers.bevalthato_ig). Felfedeskor a lejarat erre all
+--      (trigger a claims tablan: beszuras, lejarat vagy felfedve modositas).
+--      A fel nem fedett igenyles a sajat ablakaval el (pl. 7 nap), es lejarat
+--      utan ugyanugy visszaker a keszletbe. Igy az emlekezteto is csak valos
+--      hataridot irhat.
 --   3. Figyelmeztetes: kozos_kod_hibak_szama() (Sheet Osszesito 20. sor) es
 --      kozos_kod_hibak() (lista): kozos kodos ajandek / drop partnerhatarido
 --      nelkul, vagy olyan igenyles, ami a partner hatarideje elott jarna le.
@@ -28,6 +31,7 @@ where o.id = c.offer_id
   and o.nev = 'pixity-welcome-2026-11'
   and o.bevalthato_ig is not null
   and c.visszaadva is null
+  and c.felfedve is not null
   and c.lejarat < o.bevalthato_ig;
 
 -- 2. Szabaly: kozos kodos ajandek / drop lejarata >= a partner hatarideje
@@ -41,8 +45,10 @@ declare
   v_o public.offers%rowtype;
 begin
   select * into v_o from public.offers where id = new.offer_id;
+  -- Csak a felfedett kodnal: felfedeskor (vagy kesobb) a lejarat a partner hatarideje
   if found and v_o.kozos_kod is not null and v_o.tipus in ('welcome', 'drop')
-     and v_o.bevalthato_ig is not null and new.lejarat < v_o.bevalthato_ig then
+     and v_o.bevalthato_ig is not null and new.felfedve is not null
+     and new.lejarat < v_o.bevalthato_ig then
     new.lejarat := v_o.bevalthato_ig;
   end if;
   return new;
@@ -50,7 +56,7 @@ end;
 $$;
 drop trigger if exists claims_kozos_kod_lejarat on public.claims;
 create trigger claims_kozos_kod_lejarat
-  before insert or update of lejarat on public.claims
+  before insert or update of lejarat, felfedve on public.claims
   for each row execute function public.claims_kozos_kod_lejarat();
 
 -- 3. Figyelmeztetes (csak olvas)
@@ -65,10 +71,10 @@ as $$
   from public.offers o
   where o.kozos_kod is not null and o.tipus in ('welcome', 'drop') and o.aktiv and o.bevalthato_ig is null
   union all
-  select o.id, o.nev, 'igenyles a partner hatarideje elott jar le', count(*)
+  select o.id, o.nev, 'felfedett kod a partner hatarideje elott jar le', count(*)
   from public.offers o join public.claims c on c.offer_id = o.id
   where o.kozos_kod is not null and o.tipus in ('welcome', 'drop') and o.bevalthato_ig is not null
-    and c.visszaadva is null and c.lejarat > now() and c.lejarat < o.bevalthato_ig
+    and c.visszaadva is null and c.felfedve is not null and c.lejarat > now() and c.lejarat < o.bevalthato_ig
   group by o.id, o.nev
 $$;
 revoke execute on function public.kozos_kod_hibak() from public, anon, authenticated;

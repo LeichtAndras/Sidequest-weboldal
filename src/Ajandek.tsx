@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { kozosKodSzoveg } from './fiok/kozosKod'
 import { gorgetesZarolasa } from './fiok/gorgetesZar'
 import { createPortal } from 'react-dom'
 import RejtettKod from './components/fiok/RejtettKod'
@@ -685,7 +686,10 @@ function ajandekInfo(a: Ajanlat): string {
   const reszek: string[] = []
   if (vanKorlat(a)) reszek.push(korlatMondat(a))
   if (a.feltetel) reszek.push(a.feltetel)
-  if (!vanKorlat(a) && a.bevalthato_ig) {
+  // Kozos kodnal (Pixity): a hely 7 napig, a felfedett kod a partner hataridejeig
+  const kozos = kozosKodSzoveg(a, false)
+  if (kozos) reszek.push(kozos)
+  else if (!vanKorlat(a) && a.bevalthato_ig) {
     reszek.push(`Az igényléstől ${a.ervenyes_nap} napod van felhasználni, legkésőbb ${hataridoNap(a.bevalthato_ig)}-ig.`)
   }
   return reszek.join(' ')

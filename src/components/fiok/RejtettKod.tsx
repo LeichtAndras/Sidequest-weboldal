@@ -4,6 +4,8 @@ import { FiokHiba, kodFelfedese, type Igenyles } from '../../fiok/fiok'
 import { kattintasNaplo } from '../../fiok/kattintas'
 import { partnerek } from './BevaltasFolyamat'
 import { KodMasolo } from './Kodjaim'
+import { useKinalat } from '../../fiok/kinalat'
+import { kozosKodSzoveg } from '../../fiok/kozosKod'
 
 const NAP = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: 'short', day: 'numeric' })
 const HETNAP = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', weekday: 'long' })
@@ -33,6 +35,9 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
   const [kerdes, setKerdes] = useState(false)
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
+  const kinalat = useKinalat()
+  // Kozos kodos ajanlat (Pixity): a 7 napos ablak es a partner hatarideje (kulonben a regi szoveg)
+  const ajanlat = kinalat?.ajanlatok.find((a) => a.id === igenyles.offer_id) ?? null
   const kod = igenyles.kod
   if (!kod) return null
   const slug = igenyles.partner_slug
@@ -52,7 +57,9 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
             </svg>
           </a>
         ) : null}
-        <p className="rk-sor">Foglaláskor írd be a kódot. Érvényes: {lejarat}-ig.</p>
+        <p className="rk-sor">
+          Foglaláskor írd be a kódot. {kozosKodSzoveg(ajanlat, true) ?? `Érvényes: ${lejarat}-ig.`}
+        </p>
       </div>
     )
   }
@@ -73,7 +80,7 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
     return (
       <div className="rk rk-kerdes" role="group" aria-label="A kód megnyitása">
         <p className="rk-kerdes-szoveg">
-          Ha megnézed a kódot, már nem tudod visszaadni. Érvényes: {lejarat}-ig.
+          Ha megnézed a kódot, már nem tudod visszaadni. {kozosKodSzoveg(ajanlat, false) ?? `Érvényes: ${lejarat}-ig.`}
         </p>
         <div className="rk-kerdes-gombok">
           <button type="button" className="tn-kapszula bev-gomb rk-gomb" onClick={() => void megnezem()} disabled={dolgozik}>
@@ -105,6 +112,7 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
       <button type="button" className="tn-kapszula bev-gomb rk-gomb" onClick={() => setKerdes(true)}>
         <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">Mutasd a kódom</span>
       </button>
+      {kozosKodSzoveg(ajanlat, false) ? <p className="rk-sor">{kozosKodSzoveg(ajanlat, false)}</p> : null}
     </div>
   )
 }

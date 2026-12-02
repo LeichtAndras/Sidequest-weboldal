@@ -13,9 +13,12 @@ begin;
 --      (2026-12-20 23:59:59). A helyuk tovabbra sem ker vissza a keszletbe
 --      (felfedett online kod, supabase/pixity_keszlet_emlekezteto.sql).
 --   2. Szabaly a jovore: kozos kodos (offers.kozos_kod) ajandeknal es dropnal
---      az igenyles lejarata soha nem korabbi, mint a partner valodi hatarideje
---      (offers.bevalthato_ig): trigger a claims tablan (beszuras es lejarat
---      modositas). Igy az emlekezteto is csak valos hataridot irhat.
+--      a FELFEDETT kodu igenyles lejarata soha nem korabbi, mint a partner
+--      valodi hatarideje (offers.bevalthato_ig). Felfedeskor a lejarat erre all
+--      (trigger a claims tablan: beszuras, lejarat vagy felfedve modositas).
+--      A fel nem fedett igenyles a sajat ablakaval el (pl. 7 nap), es lejarat
+--      utan ugyanugy visszaker a keszletbe. Igy az emlekezteto is csak valos
+--      hataridot irhat.
 --   3. Figyelmeztetes: kozos_kod_hibak_szama() (Sheet Osszesito 20. sor) es
 --      kozos_kod_hibak() (lista): kozos kodos ajandek / drop partnerhatarido
 --      nelkul, vagy olyan igenyles, ami a partner hatarideje elott jarna le.
@@ -32,6 +35,7 @@ where o.id = c.offer_id
   and o.nev = 'pixity-welcome-2026-11'
   and o.bevalthato_ig is not null
   and c.visszaadva is null
+  and c.felfedve is not null
   and c.lejarat < o.bevalthato_ig;
 
 -- 2. Szabaly: kozos kodos ajandek / drop lejarata >= a partner hatarideje
@@ -45,8 +49,10 @@ declare
   v_o public.offers%rowtype;
 begin
   select * into v_o from public.offers where id = new.offer_id;
+  -- Csak a felfedett kodnal: felfedeskor (vagy kesobb) a lejarat a partner hatarideje
   if found and v_o.kozos_kod is not null and v_o.tipus in ('welcome', 'drop')
-     and v_o.bevalthato_ig is not null and new.lejarat < v_o.bevalthato_ig then
+     and v_o.bevalthato_ig is not null and new.felfedve is not null
+     and new.lejarat < v_o.bevalthato_ig then
     new.lejarat := v_o.bevalthato_ig;
   end if;
   return new;
@@ -54,7 +60,7 @@ end;
 $$;
 drop trigger if exists claims_kozos_kod_lejarat on public.claims;
 create trigger claims_kozos_kod_lejarat
-  before insert or update of lejarat on public.claims
+  before insert or update of lejarat, felfedve on public.claims
   for each row execute function public.claims_kozos_kod_lejarat();
 
 -- 3. Figyelmeztetes (csak olvas)
@@ -69,10 +75,10 @@ as $$
   from public.offers o
   where o.kozos_kod is not null and o.tipus in ('welcome', 'drop') and o.aktiv and o.bevalthato_ig is null
   union all
-  select o.id, o.nev, 'igenyles a partner hatarideje elott jar le', count(*)
+  select o.id, o.nev, 'felfedett kod a partner hatarideje elott jar le', count(*)
   from public.offers o join public.claims c on c.offer_id = o.id
   where o.kozos_kod is not null and o.tipus in ('welcome', 'drop') and o.bevalthato_ig is not null
-    and c.visszaadva is null and c.lejarat > now() and c.lejarat < o.bevalthato_ig
+    and c.visszaadva is null and c.felfedve is not null and c.lejarat > now() and c.lejarat < o.bevalthato_ig
   group by o.id, o.nev
 $$;
 revoke execute on function public.kozos_kod_hibak() from public, anon, authenticated;
@@ -527,17 +533,28 @@ insert into auth.users (id, instance_id, aud, role, email, created_at, updated_a
 select uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'proba-' || left(uid::text, 8) || '@example.com', now(), now() from t;
 insert into public.profiles (id, first_name, age_16_confirmed_at, privacy_accepted_at)
 select uid, 'Próba', now(), now() from t on conflict (id) do update set first_name = excluded.first_name;
--- Trigger: kozos kodos (Pixity 24) 7 napos lejarattal -> a partner hatarideje; helyszini (Balta 25) marad
-create temp table trig on commit drop as
-with k as (
+
+create temp table elotte on commit drop as select public.ajanlat_felhasznalt(24) as felh;
+
+-- Kozos kod (Pixity 24): A = fel nem fedett, 7 nap; B = fel nem fedett, lejart; H = helyszini (Balta 25), 7 nap
+create temp table pr on commit drop as
+with a as (
   insert into public.claims (user_id, offer_id, partner_slug, tipus, szoveg, lejarat, kod)
-  select uid, 24, 'pixity', 'welcome', 'PROBA', now() + interval '7 days', 'PROBA' from t returning offer_id, lejarat
+  select uid, 24, 'pixity', 'welcome', 'PROBA-A', now() + interval '7 days', 'PROBA' from t returning id, lejarat
+), b as (
+  insert into public.claims (user_id, offer_id, partner_slug, tipus, szoveg, igenyelve, lejarat, kod)
+  select uid, 24, 'pixity', 'welcome', 'PROBA-B', now() - interval '8 days', now() - interval '1 hour', 'PROBA' from t returning id
 ), h as (
   insert into public.claims (user_id, offer_id, partner_slug, tipus, szoveg, lejarat)
-  select uid, 25, 'baltadobalas', 'welcome', 'PROBA', now() + interval '7 days' from t returning offer_id, lejarat
+  select uid, 25, 'baltadobalas', 'welcome', 'PROBA-H', now() + interval '7 days' from t returning id, lejarat
 )
-select (select to_char(lejarat at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI') from k) as kozos,
-       (select (lejarat - now()) > interval '6 days 23 hours' and (lejarat - now()) < interval '7 days 1 hour' from h) as helyszini_valtozatlan;
+select (select id from a) as a_id, (select lejarat from a) as a_lejarat_beszuraskor,
+       (select id from b) as b_id, (select id from h) as h_id, (select lejarat from h) as h_lejarat;
+create temp table kozben on commit drop as select public.ajanlat_felhasznalt(24) as felh;
+-- A felfedese (ugyanugy, mint a kod_felfedese: felfedve = now())
+update public.claims set felfedve = now() where id = (select a_id from pr);
+-- H: a helyszini ajanlatnal a felfedve nem szamit (nincs kozos kod)
+update public.claims set felfedve = now() where id = (select h_id from pr);
 
 create temp table tok on commit drop as
   select public.export_token_uj('emlekezteto') as t, public.export_token_uj('proba-sheet') as sheet;
@@ -545,7 +562,6 @@ create temp table pentek on commit drop as
   select public.egyszeri_kuldes_lista((select t from tok), 'pixity-1204', 'pixity', array['JZ74','8PP4','52YE','8BGV'], true) as v;
 create temp table pentek2 on commit drop as
   select public.egyszeri_kuldes_lista((select t from tok), 'pixity-1204', 'pixity', array['JZ74','8PP4','52YE','8BGV'], true) as v;
--- Regi hivas (4 parameter): a felfedett kod nem kerul bele, mint eddig (a Balta szkript igy hivja)
 create temp table regi_hivas on commit drop as
   select public.egyszeri_kuldes_lista((select t from tok), 'proba-x', 'pixity', array['JZ74','8PP4','52YE','8BGV']) as v;
 create temp table dec16 on commit drop as
@@ -553,15 +569,19 @@ create temp table dec16 on commit drop as
 create temp table export on commit drop as select public.sheet_export((select sheet from tok)) as v;
 
 select json_build_object(
-  'pixity_lejaratok', (select json_agg(to_char(c.lejarat at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI') order by c.igenyelve)
+  'valodi_4_lejarat', (select json_agg(to_char(c.lejarat at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI') order by c.igenyelve)
                        from public.claims c where c.offer_id = 24 and c.rovid_kod in ('JZ74','8PP4','52YE','8BGV')),
   'pixity_szabad', (select public.ajanlat_szabad(24)),
-  'trigger_kozos_kod', (select kozos from trig),
-  'trigger_helyszini_valtozatlan', (select helyszini_valtozatlan from trig),
+  'trigger', json_build_object(
+     'A_felfedetlen_beszuraskor_7_nap', (select (a_lejarat_beszuraskor - now()) between interval '6 days 23 hours' and interval '7 days 1 hour' from pr),
+     'A_felfedes_utan', (select to_char(lejarat at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI') from public.claims where id = (select a_id from pr)),
+     'B_lejart_felfedetlen_lejarat_valtozatlan', (select lejarat < now() from public.claims where id = (select b_id from pr)),
+     'H_helyszini_valtozatlan', (select c.lejarat = pr.h_lejarat from public.claims c, pr where c.id = pr.h_id)),
+  'felhasznalt_24', json_build_object('elotte', (select felh from elotte), 'A_es_B_utan', (select felh from kozben),
+     'magyarazat', 'A (aktiv) +1, B (lejart, fel nem fedett) +0: visszament a keszletbe'),
   'figyelmeztetes', public.kozos_kod_hibak_szama(),
-  'figyelmeztetes_lista', (select json_agg(row_to_json(h)) from public.kozos_kod_hibak() h),
   'pentek_db', (select json_array_length(v->'lista') from pentek),
-  'pentek', (select json_agg(json_build_object('keresztnev', x->>'keresztnev', 'lejarat', to_char((x->>'lejarat_iso')::timestamptz at time zone 'Europe/Budapest', 'MM-DD HH24:MI'), 'link', left(x->>'link', 40))) from pentek, json_array_elements(v->'lista') x),
+  'pentek', (select json_agg(json_build_object('keresztnev', x->>'keresztnev', 'lejarat', to_char((x->>'lejarat_iso')::timestamptz at time zone 'Europe/Budapest', 'MM-DD HH24:MI'))) from pentek, json_array_elements(v->'lista') x),
   'pentek_ujra_db', (select json_array_length(v->'lista') from pentek2),
   'regi_hivas_db', (select json_array_length(v->'lista') from regi_hivas),
   'dec16_pixity_db', (select count(*) from dec16, json_array_elements(v->'lista') x where x->>'partner' = 'Pixity'),

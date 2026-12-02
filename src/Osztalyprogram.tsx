@@ -38,7 +38,7 @@ const CSOPORTOK: { id: Hely['group']; cim: string }[] = [
   { id: 'fel', cim: 'Fél osztálynak vagy két körben' },
 ]
 const AJANLJATOK = 'Még nem tudjuk – ajánljatok'
-const KAPCSOLAT_EMAIL = 'leicht.andras@gmail.com'
+const KAPCSOLAT_EMAIL = 'sidequestbp@gmail.com'
 const KAPCSOLAT_TEL = '+36 20 333 5751'
 const KAPCSOLAT_TEL_LINK = '+36203335751'
 const SULI_KULCS = 'sq-suli'

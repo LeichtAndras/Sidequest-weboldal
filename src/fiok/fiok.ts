@@ -518,6 +518,8 @@ export async function kodFelfedese(igenyles: string) {
   if (v?.statusz !== 'ok') throw new FiokHiba('Nem sikerült megnyitni a kódot. Próbáld újra.')
   const felfedve = v.felfedve ?? new Date().toISOString()
   beallit({ igenylesek: (allapot.igenylesek ?? []).map((c) => (c.id === igenyles ? { ...c, felfedve } : c)) })
+  // Kozos kodnal a szerver felfedeskor a lejaratot is atallitja (pixity_lejarat.sql): ujratoltes
+  void igenylesekBetoltese()
 }
 
 /**
