@@ -514,7 +514,7 @@ const BALTA2_KODOK = ['RTVZ', 'UMEX', 'XG78', 'K4KN', 'ECKR', 'K43J', 'N9F8', 'E
 function baltaHosszabbitasLevel_(e) {
   const nev = e.keresztnev ? `Szia ${e.keresztnev}!` : 'Szia!'
   const targy = 'Jövő héten is beválthatod az 50%-os Baltadobálás ajándékod'
-  const fo = 'Jó hír: az 50%-os Baltadobálás ajándékodat jövő héten, december 7. és 10. között (hétfőtől csütörtökig) is beválthatod. Ma, csütörtökön is mehetsz még.'
+  const fo = 'Jó hír: az 50%-os Baltadobálás ajándékodat jövő héten, december 7. és 10. között (hétfőtől csütörtökig) is beválthatod.'
   const lepesek = [
     `Foglalj időpontot a Baltadobálás oldalán: ${BALTA_FOGLALAS}`,
     'A helyszínen, fizetés előtt nyisd meg a sidequestbp.hu-n a Fiókom oldalt, nyomd meg a Beváltom a pultnál gombot, majd A pultnál vagyok, mutasd gombot.',
