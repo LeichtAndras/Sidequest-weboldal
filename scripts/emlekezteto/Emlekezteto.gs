@@ -436,7 +436,7 @@ function pixityPentekTelepites() {
 function pixityPentekLevel_(e) {
   const nev = e.keresztnev ? `Szia ${e.keresztnev}!` : 'Szia!'
   const targy = 'Ne felejtsd el: 40% a Pixitynél december 20-ig'
-  const fo = 'A 40%-os Pixity kódod december 20-ig használhatod foglaláskor. Ha már foglaltál, ezt nyugodtan hagyd figyelmen kívül.'
+  const fo = 'A 40%-os Pixity kódodat december 20-ig használhatod foglaláskor. Ha már foglaltál, ezt nyugodtan hagyd figyelmen kívül.'
   const story = 'Ha voltál, jelölj meg minket a storydban (@side_quest.bp), és írd oda, hogy SideQuesttel mentél. Köszi szépen! 🙏'
   const lablec = 'Ezt azért kapod, mert igényeltél egy kódot a sidequestbp.hu-n.'
   const szoveg = [
