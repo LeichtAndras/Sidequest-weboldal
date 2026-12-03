@@ -10,9 +10,9 @@ import Felirat from './components/Felirat'
  * (Free, Pro es Scale csomagban egyforma).
  *
  * A hatalyba lepes napja az elesites napja: ha kesobb megy elesbe, ird at.
- * (2026-12-02: Google sor, osztalyprogram torlesi cim; a push napjara ird at.)
+ * (2026-12-03: Google sor, osztalyprogram torlesi cim; elesites napja.)
  */
-const HATALYOS = '2026. 12. 02.'
+const HATALYOS = '2026. 12. 03.'
 
 const EMAIL = 'sidequestbp@gmail.com'
 
