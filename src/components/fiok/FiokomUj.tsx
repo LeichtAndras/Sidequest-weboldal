@@ -5,7 +5,7 @@ import Kodjaim, { Visszaadas } from './Kodjaim'
 import RejtettKod from './RejtettKod'
 import AjandekFoglalas from './AjandekFoglalas'
 import DropErtesites from './DropErtesites'
-import { bevalthatoMost, korlatMondat, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
+import { bevalthatoMost, korlatMondat, mikorFelulir, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { legnagyobbSzazalek, szazalek } from './AjandekKartya'
 import KodJegy from './KodJegy'
 import { nevFormazas } from '../../fiok/nev'
@@ -56,6 +56,9 @@ function NapkorlatFomo({ a, most }: { a: Ajanlat; most: number }) {
     )
   }
   if (ig !== null && most <= ig) {
+    // Kezzel megadott ablak (pl. ket kulon het): a darabszam felrevezetne; a pontos
+    // szoveget a korlat sor (korlatMondat) mar kiirja, itt nem ismeteljuk
+    if (mikorFelulir(a)) return null
     const napok = naptariNapok(ig, most)
     // Az utolso napon a felso "MA LEJÁR" sav es a visszaszamlalas mar elmondja
     return napok <= 0 ? null : (

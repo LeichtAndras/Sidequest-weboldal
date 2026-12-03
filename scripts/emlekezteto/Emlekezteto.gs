@@ -498,3 +498,100 @@ function pixityPentekKuldes() {
     zar.releaseLock()
   }
 }
+
+/* =====================================================================
+ * EGYSZERI KAMPANY (2026-12-03): Baltadobálás 50% meghosszabbitva
+ * (dec. 7-10. is, hetfotol csutortokig). Egyszer kell futtatni, MA, a
+ * supabase/balta_hosszabbitas.sql UTAN: baltaHosszabbitasKuldes(). A
+ * cimzetteket a Supabase adja (egyszeri_kuldes_lista): csak a meg ervenyes,
+ * be nem valtott, vissza nem adott igenylesek, egyben naplozva, igy egy
+ * ujrafuttatas senkinek nem kuld ketszer, es automatikus emlekezteto sem megy.
+ * ===================================================================== */
+
+const BALTA2_KAMPANY = 'balta-1203'
+const BALTA2_KODOK = ['RTVZ', 'UMEX', 'XG78', 'K4KN', 'ECKR', 'K43J', 'N9F8', 'EQDV']
+
+function baltaHosszabbitasLevel_(e) {
+  const nev = e.keresztnev ? `Szia ${e.keresztnev}!` : 'Szia!'
+  const targy = 'Jövő héten is beválthatod az 50%-os Baltadobálás ajándékod'
+  const fo = 'Jó hír: az 50%-os Baltadobálás ajándékodat jövő héten, december 7. és 10. között (hétfőtől csütörtökig) is beválthatod. Ma, csütörtökön is mehetsz még.'
+  const lepesek = [
+    `Foglalj időpontot a Baltadobálás oldalán: ${BALTA_FOGLALAS}`,
+    'A helyszínen, fizetés előtt nyisd meg a sidequestbp.hu-n a Fiókom oldalt, nyomd meg a Beváltom a pultnál gombot, majd A pultnál vagyok, mutasd gombot.',
+    'Mutasd meg a felugró képernyőt a pénztárnál.',
+  ]
+  const foglalas = 'Online legalább 24 órával előtte foglalj, aznapra telefonon.'
+  const fontos = 'Fontos: ezeket a gombokat csak a helyszínen nyomd meg, közvetlenül fizetés előtt. A megerősítéssel az ajándék felhasználódik, és a képernyő 5 percig érvényes.'
+  const vissza = 'Ha mégsem jutsz el, add vissza az ajándékot a Fiókom oldalon, hogy más is használhassa.'
+  const lablec = 'Ezt azért kapod, mert igényeltél egy kódot a sidequestbp.hu-n.'
+
+  const szoveg = [
+    nev, '', fo, '', 'Így működik:',
+    ...lepesek.map((l, i) => `${i + 1}. ${l}`), '',
+    foglalas, '', fontos, '', vissza, '',
+    'Andris', 'SideQuest', `Instagram: @side_quest.bp (${INSTAGRAM_URL})`, '', '--', lablec,
+  ].join('\n')
+
+  const p = 'margin:0 0 16px 0;'
+  const lepesHtml = [
+    `Foglalj időpontot a Baltadobálás oldalán: <a href="${BALTA_FOGLALAS}" style="color:inherit;">${esc_(BALTA_FOGLALAS)}</a>`,
+    esc_(lepesek[1]),
+    esc_(lepesek[2]),
+  ]
+  const html = `<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${esc_(targy)}</title>
+</head>
+<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;text-align:left;">
+<div style="max-width:560px;">
+<p style="margin:0 0 20px 0;"><img src="${LOGO_URL}" width="120" height="118" alt="SideQuest" style="display:block;width:120px;height:auto;border:0;"></p>
+<p style="${p}">${esc_(nev)}</p>
+<p style="${p}">${esc_(fo)}</p>
+<p style="margin:0 0 6px 0;">Így működik:</p>
+<ol style="margin:0 0 16px 0;padding-left:22px;">
+${lepesHtml.map((l) => `<li style="margin:0 0 6px 0;">${l}</li>`).join('\n')}
+</ol>
+<p style="${p}">${esc_(foglalas)}</p>
+<p style="${p}">${esc_(fontos)}</p>
+<p style="${p}">${esc_(vissza)}</p>
+<p style="margin:0 0 6px 0;">Andris<br>SideQuest</p>
+<p style="margin:0 0 28px 0;font-size:13px;"><a href="${INSTAGRAM_URL}" style="color:inherit;">@side_quest.bp</a></p>
+<p style="margin:0;font-size:12px;line-height:18px;color:#888888;">${esc_(lablec)}</p>
+</div>
+</body>
+</html>`
+  return { targy, szoveg, html }
+}
+
+function baltaHosszabbitasKuldes() {
+  const ora = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Budapest', hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
+  if (ora < 8 || ora >= 22) throw new Error('Éjjel (22:00-8:00) nem küldünk.')
+  const zar = LockService.getScriptLock()
+  if (!zar.tryLock(30000)) throw new Error('Most fut egy másik küldés, próbáld újra egy perc múlva.')
+  try {
+    const valasz = rpc_('egyszeri_kuldes_lista', {
+      p_token: token_(), p_kampany: BALTA2_KAMPANY, p_partner: 'baltadobalas', p_kodok: BALTA2_KODOK,
+    })
+    if (valasz.hiba) throw new Error(`Supabase: ${valasz.hiba}`)
+    const lista = valasz.lista || []
+    let kuldve = 0
+    for (const e of lista) {
+      try {
+        const level = baltaHosszabbitasLevel_(e)
+        MailApp.sendEmail({ to: e.email, subject: level.targy, body: level.szoveg, htmlBody: level.html, name: 'SideQuest', replyTo: VALASZ_CIM })
+        kuldve++
+      } catch (hiba) {
+        console.error(`Nem sikerült elküldeni (${e.igenyles}): ${hiba}`)
+        rpc_('egyszeri_kuldes_sikertelen', { p_token: token_(), p_kampany: BALTA2_KAMPANY, p_igenyles: e.igenyles })
+      }
+    }
+    console.log(`Kampány: ${BALTA2_KAMPANY}. Elküldve: ${kuldve} / ${lista.length}. Napi keretből maradt: ${MailApp.getRemainingDailyQuota()}`)
+  } finally {
+    zar.releaseLock()
+  }
+}

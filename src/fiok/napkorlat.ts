@@ -1,5 +1,6 @@
 import type { Ajanlat } from './kinalat'
 import { honapNap } from './datum'
+import mikorAdat from '../data/ajanlat-mikor.json'
 
 /**
  * Napkorlatos ajanlatok (pl. a Baltadobalas drop: csak hetfotol csutortokig,
@@ -53,7 +54,18 @@ function ablakResz(a: Pick<Ajanlat, 'bevalthato_tol' | 'bevalthato_ig'>): string
   return a.bevalthato_ig ? `${tol} és ${honapNap(Date.parse(a.bevalthato_ig))} között` : `${tol} után`
 }
 
-type Korlatos = Pick<Ajanlat, 'napok' | 'bevalthato_tol' | 'bevalthato_ig'>
+type Korlatos = Pick<Ajanlat, 'napok' | 'bevalthato_tol' | 'bevalthato_ig'> & { id?: number }
+
+/**
+ * Kezzel megadott "mikor valthato be" szoveg (src/data/ajanlat-mikor.json),
+ * ha a szamolt nem pontos (pl. Baltadobálás 50%: dec. 3-ig es dec. 7-10.,
+ * kozte hetvege nelkul). Null: a szamolt szoveg marad.
+ */
+export function mikorFelulir(a: { id?: number } | null | undefined): string | null {
+  if (a?.id === undefined) return null
+  const t = (mikorAdat as Record<string, string>)[String(a.id)]
+  return t?.trim() || null
+}
 
 /** Mikor: "hétfőtől csütörtökig" / "nov. 30. és dec. 3. között". */
 function mikor(a: Korlatos): string {
@@ -66,6 +78,8 @@ function mikor(a: Korlatos): string {
  * (nov. 30. és dec. 3. között). Pénteken és hétvégén nem érvényes."
  */
 export function korlatMondat(a: Korlatos, eleje = 'Csak'): string {
+  const felul = mikorFelulir(a)
+  if (felul) return felul
   const n = napok(a)
   const ablak = ablakResz(a)
   if (!n) return `${eleje} ${ablak} váltható be.`
@@ -74,6 +88,8 @@ export function korlatMondat(a: Korlatos, eleje = 'Csak'): string {
 
 /** Egy mondatban, a tartomannyal: "Hétfőtől csütörtökig váltható be (nov. 30. és dec. 3. között)." */
 export function korlatRovid(a: Korlatos): string {
+  const felul = mikorFelulir(a)
+  if (felul) return felul
   const n = napok(a)
   const ablak = ablakResz(a)
   const nap = n ? nagy(napResz(n)) : 'Csak'
@@ -85,6 +101,8 @@ export const pipaSzoveg = (a: Korlatos) => `Értem, csak ${mikor(a)} tudom bevá
 
 /** Kódjaim sor: "Hétfőtől csütörtökig, nov. 30. és dec. 3. között" */
 export function ervenyesNapok(a: Korlatos): string {
+  const felul = mikorFelulir(a)
+  if (felul) return felul.replace(/\.$/, '')
   const n = napok(a)
   const ablak = ablakResz(a)
   return nagy([n ? napResz(n) : null, ablak].filter(Boolean).join(', '))
@@ -122,6 +140,9 @@ export function mikortolGomb(a: Korlatos): string {
  * időpontot, nov. 30. és dec. 3. között." (gondolatjel nelkul).
  */
 export function foglalasMondat(a: Korlatos): string {
+  const felul = mikorFelulir(a)
+  // A pontos ablak a korlat sorban mar ott all (korlatMondat): itt nem ismeteljuk
+  if (felul) return 'Foglalj időpontot.'
   const n = napok(a)
   const ablak = ablakResz(a)
   const mikorNap = n ? nagy(napResz(n)) : null
