@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Drop kodok: foglalas, aztan felfedes; drop e-mailek naploja; drop tolcser.
--- 2026-12-08. MEG NEM FUTOTT. Elotte rollbackes proba
+-- 2026-12-08. ELES 2026-12-08 (korabban: MEG NEM FUTOTT). Elotte rollbackes proba
 -- (supabase/padel_felfedes_proba.sql), eles csak OK utan, kozvetlenul a
 -- kliens push elott. Visszaallitas: supabase/padel_felfedes_visszaallitas.sql.
 -- Utana a supabase/sheet_export.sql (Osszesito 22-29. sor: drop tolcser).

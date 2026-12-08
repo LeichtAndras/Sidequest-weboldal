@@ -1,5 +1,5 @@
 -- =====================================================================
--- Magic Rooms: a mostani -25% ajanlat szunetel, 2026-12-08. MEG NEM FUTOTT.
+-- Magic Rooms: a mostani -25% ajanlat szunetel, 2026-12-08. ELES 2026-12-08 (korabban: MEG NEM FUTOTT).
 -- Elotte rollbackes proba (a supabase/padel_felfedes_proba.sql-ben), eles
 -- csak OK utan, a kliens push elott.
 --
