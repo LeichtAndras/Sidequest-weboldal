@@ -716,7 +716,7 @@ function baltaHetfoKuldes() {
 
 /* =====================================================================
  * Drop kodok levelei (2026-12-08, supabase/padel_felfedes.sql): foglalas,
- * aztan felfedes. Percenkent megnezi, mi esedekes
+ * aztan felfedes. 5 percenkent megnezi, mi esedekes
  * (public.drop_levelek_kovetkezo), es elkuldi:
  *   igenyles:       igenyles utan azonnal (kod nelkul)
  *   nap2:           fel nem fedett, 2 nappal az igenyles utan
@@ -728,12 +728,17 @@ function baltaHetfoKuldes() {
  * dropLevelekTelepites().
  * ===================================================================== */
 
-/** Egyszer kell futtatni: percenkenti ellenorzes (duplikalas nelkul) es egy futas. */
+/**
+ * Egyszer kell futtatni: 5 percenkenti ellenorzes (duplikalas nelkul) es egy
+ * futas. 2026-12-08: 1 perc helyett 5 perc, a napi trigger-futasido korlat
+ * miatt (ingyenes fiok); az igenyles es a felfedes levele igy legfeljebb kb.
+ * 5 perc mulva megy.
+ */
 function dropLevelekTelepites() {
   ScriptApp.getProjectTriggers()
     .filter((t) => t.getHandlerFunction() === 'dropLevelekFutas')
     .forEach((t) => ScriptApp.deleteTrigger(t))
-  ScriptApp.newTrigger('dropLevelekFutas').timeBased().everyMinutes(1).create()
+  ScriptApp.newTrigger('dropLevelekFutas').timeBased().everyMinutes(5).create()
   dropLevelekFutas()
 }
 
