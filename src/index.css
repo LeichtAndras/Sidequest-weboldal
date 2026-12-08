@@ -8701,9 +8701,10 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
   border-radius: 99px;
   background-color: var(--color-accent, #29bcfd);
   color: var(--sotetkek);
-  font-family: var(--font-display);
+  /* A display betuben (Titan One) nincs "ő" ("fötöl" lenne): a szoveg betuje, vastagon */
+  font-family: var(--font-sans);
   font-size: 3.6cqw;
-  letter-spacing: 0.02em;
+  font-weight: 900;
   white-space: nowrap;
 }
 
