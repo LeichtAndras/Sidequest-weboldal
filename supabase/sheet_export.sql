@@ -25,6 +25,8 @@
 -- supabase/egyszeri_kuldes.sql UTAN kell futtatni.
 -- 2026-12-02: Osszesito 20. sor: kozos kod lejarat figyelmeztetes; a
 -- supabase/pixity_lejarat.sql UTAN kell futtatni.
+-- 2026-12-07: Osszesito 21. sor: Megosztás (kattintasok gomb = 'megosztas'); a
+-- supabase/foglalas_megosztas.sql UTAN kell futtatni.
 -- A supabase/emlekezteto.sql UTAN kell futtatni (az emlekeztetok tabla miatt).
 -- 2026-11-30: uj kulcs osztalykeresek (ful: Osztálykérések); a supabase/
 -- osztalyprogram.sql UTAN kell futtatni.
@@ -139,7 +141,8 @@ begin
   ertek as (
     select s.m, coalesce(i.ma, 0) as ma, coalesce(i.het, 0) as het, coalesce(i.honap, 0) as honap, coalesce(i.ossz, 0) as ossz
     from unnest(array['reg','alap_pult','online','udv_val','udv_bev','drop_ig','drop_bev','lejart','vissza',
-                      'katt_foglalas','katt_masolas','f_popup_shown','f_registration_started','reg_funnel']) as s(m)
+                      'katt_foglalas','katt_masolas','f_popup_shown','f_registration_started','reg_funnel',
+                      'katt_megosztas']) as s(m)
     left join idoszak i on i.m = s.m
   ),
   felirat (sorrend, m, nev) as (values
@@ -156,7 +159,9 @@ begin
     (11, 'katt_masolas', 'Kódmásolás kattintás'),
     (12, 'f_popup_shown', 'Popup megjelent'),
     (13, 'f_registration_started', 'Regisztráció elkezdve'),
-    (14, 'reg_funnel', 'Regisztráció kész')
+    (14, 'reg_funnel', 'Regisztráció kész'),
+    -- 2026-12-07: "Küldd el a haverodnak" sikeres megosztas (a 20. sor utan, a vegen)
+    (21, 'katt_megosztas', 'Megosztás')
   ),
   pct as (
     -- Konverzio szazalekban, idoszakonkent: a = szamlalo, b = nevezo

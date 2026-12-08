@@ -95,6 +95,9 @@ let adat: Kinalat | null = null
  */
 export const kinalatMost = (): Kinalat | null => adat
 let folyamatban: Promise<void> | null = null
+/** Az utolso sikeres letoltes ideje (Date.now()), 0: meg nem volt. */
+let frissitve = 0
+export const kinalatFrissIdeje = (): number => frissitve
 const figyelok = new Set<() => void>()
 
 /** Ujratolti a kinalatot. Hiba eseten a regi marad. */
@@ -116,6 +119,7 @@ export function kinalatFrissitese(): Promise<void> {
         // akkor sem, ha az adatbazisban meg aktiv (supabase/bevaltas_extra.sql 4.)
         const ajanlatok = uj.ajanlatok.filter((a) => !(a.tipus === 'welcome' && a.partner_slug.startsWith('proba-')))
         adat = { ...uj, ajanlatok, eltolas: Date.parse(uj.most) - (kuldve + megjott) / 2 }
+        frissitve = megjott
         figyelok.forEach((f) => f())
       }
     })

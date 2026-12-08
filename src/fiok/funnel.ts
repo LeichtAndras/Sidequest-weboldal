@@ -7,7 +7,8 @@ import { CIM, KULCS } from './kliens'
  * valasztasat es az elso beváltást a szerver triggerei irjak.
  *
  * Csak az eles oldalrol (sidequestbp.hu), automatizalt bongeszo es tesztelo
- * eszkoz nelkul; a popup munkamenetenkent egyszer.
+ * eszkoz nelkul; a popup oldalbetoltesenkent egyszer (csak memoriaban, bongeszo
+ * tarolo nelkul).
  *
  * Sima fetch, a Supabase konyvtar nelkul, hogy kijelentkezett latogatonal
  * se kelljen betolteni. Hiba eseten csendben elmarad.
@@ -18,9 +19,6 @@ let popupMarVolt = false
 
 /** Csak az eles oldalrol (nem localhost, elonezet vagy mas cim). */
 const ELES_HOST = 'sidequestbp.hu'
-
-/** A popup bongeszo-munkamenetenkent egyszer szamit (ujratoltes, oldalvaltas sem duplaz). */
-const POPUP_KULCS = 'sq-funnel-popup'
 
 /** Automatizalt bongeszo (Lighthouse, Playwright, headless Chrome): nem latogato. */
 function automata(): boolean {
@@ -50,26 +48,24 @@ export function teszteloEszkozJelolese() {
   }
 }
 
-export function funnelEsemeny(esemeny: KliensEsemeny) {
+/**
+ * ajanlat: a popupban mutatott ajanlat azonositoja (offers.id), csak a
+ * popup_shown-nal. Szemelyes adat ez sem.
+ */
+export function funnelEsemeny(esemeny: KliensEsemeny, ajanlat: number | null = null) {
   if (!CIM || !KULCS) return
   if (window.location.hostname !== ELES_HOST) return
   if (automata() || teszteloEszkoz()) return
-  // A popup munkamenetenkent egyszer szamit (a popup es a belepo lap
-  // egymas utan, ujratoltes vagy masik oldal se duplazzon)
+  // A popup oldalbetoltesenkent egyszer szamit (a popup es a belepo lap
+  // egymas utan ne duplazzon). Bongeszo tarolo meresre nincs (2026-12-07).
   if (esemeny === 'popup_shown') {
     if (popupMarVolt) return
     popupMarVolt = true
-    try {
-      if (sessionStorage.getItem(POPUP_KULCS) === '1') return
-      sessionStorage.setItem(POPUP_KULCS, '1')
-    } catch {
-      // Tarolo nelkul csak az oldalbetoltesen belul szamit egyszer
-    }
   }
   void fetch(`${CIM}/rest/v1/rpc/esemeny_rogzitese`, {
     method: 'POST',
     headers: { apikey: KULCS, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_esemeny: esemeny }),
+    body: JSON.stringify(ajanlat !== null ? { p_esemeny: esemeny, p_ajanlat: ajanlat } : { p_esemeny: esemeny }),
     keepalive: true,
   }).catch(() => {})
 }

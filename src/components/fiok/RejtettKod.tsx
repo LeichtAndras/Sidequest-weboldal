@@ -2,20 +2,13 @@ import { useState } from 'react'
 import CouponCode from '../CouponCode'
 import { FiokHiba, kodFelfedese, type Igenyles } from '../../fiok/fiok'
 import { kattintasNaplo } from '../../fiok/kattintas'
-import { partnerek } from './BevaltasFolyamat'
 import { KodMasolo } from './Kodjaim'
-import { useKinalat } from '../../fiok/kinalat'
+import { useTeljesKinalat } from '../../fiok/kinalat'
 import { kozosKodSzoveg } from '../../fiok/kozosKod'
+import { lejaratSzoveg } from './lejarat'
+import FoglalasBlokk from './FoglalasBlokk'
 
-const NAP = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: 'short', day: 'numeric' })
-const HETNAP = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', weekday: 'long' })
-const ORA = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', hour: '2-digit', minute: '2-digit' })
-
-/** "dec. 5., péntek 23:59" (budapesti ido) */
-export function lejaratSzoveg(iso: string): string {
-  const d = new Date(iso)
-  return `${NAP.format(d)}, ${HETNAP.format(d)} ${ORA.format(d)}`
-}
+export { lejaratSzoveg }
 
 /**
  * Online kod (pl. Pixity ajandek) alapbol elrejtve. A "Mutasd a kódom"
@@ -25,8 +18,9 @@ export function lejaratSzoveg(iso: string): string {
  * adhato vissza, es emlekezteto sem megy ra, mert masolas nelkul is
  * leolvashato.
  *
- * Felfedes utan: a kod masolas gombbal, a foglalasi link ("Foglalj itt") es
- * egy sor a lejarattal. A masolas es a link kattintaskent naplozodik.
+ * Felfedes utan: a kod masolas gombbal, alatta a foglalasi blokk
+ * (FoglalasBlokk: "Foglalj most", lejarat, partner feltetelei, megosztas).
+ * A masolas es a foglalas kattintaskent naplozodik.
  *
  * nagy: az /ajandek/ oldalon es a partner kartyan (CouponCode);
  * kulonben a Fiókom jegyein (KodMasolo).
@@ -35,7 +29,7 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
   const [kerdes, setKerdes] = useState(false)
   const [dolgozik, setDolgozik] = useState(false)
   const [hiba, setHiba] = useState<string | null>(null)
-  const kinalat = useKinalat()
+  const kinalat = useTeljesKinalat()
   // Kozos kodos ajanlat (Pixity): a 7 napos ablak es a partner hatarideje (kulonben a regi szoveg)
   const ajanlat = kinalat?.ajanlatok.find((a) => a.id === igenyles.offer_id) ?? null
   const kod = igenyles.kod
@@ -44,22 +38,12 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
   const lejarat = lejaratSzoveg(igenyles.lejarat)
 
   if (igenyles.felfedve) {
-    const url = partnerek.get(slug)?.bookingUrl
     const masolas = () => kattintasNaplo(slug, 'masolas')
     return (
       <div className="rk rk-felfedve">
         {nagy ? <CouponCode code={kod} nagy onMasolas={masolas} /> : <KodMasolo kod={kod} onMasolas={masolas} />}
-        {url ? (
-          <a className="rk-foglalas" href={url} target="_blank" rel="noopener noreferrer" onClick={() => kattintasNaplo(slug, 'foglalas')}>
-            Foglalj itt
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </a>
-        ) : null}
-        <p className="rk-sor">
-          Foglaláskor írd be a kódot. {kozosKodSzoveg(ajanlat, true) ?? `Érvényes: ${lejarat}-ig.`}
-        </p>
+        <p className="rk-sor">Foglaláskor írd be a kódot.</p>
+        <FoglalasBlokk ajanlat={ajanlat} igenyles={igenyles} kompakt={!nagy} />
       </div>
     )
   }

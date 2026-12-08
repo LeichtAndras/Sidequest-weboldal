@@ -5,6 +5,7 @@ import { foglalos } from '../../partner'
 import { hataridoNap } from '../../fiok/kinalat'
 import { keszletSzoveg, napokRovid, type FomoElem } from '../../fiok/fomo'
 import { dropSzazalek, fejenkentiAr, szazalek } from './AjandekKartya'
+import FejenkentiAr from './FejenkentiAr'
 import BevaltasBlokk from './BevaltasBlokk'
 import DropTetel from './DropTetel'
 import KedvezmenyMatrica from './KedvezmenyMatrica'
@@ -75,8 +76,10 @@ export default function DropOldal({ partner, elem, most }: { partner: Partner; e
       ? hataridoNap(`${a.akcio_ig}T12:00:00Z`)
       : hataridoNap(a.bevalthato_ig ?? a.drop_vege!)
   const kicsi = elem.fajta === 'akcio' ? `Bármelyik nap · ${vege}-ig` : `${napok ? `Csak ${napok} · ` : ''}${vege}-ig`
+  // A drop sajat feltetelei az igenyles gomb elott vannak (DropTetel); itt csak
+  // az akcio feltetelei es a hely altalanos feltetele
   const feltetelek = [
-    ...(a.feltetel ?? '').split('\n').map((f) => f.trim()),
+    ...(elem.fajta === 'drop' ? [] : (a.feltetel ?? '').split('\n').map((f) => f.trim())),
     partner.conditions?.trim() ?? '',
   ].filter(Boolean)
 
@@ -97,7 +100,7 @@ export default function DropOldal({ partner, elem, most }: { partner: Partner; e
       <section ref={blokk} className="dp-blokk" aria-label={elem.fajta === 'drop' ? 'Limitált drop' : 'Limitált akció'}>
         <div className="dp-fej">
           {sz !== null ? <KedvezmenyMatrica>{`−${sz}%`}</KedvezmenyMatrica> : null}
-          {ar ? <span className="dp-ar">{ar}</span> : null}
+          {ar ? <FejenkentiAr slug={a.partner_slug} className="dp-ar" /> : null}
           {sima !== null && sima !== sz ? <s className="dp-athuzott">−{sima}%</s> : null}
           <span className="pb-kedv-szoveg">{elem.fajta === 'drop' ? 'Limitált drop' : 'Limitált akció'}</span>
         </div>

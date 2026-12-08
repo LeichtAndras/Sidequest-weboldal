@@ -33,6 +33,16 @@ export function fejenkentiAr(slug: string): string | null {
   return partnerek.get(slug)?.perPersonNote?.trim() || null
 }
 
+/** A rendes fejenkenti ar athuzva (partners.json perPersonRegular), pl. "3 250 Ft/fő". */
+export function fejenkentiRendesAr(slug: string): string | null {
+  return partnerek.get(slug)?.perPersonRegular?.trim() || null
+}
+
+/** A fejenkenti ar alapja (partners.json perPersonAlap). */
+export function fejenkentiAlap(slug: string): string | null {
+  return partnerek.get(slug)?.perPersonAlap?.trim() || null
+}
+
 /**
  * A matrica szinszabalya, egy helyen: a legnagyobb szazalek (a meg
  * valaszthatok kozul) pink, a tobbi vilagoskek.

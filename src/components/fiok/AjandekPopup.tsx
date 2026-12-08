@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { belepesNyitasa, belepesNyitasaAjandekkal, useFiok } from '../../fiok/fiok'
-import { alapAjanlat, useKinalat, ajandekAllapot } from '../../fiok/kinalat'
+import { alapAjanlat, useKinalat, ajandekAllapot, kinalatFrissitese, kinalatFrissIdeje } from '../../fiok/kinalat'
 import { funnelEsemeny } from '../../fiok/funnel'
 import { visszaTorlese } from '../../fiok/vissza'
 import { elutasitottaMost } from '../../fiok/bevaltasKeres'
@@ -9,8 +9,14 @@ import AjandekKartya, { dropSzazalek, legnagyobbSzazalek, szazalek } from './Aja
 
 import MarkaLogo from './MarkaLogo'
 import { partnerSorrend } from '../../partner'
-import { fomoElemek, regisztraltJelolese, regisztraltMar, useFomo } from '../../fiok/fomo'
-import { regPopupBezarasa, useRegPopup } from '../../fiok/regPopup'
+import { regisztraltJelolese, regisztraltMar, rovidNev, useFomo } from '../../fiok/fomo'
+import { popupJeloltek, popupSzovegek } from '../../fiok/popupAjanlat'
+import FizetettCimke from '../FizetettCimke'
+import { dropCelMentese, regPopupBezarasa, useRegPopup } from '../../fiok/regPopup'
+import partnersJson from '../../data/partners.json'
+import type { Partner } from '../../types'
+
+const partnerAdatok = new Map((partnersJson as Partner[]).map((p) => [p.slug, p]))
 const KULCS = 'sq-ajandek-popup'
 /** Bezaras utan ennyi ideig nem jon fel ujra: egy nap. */
 const SZUNET = 24 * 60 * 60 * 1000
@@ -48,16 +54,16 @@ export default function AjandekPopup() {
   const fomo = useFomo()
   const [szabad, setSzabad] = useState(false)
 
-  // Aki mar volt belepve ebben a bongeszoben, annak nem jon fel ujra (FOMO kapcsolo mogott)
+  // Aki mar volt belepve ebben a bongeszoben: megjeloljuk. 2026-12-07 ota neki
+  // is feljon (a droppal, "Lépj be, és tiéd:", Belépek), lasd RegAblak.
   useEffect(() => {
     if (fiok.allapot === 'bent') regisztraltJelolese()
-    if (fomo && regisztraltMar()) setSzabad(false)
-  }, [fiok.allapot, fomo])
+  }, [fiok.allapot])
 
   // A tarolot csak a bongeszoben olvassuk, a hidratalas utan
   useEffect(() => {
     const ut = window.location.pathname.replace(/^\/+|\/+$/g, '')
-    if (!TILTOTT.includes(ut) && !nemregBezarta() && !(fomo && regisztraltMar())) setSzabad(true)
+    if (!TILTOTT.includes(ut) && !nemregBezarta() && !(!fomo && regisztraltMar())) setSzabad(true)
   }, [])
 
   const kezi = useRegPopup()
@@ -71,27 +77,40 @@ export default function AjandekPopup() {
 }
 
 /**
- * Az uj regisztracios popup (FOMO, az elesitestol mindenkinek): "Regisztrálj,
- * és tiéd:" (1) az udvozlo ajandek, (2) a limitalt dropok, mindketto elo
- * szamokkal. Dropbol nyitva a drop all elol, az ajandek masodiknak. Csak
- * valodi szam; elfogyott sor kimarad, 0 soha nem latszik. Akinek mar volt
- * fiokja ebben a bongeszoben, annak a gomb a belepest nyitja.
+ * Az uj regisztracios popup (2026-12-07): egyetlen konkret, szukos ajanlat
+ * (popupJeloltek: a legnagyobb %, aztan a kevesebb hely, a korabbi
+ * hatarido, a partnerek sorrendje), a partner nevevel, a kedvezmennyel
+ * (Padelnel a fejenkenti arral es az alapjaval) es az elo szabad hellyel.
+ * Megnyitaskor friss keszletet ker; amig nincs friss adat, nem nyilik.
+ * Elfogyott ajanlat vagy 0 soha nem latszik, az osszes darab sem.
+ *
+ * Egy gomb: Regisztrálok. Akinek mar volt fiokja ebben a bongeszoben, annak
+ * is feljon, de csak droppal: "Lépj be, és tiéd:" es Belépek (ugyanaz az
+ * e-mail kodos lap, uj cimmel regisztral is). Bezaras: X, a lapon kivulre koppintas vagy Esc, egy nap szunet.
+ * Ha nincs szabad ajanlat, magatol nem jon fel; kezzel nyitva egy egyszeru
+ * regisztracios lap.
+ *
+ * Fizeto partnernel "Fizetett partnerség" jeloles. A megjelenes a funnelbe megy
+ * az ajanlat azonositojaval (szemelyes adat nelkul).
  */
 function RegAblak({ drop, azonnal = false, onBezar }: { drop: number | null; azonnal?: boolean; onBezar: () => void }) {
   const kinalat = useKinalat()
   const azon = useId()
   const [lathato, setLathato] = useState(azonnal)
-  const most = Date.now()
-  const ajandekok = (kinalat?.ajanlatok ?? []).filter((a) => a.tipus === 'welcome')
-  const szabadAjandekok = ajandekok.filter((a) => ajandekAllapot(a, most) === 'szabad')
-  const max = legnagyobbSzazalek(ajandekok)
-  const legszukosebb = szabadAjandekok.length > 0 ? Math.min(...szabadAjandekok.map((a) => a.szabad)) : null
-  const dropok = fomoElemek(kinalat?.ajanlatok ?? [], most)
-    .filter((e) => e.fajta === 'drop' && !e.elfogyott)
-    .sort((x, y) => x.ajanlat.szabad - y.ajanlat.szabad)
-  const okDrop = drop !== null ? (dropok.find((e) => e.ajanlat.id === drop) ?? null) : null
-  const foDrop = okDrop ?? dropok[0] ?? null
+  // Friss keszlet: a megnyitas elott ujratoltjuk; ha nem sikerul, nincs ajanlat
+  const [friss, setFriss] = useState<boolean | null>(null)
   const fiokVolt = regisztraltMar()
+
+  useEffect(() => {
+    const kezdes = Date.now()
+    let el = true
+    void kinalatFrissitese().then(() => {
+      if (el) setFriss(kinalatFrissIdeje() >= kezdes)
+    })
+    return () => {
+      el = false
+    }
+  }, [])
 
   useEffect(() => {
     if (azonnal) return
@@ -99,9 +118,22 @@ function RegAblak({ drop, azonnal = false, onBezar }: { drop: number | null; azo
     return () => window.clearTimeout(ido)
   }, [azonnal])
 
-  const nyitva = lathato && kinalat !== null && (szabadAjandekok.length > 0 || dropok.length > 0 || azonnal)
+  const most = Date.now()
+  // Akinek mar volt fiokja ebben a bongeszoben, az udvozlo ajandekot nem kaphatja
+  // meg ujra: neki csak drop (az ismetelheto is). Ha nincs, magatol nem jon fel.
+  const jeloltek = (friss && kinalat ? popupJeloltek(kinalat.ajanlatok, most) : []).filter(
+    (a) => !fiokVolt || a.tipus === 'drop',
+  )
+  // Dropbol nyitva az a drop, ha van belole; kulonben a legjobb
+  const valasztott = (drop !== null ? jeloltek.find((a) => a.id === drop) : undefined) ?? jeloltek[0] ?? null
+  const szovegek = valasztott ? popupSzovegek(valasztott) : null
+  const fotoFajl = valasztott ? partnerAdatok.get(valasztott.partner_slug)?.venue : undefined
+  const foto = fotoFajl ? `/venues/${fotoFajl.replace(/(\.\w+)$/, '-640$1')}` : null
 
-  const mostNem = () => {
+  // Magatol csak szabad ajanlattal; kezzel mindig (ajanlat nelkul az egyszeru lap)
+  const nyitva = lathato && friss !== null && (valasztott !== null || azonnal)
+
+  const bezar = () => {
     if (!azonnal) {
       bezartaMost()
       elutasitottaMost()
@@ -109,11 +141,12 @@ function RegAblak({ drop, azonnal = false, onBezar }: { drop: number | null; azo
     onBezar()
   }
 
+  const naplozott = valasztott?.id ?? null
   useEffect(() => {
     if (!nyitva) return
-    funnelEsemeny('popup_shown')
+    funnelEsemeny('popup_shown', naplozott)
     const billentyu = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') mostNem()
+      if (e.key === 'Escape') bezar()
     }
     window.addEventListener('keydown', billentyu)
     const feloldas = gorgetesZarolasa()
@@ -125,30 +158,25 @@ function RegAblak({ drop, azonnal = false, onBezar }: { drop: number | null; azo
 
   if (!nyitva) return null
 
-  const dropSz = foDrop ? dropSzazalek(foDrop.ajanlat) : null
-  const dropSzoveg = foDrop
-    ? `${dropSz !== null ? `−${dropSz}% ` : ''}${foDrop.ajanlat.partner}, már csak ${foDrop.ajanlat.szabad} db`
-    : null
-  const ajandekSor =
-    szabadAjandekok.length > 0
-      ? {
-          cim: okDrop ? `Plusz üdvözlő ajándék akár −${max}%` : `Üdvözlő ajándék, akár −${max}%`,
-          elo: legszukosebb !== null ? `már csak ${legszukosebb} maradt` : null,
-        }
-      : null
-  const dropSor = okDrop
-    ? { cim: `${dropSz !== null ? `−${dropSz}% ` : ''}${okDrop.ajanlat.partner}, limitált drop`, elo: `már csak ${okDrop.ajanlat.szabad} db, csak regisztráltaknak` }
-    : { cim: 'Limitált dropok, csak regisztráltaknak', elo: dropSzoveg ? `most: ${dropSzoveg}` : 'hetente új ajánlatok' }
-  const sorok = (okDrop ? [dropSor, ajandekSor] : [ajandekSor, dropSor]).filter(
-    (x): x is { cim: string; elo: string | null } => x !== null,
-  )
-
   const tovabb = () => {
     onBezar()
     // A popupbol nem egy helyrol jon (a drop celt a regPopup mar elmentette)
     visszaTorlese()
-    if (fiokVolt) belepesNyitasa()
-    else belepesNyitasaAjandekkal(okDrop && dropSz !== null ? `−${dropSz}% drop vár rád` : max !== null ? `Akár −${max}% vár rád` : 'Ajándék vár rád', max)
+    // Dropnal a feltetelek az igenylesi lepesen vannak: belepes / regisztracio
+    // utan oda visz (/drop/, a drop kartyajahoz gorgetve)
+    if (valasztott?.tipus === 'drop') dropCelMentese(valasztott.id)
+    if (fiokVolt) {
+      belepesNyitasa()
+      return
+    }
+    const max = legnagyobbSzazalek((kinalat?.ajanlatok ?? []).filter((a) => a.tipus === 'welcome'))
+    const sz = valasztott ? dropSzazalek(valasztott) : null
+    const cimke = !valasztott
+      ? 'SideQuest'
+      : sz !== null
+        ? `−${sz}% vár rád`
+        : `${rovidNev(valasztott.partner_slug, valasztott.partner)} ${valasztott.tipus === 'drop' ? 'drop' : 'ajándék'} vár rád`
+    belepesNyitasaAjandekkal(cimke, max)
   }
 
   return (
@@ -158,48 +186,62 @@ function RegAblak({ drop, azonnal = false, onBezar }: { drop: number | null; azo
       aria-modal="true"
       aria-labelledby={`${azon}-cim`}
       onClick={(e) => {
-        if (e.target === e.currentTarget) mostNem()
+        if (e.target === e.currentTarget) bezar()
       }}
     >
       <MarkaLogo />
       <div className="fiok-lap mozi-oldal-panel ap-lap">
         <div className="tn-panel-belso mozi-panel fiok-lap-belso ap-belso">
           <span className="ap-fogo" aria-hidden="true" />
-          <button type="button" className="fiok-zaro" onClick={mostNem} aria-label="Bezárás">
+          <button type="button" className="fiok-zaro" onClick={bezar} aria-label="Bezárás">
             <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
             </svg>
           </button>
-          <h2 id={`${azon}-cim`} className="tn-panel-cim ap-cim">
-            <span className="tn-felirat tn-felirat-kicsi tn-felirat-sotet mozi-fejlec">
-              <span className="tn-felirat-elso">Regisztrálj, és tiéd:</span>
+          {valasztott && szovegek ? (
+            <>
+              {szovegek.fizetett ? <FizetettCimke className="pp-fizetett" /> : null}
+              <h2 id={`${azon}-cim`} className="sr-only">
+                {fiokVolt ? 'Lépj be, és kérd a kedvezményt' : 'Regisztrálj, és kérd a kedvezményt'}
+              </h2>
+              {foto ? <div className="pp-foto" style={{ backgroundImage: `url(${foto})` }} role="img" aria-label={valasztott.partner} /> : null}
+              {szovegek.ar ? (
+                <p className="pp-ar">
+                  {szovegek.regiAr ? (
+                    <>
+                      <s className="pp-regi-ar">
+                        <span className="sr-only">Rendes ár: </span>
+                        {szovegek.regiAr}
+                      </s>
+                      <span className="pp-nyil" aria-hidden="true">
+                        →
+                      </span>
+                    </>
+                  ) : null}
+                  <strong className="pp-uj-ar">{szovegek.ar}</strong>
+                </p>
+              ) : null}
+              <p className="pp-sor">{szovegek.sor}</p>
+            </>
+          ) : (
+            <>
+              <h2 id={`${azon}-cim`} className="tn-panel-cim ap-cim">
+                <span className="tn-felirat tn-felirat-kicsi tn-felirat-sotet mozi-fejlec">
+                  <span className="tn-felirat-elso">{fiokVolt ? 'Lépj be' : 'Regisztrálj ingyen'}</span>
+                </span>
+              </h2>
+              <p className="ap-szoveg">Limitált ajánlatok budapesti helyekre, csak regisztráltaknak.</p>
+            </>
+          )}
+          <p className="pp-kicsi">Ingyenes regisztráció, csak e-mail cím kell. 16 éves kortól.</p>
+          <button type="button" className="tn-kapszula mozi-gomb ap-cta pp-cta" onClick={tovabb}>
+            <span className="tn-gomb-felirat tn-gomb-felirat-sotet">
+              {valasztott ? (fiokVolt ? 'Belépek és kérem' : 'Kérem a kedvezményt') : fiokVolt ? 'Belépek' : 'Regisztrálok'}
             </span>
-          </h2>
-          <ol className="rp-lista">
-            {sorok.map((s, i) => (
-              <li key={s.cim} className="rp-sor">
-                <span className="rp-szam" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <span className="rp-szoveg">
-                  <strong className="rp-cim">{s.cim}</strong>
-                  {s.elo ? <span className="rp-elo">{s.elo}</span> : null}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <button type="button" className="tn-kapszula mozi-gomb ap-cta" onClick={tovabb}>
-            <span className="tn-gomb-felirat tn-gomb-felirat-sotet">{fiokVolt ? 'Belépek' : 'Regisztrálok'}</span>
             <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true">
               <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <p className="rp-kicsi">Ingyenes, 16 éves kortól. Csak e-mail cím kell.</p>
-          <div className="fiok-masodlagos ap-also">
-            <button type="button" className="fiok-szoveggomb" onClick={mostNem}>
-              Most nem
-            </button>
-          </div>
         </div>
       </div>
     </div>

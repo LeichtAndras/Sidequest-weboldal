@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import BelepesAblak from './BelepesAblak'
 import Kodjaim, { Visszaadas } from './Kodjaim'
 import RejtettKod from './RejtettKod'
-import AjandekFoglalas from './AjandekFoglalas'
+import FoglalasBlokk from './FoglalasBlokk'
 import DropErtesites from './DropErtesites'
 import { bevalthatoMost, korlatMondat, mikorFelulir, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { legnagyobbSzazalek, szazalek } from './AjandekKartya'
@@ -339,10 +339,8 @@ function Ajandek({
     const ma = korlat && !c.kod ? bevalthatoMost(korlat, c.lejarat, Date.now()) : 'ok'
     const napok = hatraNap(c.lejarat)
     const hatra = napok <= 1 ? `Utolsó nap: ${hataridoNap(c.lejarat)}` : `Még ${napok} nap · ${hataridoNap(c.lejarat)}-ig`
-    const foglalas = partnerek.get(c.partner_slug)?.bookingUrl
     // FOMO: elo visszaszamlalas a lejaratig, az utolso 24 oraban felul sav
     const lejarIg = Date.parse(c.lejarat) - most
-    const elotteNapkorlat = Boolean(korlat && !c.kod && korlat.bevalthato_tol && most < Date.parse(korlat.bevalthato_tol))
     return (
       <section className="fk-ajandek-szakasz" aria-label="Üdvözlő ajándék">
         <KodJegy
@@ -375,14 +373,8 @@ function Ajandek({
           ) : (
             <>
               {korlat ? <p className="kj-sor">{korlatMondat(korlat)}</p> : null}
-              {fomo && elotteNapkorlat && foglalas ? (
-                // FOMO: az ablak elott a fo gomb a foglalas
-                <a className="tn-kapszula mozi-gomb fk-zsakmany-cta" href={foglalas} target="_blank" rel="noopener noreferrer">
-                  <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Időpontfoglalás ↗</span>
-                </a>
-              ) : (
-                <AjandekFoglalas ajanlat={korlat} />
-              )}
+              {/* Foglalj most, lejarat, Beváltom sor, megosztas */}
+              <FoglalasBlokk ajanlat={ajanlat} igenyles={c} pult kompakt />
               <button
                 type="button"
                 className="tn-kapszula mozi-gomb fk-zsakmany-cta"

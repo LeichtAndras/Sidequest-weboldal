@@ -41,6 +41,30 @@ export type Partner = {
    * partner oldal drop blokkjaban latszik. Ures: semmi.
    */
   perPersonNote?: string
+  /**
+   * A fejenkenti ar alapja egy rovid sorban (pl. Padel King: "Hétköznap 7 és
+   * 17 óra között, 60 perces játék 4 fővel, a kedvezménnyel."). A popupban a
+   * fejenkenti ar alatt latszik.
+   */
+  perPersonAlap?: string
+  /**
+   * A partner rendes fejenkenti ara ugyanarra (pl. Padel King: "3 250 Ft/fő",
+   * 60 perc, hetkoznap napkozben, 4 fo), athuzva a kedvezmenyes ar elott. Csak
+   * valodi, aktualis partner ar lehet (Fttv.); a forras a perPersonRegularForras-ban.
+   */
+  perPersonRegular?: string
+  /** A rendes ar forrasa es ellenorzesi datuma (nem latszik az oldalon). */
+  perPersonRegularForras?: string
+  /**
+   * Foglalas telefonon (kiirt szam, pl. "+36 30 123 4567"), ha nincs online
+   * foglalas. Ures: nem latszik. Az igenyelt kod foglalasi blokkjaban.
+   */
+  foglalasTelefon?: string
+  /**
+   * Ha nincs mit foglalni (pl. Base Bar): egy rovid mondat a foglalasi blokkban,
+   * pl. "Nem kell foglalni, gyere be nyitvatartási időben."
+   */
+  foglalasSzoveg?: string
   /** A drop szazalekos matricaja (pl. −25%) ne latsszon sehol ennel a helynel. */
   hideDropBadge?: boolean
   /**

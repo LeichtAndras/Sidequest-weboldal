@@ -19,6 +19,7 @@ import { korlatMondat, korlatRovid, pipaSzoveg, vanKorlat } from './fiok/napkorl
 import { Visszaadas } from './components/fiok/Kodjaim'
 import { partnerek } from './components/fiok/BevaltasFolyamat'
 import AjandekFoglalas from './components/fiok/AjandekFoglalas'
+import FoglalasBlokk from './components/fiok/FoglalasBlokk'
 import { visszaCim, visszaOlvasasa, visszaTorlese } from './fiok/vissza'
 
 import MarkaLogo from './components/fiok/MarkaLogo'
@@ -258,7 +259,10 @@ export default function Ajandek() {
                       {korlatMondat(kinalat.ajanlatok.find((a) => a.id === sajat.offer_id)!)}
                     </p>
                   ) : null}
-                  <AjandekFoglalas ajanlat={kinalat?.ajanlatok.find((a) => a.id === sajat.offer_id)} />
+                  {/* Pultos ajandek: Foglalj most, lejarat, Beváltom sor, megosztas (online kodnal a RejtettKod-ban) */}
+                  {!sajat.kod ? (
+                    <FoglalasBlokk ajanlat={kinalat?.ajanlatok.find((a) => a.id === sajat.offer_id)} igenyles={sajat} pult />
+                  ) : null}
                   {sajat.kod ? (
                     <>
                       {/* Online kod (Pixity): elrejtve, "Mutasd a kódom" (megerositessel) fedi fel;
@@ -634,7 +638,7 @@ function SikerGombok({
   const online = ajanlat.mod === 'online_kod'
   return (
     <>
-      <AjandekFoglalas ajanlat={ajanlat} />
+      {!online && igenyles ? <FoglalasBlokk ajanlat={ajanlat} igenyles={igenyles} pult /> : null}
       {online && igenyles?.kod ? <RejtettKod igenyles={igenyles} nagy /> : null}
       {/* Ha egy hely beváltás gombjarol jott: oda vissza, nyitott beváltással */}
       {vissza ? (

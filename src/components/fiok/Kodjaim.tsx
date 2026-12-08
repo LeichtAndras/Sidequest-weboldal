@@ -6,8 +6,9 @@ import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { hataridoNap, useTeljesKinalat, type Ajanlat } from '../../fiok/kinalat'
 import { bevalthatoMost, ervenyesNapok, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { szazalek } from './AjandekKartya'
+import FoglalasBlokk from './FoglalasBlokk'
 import RejtettKod from './RejtettKod'
-import { TIPUS, csoport, kepernyoEl, partnerek, usePartnerNev } from './BevaltasFolyamat'
+import { TIPUS, csoport, kepernyoEl, usePartnerNev } from './BevaltasFolyamat'
 import KodJegy from './KodJegy'
 
 import MarkaLogo from './MarkaLogo'
@@ -138,11 +139,6 @@ function Jegy({
 }) {
   const allapot = csoport(c)
   const sz = szazalek({ jelveny: null, szoveg: c.szoveg })
-  // A regi, telefonos foglalasu drop igenylese (pl. Padel King nov. 28-ig):
-  // telefonszam es helyszini fizetes, a partner (Playtomic) linkje helyett
-  const telefon = !c.kod && ajanlat?.foglalas?.mod === 'telefon' && ajanlat.foglalas.telefon ? ajanlat.foglalas : null
-  // Online kodnal a foglalasi link a kod mellett van (RejtettKod, "Foglalj itt")
-  const foglalas = telefon || c.kod ? undefined : partnerek.get(c.partner_slug)?.bookingUrl
   const el = kepernyoEl(c)
   // Napkorlatos drop (pl. csak hetfotol csutortokig): a napok a kodon, es a
   // gomb csak az ablakban aktiv
@@ -197,12 +193,8 @@ function Jegy({
 
       <p className="kj-sor">{sor}.</p>
 
-      {telefon && allapot === 'aktiv' && !el ? (
-        <p className="kj-telefon">
-          Foglalás telefonon:{' '}
-          <a href={`tel:${telefon.tel ?? telefon.telefon!.replace(/[^\d+]/g, '')}`}>{telefon.telefon}</a>, fizetés a helyszínen.
-        </p>
-      ) : null}
+      {/* Pultos kod: Foglalj most / telefon / mondat, lejarat, Beváltom sor, megosztas (a kodosnal a RejtettKod-ban) */}
+      {allapot === 'aktiv' && !c.kod && !el ? <FoglalasBlokk ajanlat={ajanlat} igenyles={c} pult kompakt /> : null}
 
       {allapot === 'aktiv' && !c.kod ? (
         // Az egyetlen elsodleges muvelet: tomor, nem teljes szelessegu
@@ -217,16 +209,8 @@ function Jegy({
         </button>
       ) : null}
 
-      {(allapot === 'aktiv' && foglalas) || visszaadhato ? (
+      {visszaadhato ? (
         <div className="fk-jegy-masod">
-          {allapot === 'aktiv' && foglalas ? (
-            <a className="fk-jegy-link" href={foglalas} target="_blank" rel="noopener noreferrer">
-              Időpontfoglalás
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </a>
-          ) : null}
           {visszaadhato ? <Visszaadas igenyles={c} /> : null}
         </div>
       ) : null}

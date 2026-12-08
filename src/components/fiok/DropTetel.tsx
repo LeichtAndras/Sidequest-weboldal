@@ -12,14 +12,13 @@ import {
 } from '../../fiok/fiok'
 import { dropAllapot, dropIndulas, dropZaroSzoveg, hataridoNap, type Ajanlat } from '../../fiok/kinalat'
 import { bevalthatoMost, korlatMondat, mikortolGomb, pipaSzoveg, vanKorlat } from '../../fiok/napkorlat'
-import { partnerek } from './BevaltasFolyamat'
 import BevaltasKepernyo from './BevaltasKepernyo'
 import Visszaszamlalo from './Visszaszamlalo'
 
 import MarkaLogo from './MarkaLogo'
-import KulsoGomb from '../KulsoGomb'
-import { FoglalasLepes, FoglalasMegjegyzes } from './DropFoglalas'
-import AjandekKartya, { dropSzazalek, fejenkentiAr } from './AjandekKartya'
+import FoglalasBlokk from './FoglalasBlokk'
+import AjandekKartya, { dropSzazalek } from './AjandekKartya'
+import FejenkentiAr from './FejenkentiAr'
 import FizetettCimke from '../FizetettCimke'
 import partnerAdat from '../../data/partners.json'
 import type { Partner } from '../../types'
@@ -55,8 +54,8 @@ const BEVALTVA = new Intl.DateTimeFormat('hu-HU', {
  *   lezart:  "Elfogyott X perc alatt" vagy "Lezárult"
  * Ha mar igenyelte: a sajat kodja. Helyszini partnernel a pultnal kell
  * bevaltani (ugyanaz a kepernyo), online partnernel a kod a beváltás.
- * Foglalos helynel (pl. Padel King) a kod alatt ket lepes: foglalas, aztan
- * Beváltom. Hogy jar-e darab, a szerver donti el.
+ * Az igenyelt kod alatt a foglalasi blokk (FoglalasBlokk: Foglalj most,
+ * lejarat, Beváltom sor, megosztas). Hogy jar-e darab, a szerver donti el.
  *
  * Ismetelheto drop (varakozas_ora, pl. Padel King): egyszerre egy aktiv kod;
  * a hasznalat, a lejarat vagy a visszaadas utan varakozas, a kartyan
@@ -135,11 +134,6 @@ export default function DropTetel({
   const varakozik = ujra !== null && most < ujra
   const kepernyoEl = sajat?.bevaltva ? utolsoKepernyo : false
   const korlat = vanKorlat(ajanlat)
-  const hely = partnerek.get(ajanlat.partner_slug)
-  const foglalas = hely?.bookingUrl
-  // Foglalos helynel a kod alatt ket lepes: foglalas (kulso gomb), aztan Beváltom
-  const foglalasLepes =
-    !kompakt && hely?.booking === 'kotelezo' && foglalas ? (hely.foglalasLepes?.trim() || 'Foglalj időpontot') : null
   // FOMO: az igenyelt kodbol hatralevo ido ("Még 6 napod van beváltani", alatta ora:perc:mp)
   const kodHatra = fomo && sajat && !sajat.bevaltva && !sajat.kod ? Date.parse(sajat.lejarat) - most : null
   const feltetelek = (ajanlat.feltetel ?? '')
@@ -233,7 +227,7 @@ export default function DropTetel({
               <FizetettCimke />
             </p>
           ) : null}
-          {fejenkentiAr(ajanlat.partner_slug) ? <p className="drop-ar">{fejenkentiAr(ajanlat.partner_slug)}</p> : null}
+          <FejenkentiAr slug={ajanlat.partner_slug} className="drop-ar" />
           {/* Ha a feltetelek elso sora a szoveggel kezdodik (pl. Padel King: "3 000 Ft
               kedvezmény a pályafoglalásból: ..."), a szoveg nem ismetlodik */}
           {feltetelek[0]?.startsWith(ajanlat.szoveg) ? null : (
@@ -300,6 +294,20 @@ export default function DropTetel({
         <>
           {/* FOMO-ban a keszlet a szalagon (vagy a partner oldal blokkjaban nagyban) */}
           {fomo || kompakt ? null : <p className="bev-keret">Még {ajanlat.szabad} maradt</p>}
+          {/* Az igenyles feltetelei a gomb ELOTT (a partner oldalon a fejlec feltetelei
+              nem latszanak, ezert itt): idosav, ervenyesseg, egy kod / varakozas */}
+          {beagyazott && feltetelek.length > 0 ? (
+            <ul className="drop-feltetelek drop-feltetelek-fent">
+              {feltetelek.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="drop-szabaly drop-szabaly-fent">
+            {ismetelheto
+              ? `Egyszerre egy kódod lehet. Felhasználás vagy lejárat után ${ajanlat.varakozas_ora} óra múlva újra igényelheted.`
+              : 'Fiókonként egy igényelhető.'}
+          </p>
           {/* Egyedi online kod (pl. Padel, Playtomic): az igenylessel rogton latszik */}
           {ajanlat.mod === 'online_kod' && !ajanlat.kozos ? (
             <p className="drop-figyelmeztetes">Igénylés után a kódot nem tudod visszaadni.</p>
@@ -337,11 +345,6 @@ export default function DropTetel({
             </span>
           </button>
           {fomo && !kompakt ? <MaIgenyelt ajanlat={ajanlat} /> : null}
-          <p className="drop-szabaly">
-            {ismetelheto
-              ? `Egyszerre egy kódod lehet. Felhasználás vagy lejárat után ${ajanlat.varakozas_ora} óra múlva újra igényelheted.`
-              : 'Fiókonként egy igényelhető.'}
-          </p>
         </>
       ) : null}
 
@@ -356,19 +359,8 @@ export default function DropTetel({
             <div className="drop-online-kod">
               <p className="bev-kod-cimke">Megvan! A kódod {hataridoNap(sajat.lejarat)}-ig érvényes.</p>
               <KodNagy kod={sajat.kod} partner={ajanlat.partner_slug} />
-              <a
-                className="tn-kapszula bev-gomb drop-playtomic-gomb"
-                href={ajanlat.foglalas.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => kattintasNaplo(ajanlat.partner_slug, 'foglalas')}
-              >
-                <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
-                  {ajanlat.foglalas.felirat ?? 'Időpontfoglalás'} →
-                </span>
-              </a>
-              {ajanlat.foglalas.lepes ? <p className="drop-online-magyarazat">{ajanlat.foglalas.lepes}</p> : null}
               <p className="bev-egy-kod">1 kód / foglalás</p>
+              <FoglalasBlokk ajanlat={ajanlat} igenyles={sajat} />
             </div>
           ) : sajat.kod ? (
             <>
@@ -376,14 +368,8 @@ export default function DropTetel({
                 Megvan! Foglaláskor írd be, {hataridoNap(sajat.lejarat)}-ig érvényes.
               </p>
               <CouponCode code={sajat.kod} />
-              {foglalas ? (
-                <a className="tn-kapszula tn-kapszula-panel bev-foglalas" href={foglalas} target="_blank" rel="noopener noreferrer">
-                  <span className="tn-gomb-felirat tn-gomb-felirat-sotet" style={{ fontSize: '0.9rem' }}>
-                    {hely?.bookingLabel ?? 'Időpontfoglalás'}
-                  </span>
-                </a>
-              ) : null}
               <p className="bev-egy-kod">1 kód / foglalás</p>
+              <FoglalasBlokk ajanlat={ajanlat} igenyles={sajat} />
             </>
           ) : sajat.bevaltva && !kepernyoEl ? (
             <p className="mozi-jelzes">Beváltva: {BEVALTVA.format(new Date(sajat.bevaltva))}</p>
@@ -411,43 +397,11 @@ export default function DropTetel({
                   </span>
                 </p>
               ) : null}
-              {ajanlat.foglalas && !kompakt && !kepernyoEl ? (
-                // Foglalasi mod az ajanlat adatabol (telefon / kod): megjegyzes, 1. foglalas, 2. Beváltom
-                <>
-                  <FoglalasMegjegyzes f={ajanlat.foglalas} />
-                  <ol className="pb-lepesek drop-lepesek">
-                    <FoglalasLepes f={ajanlat.foglalas} partner={ajanlat.partner_slug} />
-                    <li className="pb-lepes">
-                      <p className="pb-lepes-szoveg">
-                        {hely?.bevaltasLepes?.trim() || 'A helyszínen, fizetés előtt nyomd meg a Beváltom gombot, és mutasd meg a képernyőt.'}
-                      </p>
-                      {korlat ? <p className="drop-korlat drop-korlat-kicsi">{korlatMondat(ajanlat)}</p> : null}
-                      {bevaltomGomb}
-                    </li>
-                  </ol>
-                </>
-              ) : foglalasLepes && !kepernyoEl ? (
-                // Foglalos hely: 1. foglalas, 2. Beváltom (a pultnal)
-                <ol className="pb-lepesek drop-lepesek">
-                  <li className="pb-lepes">
-                    <p className="pb-lepes-szoveg">{foglalasLepes}</p>
-                    <KulsoGomb href={foglalas!} felirat={hely?.bookingLabel ?? 'Időpontfoglalás'} partner={ajanlat.partner_slug} />
-                  </li>
-                  <li className="pb-lepes">
-                    <p className="pb-lepes-szoveg">
-                      {hely?.bevaltasLepes?.trim() || 'A helyszínen, fizetés előtt nyomd meg, és mutasd meg a képernyőt.'}
-                    </p>
-                    {korlat ? <p className="drop-korlat drop-korlat-kicsi">{korlatMondat(ajanlat)}</p> : null}
-                    {bevaltomGomb}
-                  </li>
-                </ol>
-              ) : (
-                <>
-                  {/* Az igenyles utan is ott a korlat, hogy ne lepje meg a pultnal */}
-                  {korlat && !kepernyoEl ? <p className="drop-korlat drop-korlat-kicsi">{korlatMondat(ajanlat)}</p> : null}
-                  {bevaltomGomb}
-                </>
-              )}
+              {/* Foglalas (Foglalj most / telefon / mondat), lejarat, Beváltom sor, megosztas */}
+              {!kepernyoEl ? <FoglalasBlokk ajanlat={ajanlat} igenyles={sajat} pult /> : null}
+              {/* Az igenyles utan is ott a korlat, hogy ne lepje meg a pultnal */}
+              {korlat && !kepernyoEl ? <p className="drop-korlat drop-korlat-kicsi">{korlatMondat(ajanlat)}</p> : null}
+              {bevaltomGomb}
               <p className="bev-egy-kod">1 kód / foglalás</p>
             </>
           )}

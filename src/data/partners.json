@@ -208,7 +208,8 @@
     ],
     "conditions": "",
     "venue": "baltadobalas.webp",
-    "ajandekLepes": "Foglalj időpontot online legalább 24 órával előtte (aznapra telefonon), és a helyszínen mutasd meg a pultnál."
+    "ajandekLepes": "Foglalj időpontot online legalább 24 órával előtte (aznapra telefonon), és a helyszínen mutasd meg a pultnál.",
+    "foglalasTelefon": ""
   },
   {
     "name": "Leonoria Kvízbox",
@@ -274,7 +275,8 @@
       "A kedvezményt a fizetésnél kapod meg"
     ],
     "conditions": "",
-    "venue": "base-bar.webp"
+    "venue": "base-bar.webp",
+    "foglalasSzoveg": "Nem kell foglalni, gyere be nyitvatartási időben."
   },
   {
     "name": "Pixity",
@@ -343,7 +345,8 @@
     "conditions": "",
     "panelImage": "yoaron-ralph-lauren",
     "panelImageAlt": "Yoáron: Magyarország legnagyobb second hand Ralph Lauren kínálata",
-    "venue": "yoaron.webp"
+    "venue": "yoaron.webp",
+    "foglalasSzoveg": "Nem kell foglalni, gyere nyitvatartási időben."
   },
   {
     "name": "Rage Room Budapest",
@@ -417,6 +420,9 @@
     "nyitvatartas": "Minden nap 07:00-23:00",
     "steps": [],
     "conditions": "",
-    "venue": "padel-king-savoya.webp"
+    "venue": "padel-king-savoya.webp",
+    "perPersonAlap": "60 perces játék 4 fővel, hétköznap napközben, a kedvezménnyel.",
+    "perPersonRegular": "3 250 Ft/fő",
+    "perPersonRegularForras": "padelking.hu/palyak téli árlista (2026.10.19-2027.04.18): hétköznap 7:00-17:00, 60 perc 13 000 Ft / 4 fő = 3 250 Ft/fő. Ellenőrizve: 2026-12-07."
   }
 ]
