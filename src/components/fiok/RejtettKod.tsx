@@ -7,6 +7,7 @@ import { useTeljesKinalat } from '../../fiok/kinalat'
 import { kozosKodSzoveg } from '../../fiok/kozosKod'
 import { lejaratSzoveg } from './lejarat'
 import FoglalasBlokk from './FoglalasBlokk'
+import { felfedesKerdes, foglalasHatraSzoveg } from '../../fiok/kodIdo'
 
 export { lejaratSzoveg }
 
@@ -22,6 +23,11 @@ export { lejaratSzoveg }
  * (FoglalasBlokk: "Foglalj most", lejarat, partner feltetelei, megosztas).
  * A masolas es a foglalas kattintaskent naplozodik.
  *
+ * Drop foglalas (2026-12-08, kod_foglalva): a kod felfedesig nincs az
+ * igenylesben. Elotte: "Még 4 napig a tiéd a hely..."; a megerosites: "Felfedés
+ * után 8 napod lesz felhasználni (dec. 16-ig)..."; felfedeskor a szerver adja
+ * a kodot es az uj lejaratot.
+ *
  * nagy: az /ajandek/ oldalon es a partner kartyan (CouponCode);
  * kulonben a Fiókom jegyein (KodMasolo).
  */
@@ -33,11 +39,13 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
   // Kozos kodos ajanlat (Pixity): a 7 napos ablak es a partner hatarideje (kulonben a regi szoveg)
   const ajanlat = kinalat?.ajanlatok.find((a) => a.id === igenyles.offer_id) ?? null
   const kod = igenyles.kod
-  if (!kod) return null
+  // Drop foglalas (2026-12-08): a kod felfedesig nincs az igenylesben, csak le van foglalva
+  const foglalas = igenyles.kod_foglalva === true
+  if (!kod && !foglalas) return null
   const slug = igenyles.partner_slug
   const lejarat = lejaratSzoveg(igenyles.lejarat)
 
-  if (igenyles.felfedve) {
+  if (igenyles.felfedve && kod) {
     const masolas = () => kattintasNaplo(slug, 'masolas')
     return (
       <div className="rk rk-felfedve">
@@ -64,7 +72,9 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
     return (
       <div className="rk rk-kerdes" role="group" aria-label="A kód megnyitása">
         <p className="rk-kerdes-szoveg">
-          Ha megnézed a kódot, már nem tudod visszaadni. {kozosKodSzoveg(ajanlat, false) ?? `Érvényes: ${lejarat}-ig.`}
+          {foglalas
+            ? felfedesKerdes(ajanlat, Date.now())
+            : `Ha megnézed a kódot, már nem tudod visszaadni. ${kozosKodSzoveg(ajanlat, false) ?? `Érvényes: ${lejarat}-ig.`}`}
         </p>
         <div className="rk-kerdes-gombok">
           <button type="button" className="tn-kapszula bev-gomb rk-gomb" onClick={() => void megnezem()} disabled={dolgozik}>
@@ -96,7 +106,11 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
       <button type="button" className="tn-kapszula bev-gomb rk-gomb" onClick={() => setKerdes(true)}>
         <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">Mutasd a kódom</span>
       </button>
-      {kozosKodSzoveg(ajanlat, false) ? <p className="rk-sor">{kozosKodSzoveg(ajanlat, false)}</p> : null}
+      {foglalas ? (
+        <p className="rk-sor rk-foglalas-hatra">{foglalasHatraSzoveg(igenyles.lejarat, Date.now())}</p>
+      ) : kozosKodSzoveg(ajanlat, false) ? (
+        <p className="rk-sor">{kozosKodSzoveg(ajanlat, false)}</p>
+      ) : null}
     </div>
   )
 }

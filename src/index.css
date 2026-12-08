@@ -8966,3 +8966,35 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
 .drop-szabaly-fent {
   margin: 0.2rem 0 0.6rem;
 }
+
+/* Szunetelo ajanlat a partner oldalon (pl. Magic Rooms, 2026-12-08) */
+.pb-szunetel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.pb-hamarosan {
+  font-weight: 800;
+  color: var(--sotetkek);
+}
+
+/* Drop foglalas: hatralevo ido es a belepes utani kiemeles (2026-12-08) */
+.fb-lejarat-surgos {
+  color: var(--fomo-piros);
+}
+.rk-foglalas-hatra {
+  margin-top: 0.7rem;
+  font-weight: 700;
+  color: var(--sotetkek);
+}
+.drop-gomb-pulzal {
+  animation: drop-gomb-pulzal 0.8s ease-in-out 3;
+}
+@keyframes drop-gomb-pulzal {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(41, 188, 253, 0.6); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 10px rgba(41, 188, 253, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop-gomb-pulzal { animation: none; outline: 3px solid var(--color-accent, #29bcfd); outline-offset: 3px; }
+}

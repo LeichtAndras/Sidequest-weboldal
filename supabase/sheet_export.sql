@@ -25,6 +25,8 @@
 -- supabase/egyszeri_kuldes.sql UTAN kell futtatni.
 -- 2026-12-02: Osszesito 20. sor: kozos kod lejarat figyelmeztetes; a
 -- supabase/pixity_lejarat.sql UTAN kell futtatni.
+-- 2026-12-08: Osszesito 22-29. sor: drop tolcser; a supabase/padel_felfedes.sql
+-- UTAN kell futtatni.
 -- 2026-12-07: Osszesito 21. sor: Megosztás (kattintasok gomb = 'megosztas'); a
 -- supabase/foglalas_megosztas.sql UTAN kell futtatni.
 -- A supabase/emlekezteto.sql UTAN kell futtatni (az emlekeztetok tabla miatt).
@@ -124,6 +126,9 @@ begin
       from public.kattintasok k join partner pr on pr.slug = k.partner_slug
     union all select (f.ido at time zone 'Europe/Budapest')::date, 'f_' || f.esemeny
       from public.funnel_esemenyek f where f.esemeny in ('popup_shown', 'registration_started')
+    -- 2026-12-08: drop tolcser (supabase/padel_felfedes.sql)
+    union all select (d.ido at time zone 'Europe/Budapest')::date, 'd_' || d.lepes
+      from public.drop_tolcser d
     -- A funnel "kesz" lepese: csak a funnel meres indulasa (az elso esemeny) utani
     -- regisztraciok, kulonben a szazalek tobb lehet 100-nal (a tabla ujraindult)
     union all select (p.created_at at time zone 'Europe/Budapest')::date, 'reg_funnel'
@@ -142,7 +147,9 @@ begin
     select s.m, coalesce(i.ma, 0) as ma, coalesce(i.het, 0) as het, coalesce(i.honap, 0) as honap, coalesce(i.ossz, 0) as ossz
     from unnest(array['reg','alap_pult','online','udv_val','udv_bev','drop_ig','drop_bev','lejart','vissza',
                       'katt_foglalas','katt_masolas','f_popup_shown','f_registration_started','reg_funnel',
-                      'katt_megosztas']) as s(m)
+                      'katt_megosztas',
+                      'd_kartya_latta','d_igenylem','d_belepes_indult','d_belepes_kesz',
+                      'd_igenyles_kesz','d_felfedve','d_foglalj_most','d_megosztas']) as s(m)
     left join idoszak i on i.m = s.m
   ),
   felirat (sorrend, m, nev) as (values
@@ -161,7 +168,16 @@ begin
     (13, 'f_registration_started', 'Regisztráció elkezdve'),
     (14, 'reg_funnel', 'Regisztráció kész'),
     -- 2026-12-07: "Küldd el a haverodnak" sikeres megosztas (a 20. sor utan, a vegen)
-    (21, 'katt_megosztas', 'Megosztás')
+    (21, 'katt_megosztas', 'Megosztás'),
+    -- 2026-12-08: drop tolcser, lepesenkent (a vegen)
+    (22, 'd_kartya_latta', 'Drop: kártya látta'),
+    (23, 'd_igenylem', 'Drop: Igénylem koppintás'),
+    (24, 'd_belepes_indult', 'Drop: belépés elkezdve'),
+    (25, 'd_belepes_kesz', 'Drop: belépés kész'),
+    (26, 'd_igenyles_kesz', 'Drop: igénylés kész'),
+    (27, 'd_felfedve', 'Drop: kód felfedve'),
+    (28, 'd_foglalj_most', 'Drop: Foglalj most'),
+    (29, 'd_megosztas', 'Drop: megosztás')
   ),
   pct as (
     -- Konverzio szazalekban, idoszakonkent: a = szamlalo, b = nevezo

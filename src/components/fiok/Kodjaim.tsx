@@ -7,6 +7,7 @@ import { hataridoNap, useTeljesKinalat, type Ajanlat } from '../../fiok/kinalat'
 import { bevalthatoMost, ervenyesNapok, mikortolGomb, vanKorlat } from '../../fiok/napkorlat'
 import { szazalek } from './AjandekKartya'
 import FoglalasBlokk from './FoglalasBlokk'
+import { vanOnlineKod } from '../../fiok/kodIdo'
 import RejtettKod from './RejtettKod'
 import { TIPUS, csoport, kepernyoEl, usePartnerNev } from './BevaltasFolyamat'
 import KodJegy from './KodJegy'
@@ -143,7 +144,8 @@ function Jegy({
   // Napkorlatos drop (pl. csak hetfotol csutortokig): a napok a kodon, es a
   // gomb csak az ablakban aktiv
   const korlat = ajanlat && vanKorlat(ajanlat) ? ajanlat : null
-  const most = korlat && !c.kod && allapot === 'aktiv' && !el ? bevalthatoMost(korlat, c.lejarat, Date.now()) : 'ok'
+  const online = vanOnlineKod(c)
+  const most = korlat && !online && allapot === 'aktiv' && !el ? bevalthatoMost(korlat, c.lejarat, Date.now()) : 'ok'
   // Visszaadhato: nem lejart, nem visszaadott. Drop: helyszinen meg be nem
   // valtott, online barmikor. Welcome: amig nincs beváltva (a kozos online
   // kod, pl. Pixity, nem szamit beváltásnak, az a partnernel korlatozott).
@@ -153,7 +155,7 @@ function Jegy({
     !el &&
     // Online kod: csak amig meg nem nezte meg ("Mutasd a kódom"); az egyedi
     // drop kod (Playtomic) az igenylessel mar latszik, az nem adhato vissza
-    ((c.tipus === 'drop' && (c.kod !== null ? !c.felfedve : c.bevaltva === null)) ||
+    ((c.tipus === 'drop' && (online ? !c.felfedve : c.bevaltva === null)) ||
       (c.tipus === 'welcome' && c.bevaltva === null && !c.felfedve))
 
   const datum =
@@ -174,7 +176,7 @@ function Jegy({
   const sor = [
     korlat && allapot === 'aktiv' ? ervenyesNapok(korlat) : null,
     datum.replace(/\.$/, ''),
-    allapot === 'aktiv' && !el ? (c.kod ? '1 kód / foglalás' : 'A pultnál váltható be') : null,
+    allapot === 'aktiv' && !el ? (online ? '1 kód / foglalás' : 'A pultnál váltható be') : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -188,15 +190,15 @@ function Jegy({
       kedvezmeny={sz !== null ? `−${sz}%` : null}
       pecset={allapot}
     >
-      {c.kod && allapot === 'aktiv' ? <RejtettKod igenyles={c} /> : null}
+      {online && allapot === 'aktiv' ? <RejtettKod igenyles={c} /> : null}
       {c.kod && allapot !== 'aktiv' ? <p className="fk-jegy-kod-halvany">{c.kod}</p> : null}
 
       <p className="kj-sor">{sor}.</p>
 
       {/* Pultos kod: Foglalj most / telefon / mondat, lejarat, Beváltom sor, megosztas (a kodosnal a RejtettKod-ban) */}
-      {allapot === 'aktiv' && !c.kod && !el ? <FoglalasBlokk ajanlat={ajanlat} igenyles={c} pult kompakt /> : null}
+      {allapot === 'aktiv' && !online && !el ? <FoglalasBlokk ajanlat={ajanlat} igenyles={c} pult kompakt /> : null}
 
-      {allapot === 'aktiv' && !c.kod ? (
+      {allapot === 'aktiv' && !online ? (
         // Az egyetlen elsodleges muvelet: tomor, nem teljes szelessegu
         <button type="button" className="fk-jegy-fo" onClick={() => onBevalt(c)} disabled={dolgozik || most !== 'ok'}>
           {el

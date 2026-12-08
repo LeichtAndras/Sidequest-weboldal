@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { vanOnlineKod } from '../../fiok/kodIdo'
 import { csoport, kepernyoEl } from './BevaltasFolyamat'
 import { regisztracioNyitasa, useFiok, valaszthat, welcomeAllapot, type Igenyles } from '../../fiok/fiok'
 import { ajandekMax } from '../../fiok/bevaltasKeres'
@@ -42,7 +43,7 @@ function indulasRovid(ido: number, most: number): string {
  * a lejaratig a pultnal beváltható). Az online kodok nem szamitanak: azok
  * a kiadassal mar beváltottak.
  */
-const nyitott = (c: Igenyles) => !c.kod && c.bevaltva === null && csoport(c) === 'aktiv' && !kepernyoEl(c)
+const nyitott = (c: Igenyles) => !vanOnlineKod(c) && c.bevaltva === null && csoport(c) === 'aktiv' && !kepernyoEl(c)
 
 /** Lathato-e az elem a sav alatt (IntersectionObserver). */
 function useLathato(szelektor: string): boolean {

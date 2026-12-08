@@ -52,10 +52,14 @@ export function teszteloEszkozJelolese() {
  * ajanlat: a popupban mutatott ajanlat azonositoja (offers.id), csak a
  * popup_shown-nal. Szemelyes adat ez sem.
  */
+/** Meres mehet-e innen: csak az eles oldalrol, automata bongeszo es tesztelo eszkoz nelkul. */
+export function meresMehet(): boolean {
+  return window.location.hostname === ELES_HOST && !automata() && !teszteloEszkoz()
+}
+
 export function funnelEsemeny(esemeny: KliensEsemeny, ajanlat: number | null = null) {
   if (!CIM || !KULCS) return
-  if (window.location.hostname !== ELES_HOST) return
-  if (automata() || teszteloEszkoz()) return
+  if (!meresMehet()) return
   // A popup oldalbetoltesenkent egyszer szamit (a popup es a belepo lap
   // egymas utan ne duplazzon). Bongeszo tarolo meresre nincs (2026-12-07).
   if (esemeny === 'popup_shown') {

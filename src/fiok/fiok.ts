@@ -86,6 +86,11 @@ export type Igenyles = {
   ismetelheto?: boolean
   /** Mikor nezte meg az online kodjat ("Mutasd a kódom"); utana nem adhato vissza. */
   felfedve?: string | null
+  /**
+   * Drop foglalas (2026-12-08): a kod le van foglalva, de felfedesig nincs az
+   * igenylesben (kod ures). Lasd src/fiok/kodIdo.ts.
+   */
+  kod_foglalva?: boolean
 }
 
 /**
@@ -514,10 +519,16 @@ export async function kodFelfedese(igenyles: string) {
   const sb = await sbKliens()
   const { data, error } = await sb.rpc('kod_felfedese', { p_igenyles: igenyles })
   if (error) throw forditas(error)
-  const v = data as { statusz?: string; felfedve?: string } | null
+  const v = data as { statusz?: string; felfedve?: string; kod?: string | null; lejarat?: string } | null
+  if (v?.statusz === 'lejart') throw new FiokHiba('Ez a foglalás már lejárt, a helyed felszabadult.')
   if (v?.statusz !== 'ok') throw new FiokHiba('Nem sikerült megnyitni a kódot. Próbáld újra.')
   const felfedve = v.felfedve ?? new Date().toISOString()
-  beallit({ igenylesek: (allapot.igenylesek ?? []).map((c) => (c.id === igenyles ? { ...c, felfedve } : c)) })
+  // Foglalasnal a kod es az uj lejarat a valaszban jon (2026-12-08)
+  beallit({
+    igenylesek: (allapot.igenylesek ?? []).map((c) =>
+      c.id === igenyles ? { ...c, felfedve, kod: v.kod ?? c.kod, lejarat: v.lejarat ?? c.lejarat } : c,
+    ),
+  })
   // Kozos kodnal a szerver felfedeskor a lejaratot is atallitja (pixity_lejarat.sql): ujratoltes
   void igenylesekBetoltese()
 }
@@ -619,6 +630,30 @@ export async function funnelOsszesito(het: string | null): Promise<FunnelOsszesi
   const { data, error } = await sb.rpc('funnel_osszesito', het ? { p_het: het } : {})
   if (error) throw forditas(error)
   return data as FunnelOsszesito
+}
+
+/** Drop tolcser lepesei (supabase/padel_felfedes.sql), a sorrendjukben. */
+export const DROP_LEPESEK = [
+  'kartya_latta',
+  'igenylem',
+  'belepes_indult',
+  'belepes_kesz',
+  'igenyles_kesz',
+  'felfedve',
+  'foglalj_most',
+  'megosztas',
+] as const
+
+export type DropTolcserOsszesito =
+  | { statusz: 'nem_admin' }
+  | { statusz: 'ok'; lepesek: { lepes: (typeof DROP_LEPESEK)[number]; het: number; ossz: number }[] }
+
+/** Admin: a drop tolcser lepesenkent, az utolso 7 nap es az osszes. */
+export async function dropTolcserOsszesito(): Promise<DropTolcserOsszesito> {
+  const sb = await sbKliens()
+  const { data, error } = await sb.rpc('drop_tolcser_osszesito')
+  if (error) throw forditas(error)
+  return data as DropTolcserOsszesito
 }
 
 export type AdminBevaltas = {

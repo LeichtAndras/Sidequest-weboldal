@@ -14,6 +14,7 @@ import { useUjRendszer } from '../../fiok/kapcsolo'
 import { funnelEsemeny } from '../../fiok/funnel'
 import { visszaOlvasasa, visszaTorlese } from '../../fiok/vissza'
 import { dropCelOlvasasa } from '../../fiok/regPopup'
+import { dropLepes } from '../../fiok/dropTolcser'
 import { anonimFolytatas, elutasitottaMost } from '../../fiok/bevaltasKeres'
 
 import MarkaLogo from './MarkaLogo'
@@ -156,6 +157,8 @@ export default function BelepesAblak() {
     void futtat(async () => {
       await kodKuldese(email)
       if (uj) funnelEsemeny('registration_started')
+      // Drop tolcser: dropbol indult belepes (a drop cel ki van toltve)
+      dropLepes('belepes_indult', dropCelOlvasasa())
       kodKuldveIdo.current = Date.now()
       utolsoRossz.current = null
       setKod('')
@@ -183,6 +186,7 @@ export default function BelepesAblak() {
     void (async () => {
       try {
         const { ujFiok } = await kodEllenorzese(email, beirt)
+        dropLepes('belepes_kesz', dropCelOlvasasa())
         // Egy drop gombjarol jott, meglevo fiokkal: vissza a drophoz, ott nyilik a megerosites
         if (uj && !ujFiok && dropCelOlvasasa() !== null) {
           belepesBezarasa()

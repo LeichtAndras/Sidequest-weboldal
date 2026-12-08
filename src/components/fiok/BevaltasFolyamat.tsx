@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { vanOnlineKod } from '../../fiok/kodIdo'
 import { createPortal } from 'react-dom'
 import partnersData from '../../data/partners.json'
 import type { Partner } from '../../types'
@@ -24,7 +25,7 @@ export const TIPUS: Record<Igenyles['tipus'], string> = { alap: 'Kedvezmény', w
 
 /** A helyszini kepernyo 5 percig el a beváltás utan. */
 export const kepernyoEl = (c: Igenyles) =>
-  c.bevaltva !== null && !c.kod && Date.parse(c.bevaltva) + 5 * 60 * 1000 > Date.now()
+  c.bevaltva !== null && !vanOnlineKod(c) && Date.parse(c.bevaltva) + 5 * 60 * 1000 > Date.now()
 
 /**
  * Aktiv:     meg bevalthato (welcome, drop a pultnal), ervenyes online kod,
@@ -38,7 +39,8 @@ export function csoport(c: Igenyles): 'aktiv' | 'bevaltott' | 'lejart' | 'vissza
   if (c.visszaadva) return 'visszaadva'
   // Online kod: a lejaratig aktiv; utana beváltott, ha a kiadas beváltás volt
   // (kodbank, alap), kulonben lejart (a Pixity ajandek: a hely visszakerult)
-  if (c.kod) return Date.parse(c.lejarat) > most ? 'aktiv' : c.bevaltva ? 'bevaltott' : 'lejart'
+  // Foglalt (meg fel nem fedett) drop kod is online kod (2026-12-08)
+  if (vanOnlineKod(c)) return Date.parse(c.lejarat) > most ? 'aktiv' : c.bevaltva ? 'bevaltott' : 'lejart'
   if (c.bevaltva) return kepernyoEl(c) ? 'aktiv' : 'bevaltott'
   return Date.parse(c.lejarat) > most ? 'aktiv' : 'lejart'
 }

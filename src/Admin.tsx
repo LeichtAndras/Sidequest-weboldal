@@ -10,6 +10,9 @@ import {
   adminMeres,
   belepesNyitasa,
   funnelOsszesito,
+  dropTolcserOsszesito,
+  DROP_LEPESEK,
+  type DropTolcserOsszesito,
   useFiok,
   type AdminBevaltas,
   type AdminMeres,
@@ -394,6 +397,7 @@ export default function Admin() {
             </section>
           ) : null}
 
+          {ok ? <DropTolcser /> : null}
           {ok ? <Meres /> : null}
           {ok ? <HaviLista /> : null}
         </main>
@@ -401,6 +405,59 @@ export default function Admin() {
 
       <BelepesAblak />
     </div>
+  )
+}
+
+const DROP_NEV: Record<(typeof DROP_LEPESEK)[number], string> = {
+  kartya_latta: 'Kártya látta (oldalbetöltésenként egyszer)',
+  igenylem: 'Igénylem koppintás',
+  belepes_indult: 'Belépés elkezdve (dropból)',
+  belepes_kesz: 'Belépés kész (dropból)',
+  igenyles_kesz: 'Igénylés kész',
+  felfedve: 'Kód felfedve',
+  foglalj_most: 'Foglalj most koppintás',
+  megosztas: 'Megosztás',
+}
+
+/**
+ * Drop tolcser (drop_tolcser_osszesito): lepesenkent az utolso 7 nap es az
+ * osszes. Szemelyes adat nelkul; tesztelo es automata bongeszo nem szamit.
+ */
+function DropTolcser() {
+  const [adat, setAdat] = useState<DropTolcserOsszesito | null>(null)
+  const [hiba, setHiba] = useState<string | null>(null)
+  useEffect(() => {
+    dropTolcserOsszesito()
+      .then(setAdat)
+      .catch((e) => setHiba(e instanceof FiokHiba ? e.message : 'Nem sikerült betölteni.'))
+  }, [])
+  if (hiba) return <p className="fk-halvany-szoveg">Drop tölcsér: {hiba}</p>
+  if (!adat || adat.statusz !== 'ok') return null
+  return (
+    <section className="fk-kartya" aria-labelledby="drop-tolcser-cim">
+      <h2 id="drop-tolcser-cim" className="fk-szakasz-cim">
+        Drop tölcsér
+      </h2>
+      <table className="ad-tabla ad-drop-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Lépés</th>
+            <th scope="col">Utolsó 7 nap</th>
+            <th scope="col">Összes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {adat.lepesek.map((l) => (
+            <tr key={l.lepes}>
+              <th scope="row">{DROP_NEV[l.lepes] ?? l.lepes}</th>
+              <td>{l.het}</td>
+              <td>{l.ossz}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="fk-halvany-szoveg">Csak az élő oldalról, tesztelő fiók és automata böngésző nélkül.</p>
+    </section>
   )
 }
 

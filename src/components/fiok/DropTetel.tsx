@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { gorgetesZarolasa } from '../../fiok/gorgetesZar'
 import { createPortal } from 'react-dom'
 import CouponCode from '../CouponCode'
@@ -17,6 +17,9 @@ import Visszaszamlalo from './Visszaszamlalo'
 
 import MarkaLogo from './MarkaLogo'
 import FoglalasBlokk from './FoglalasBlokk'
+import RejtettKod from './RejtettKod'
+import { rejtettFoglalas, vanOnlineKod } from '../../fiok/kodIdo'
+import { dropLepes } from '../../fiok/dropTolcser'
 import AjandekKartya, { dropSzazalek } from './AjandekKartya'
 import FejenkentiAr from './FejenkentiAr'
 import FizetettCimke from '../FizetettCimke'
@@ -85,6 +88,9 @@ export default function DropTetel({
   // Napkorlatos dropnal az igenyles elott megerosites, kotelezo pipaval
   const [igenyKerdes, setIgenyKerdes] = useState(false)
   const [erti, setErti] = useState(false)
+  // Belepes utan ide jott (drop cel): az Igénylem gomb rovid ideig pulzal
+  const [kiemel, setKiemel] = useState(false)
+  const szakasz = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!igenyKerdes) return
@@ -110,12 +116,13 @@ export default function DropTetel({
   const utolso = (fiok.igenylesek ?? []).find((c) => c.offer_id === ajanlat.id) ?? null
   // A pultnal beváltott kod kepernyoje 5 percig ujranyithato (online kodnal a
   // "bevaltva" a kiadas ideje, ott nincs kepernyo)
-  const utolsoKepernyo = utolso?.bevaltva && !utolso.kod ? Date.parse(utolso.bevaltva) + 5 * 60 * 1000 > Date.now() : false
+  const utolsoKepernyo = utolso?.bevaltva && !vanOnlineKod(utolso) ? Date.parse(utolso.bevaltva) + 5 * 60 * 1000 > Date.now() : false
   // Ismetelheto dropnal a lezart (beváltott, lejart, visszaadott) kod mar nem
   // "sajat": utana varakozas jon, aztan ujra igenyelheto. Online kodnal (pl.
   // Playtomic) a kiadas nem beváltás: a kod a lejaratig a sajat, a varakozas
   // a lejarattol (vagy a visszaadastol) szamit, ugyanugy, mint a szerveren.
-  const onlineKod = utolso?.kod != null
+  // Online kod: felfedett vagy meg csak lefoglalt (2026-12-08)
+  const onlineKod = utolso ? vanOnlineKod(utolso) : false
   const lezartKod =
     ismetelheto &&
     utolso !== null &&
@@ -135,13 +142,13 @@ export default function DropTetel({
   const kepernyoEl = sajat?.bevaltva ? utolsoKepernyo : false
   const korlat = vanKorlat(ajanlat)
   // FOMO: az igenyelt kodbol hatralevo ido ("Még 6 napod van beváltani", alatta ora:perc:mp)
-  const kodHatra = fomo && sajat && !sajat.bevaltva && !sajat.kod ? Date.parse(sajat.lejarat) - most : null
+  const kodHatra = fomo && sajat && !sajat.bevaltva && !vanOnlineKod(sajat) ? Date.parse(sajat.lejarat) - most : null
   const feltetelek = (ajanlat.feltetel ?? '')
     .split('\n')
     .map((f) => f.trim())
     .filter(Boolean)
   // Az igenyelt (helyszini) kod most beváltható-e: ablak elott, rossz napon vagy lejarat utan nem
-  const bevalthato = sajat && !sajat.kod ? bevalthatoMost(ajanlat, sajat.lejarat, most) : 'ok'
+  const bevalthato = sajat && !vanOnlineKod(sajat) ? bevalthatoMost(ajanlat, sajat.lejarat, most) : 'ok'
 
   // Regisztracio / belepes utan ide jott vissza (drop cel): magatol nyilik a megerosites
   useEffect(() => {
@@ -151,8 +158,29 @@ export default function DropTetel({
     setHiba(null)
     setErti(false)
     if (korlat) setIgenyKerdes(true)
-    document.getElementById(`drop-${ajanlat.id}`)?.scrollIntoView({ block: 'center' })
+    // A feltetelek (ar, felteteleke) es az Igénylem gomb is latszodjon: a kartya
+    // ar / feltetel resze kerul felulre, a ragados fejlec ala
+    const kartya = document.getElementById(`drop-${ajanlat.id}`)
+    const fent = kartya?.querySelector<HTMLElement>('.drop-ar, .drop-feltetelek, .drop-feltetelek-fent') ?? kartya
+    if (fent) window.scrollTo({ top: fent.getBoundingClientRect().top + window.scrollY - 84 })
+    setKiemel(true)
+    const ido = window.setTimeout(() => setKiemel(false), 2400)
+    return () => window.clearTimeout(ido)
   }, [belepve, allapot, sajat, varakozik, ajanlat.id, korlat])
+
+  // Drop tolcser: a kartya latszott (oldalbetoltesenkent egyszer, csak elo dropnal)
+  useEffect(() => {
+    const e = szakasz.current
+    if (!e || allapot !== 'elo') return
+    const figyelo = new IntersectionObserver(([b]) => {
+      if (b.isIntersecting) {
+        dropLepes('kartya_latta', ajanlat.id)
+        figyelo.disconnect()
+      }
+    }, { threshold: 0.4 })
+    figyelo.observe(e)
+    return () => figyelo.disconnect()
+  }, [allapot, ajanlat.id])
 
   const igenyel = async () => {
     setDolgozik(true)
@@ -201,7 +229,7 @@ export default function DropTetel({
   )
 
   return (
-    <section id={`drop-${ajanlat.id}`} className={`${beagyazott ? 'drop-beagyazott' : 'tn-panel-blokk'} drop-tetel drop-${allapot}`}>
+    <section ref={szakasz} id={`drop-${ajanlat.id}`} className={`${beagyazott ? 'drop-beagyazott' : 'tn-panel-blokk'} drop-tetel drop-${allapot}`}>
       {beagyazott ? null : (
         <>
           {/* Banner, ugyanaz a kartya, mint az /ajandek/ oldalon: foto, nev,
@@ -274,10 +302,12 @@ export default function DropTetel({
       {varakozik && utolso ? (
         <div className="drop-varakozas">
           <p className="mozi-jelzes">
-            {utolso.kod
+            {vanOnlineKod(utolso)
               ? utolso.visszaadva
                 ? 'A kódot visszaadtad.'
-                : `A kódod lejárt: ${BEVALTVA.format(new Date(utolso.lejarat))}.`
+                : utolso.felfedve
+                  ? `A kódod lejárt: ${BEVALTVA.format(new Date(utolso.lejarat))}.`
+                  : `A foglalásod lejárt: ${BEVALTVA.format(new Date(utolso.lejarat))}.`
               : utolso.bevaltva
               ? `Beváltva: ${BEVALTVA.format(new Date(utolso.bevaltva))}`
               : utolso.visszaadva
@@ -314,20 +344,20 @@ export default function DropTetel({
           ) : null}
           <button
             type="button"
-            className="tn-kapszula bev-gomb"
-            onClick={
-              !belepve
-                ? fomo
-                  ? () => regPopupNyitasa(ajanlat.id)
-                  : belepesNyitasa
-                : korlat
-                  ? () => {
-                      setHiba(null)
-                      setErti(false)
-                      setIgenyKerdes(true)
-                    }
-                  : () => void igenyel()
-            }
+            className={`tn-kapszula bev-gomb${kiemel ? ' drop-gomb-pulzal' : ''}`}
+            onClick={() => {
+              dropLepes('igenylem', ajanlat.id)
+              if (!belepve) {
+                if (fomo) regPopupNyitasa(ajanlat.id)
+                else belepesNyitasa()
+              } else if (korlat) {
+                setHiba(null)
+                setErti(false)
+                setIgenyKerdes(true)
+              } else {
+                void igenyel()
+              }
+            }}
             disabled={dolgozik || (fiok.allapot === 'bent' && !belepve)}
           >
             <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">
@@ -354,10 +384,19 @@ export default function DropTetel({
         <div className="drop-sajat">
           {sajat.visszaadva ? (
             <p className="mozi-jelzes">Ezt a dropot visszaadtad, újra nem igényelheted.</p>
+          ) : rejtettFoglalas(sajat) ? (
+            // Foglalas (2026-12-08): a kod felfedesig rejtve; "Mutasd a kódom" megerositessel
+            <div className="drop-online-kod">
+              <p className="bev-kod-cimke">Megvan! A hely a tiéd.</p>
+              <RejtettKod igenyles={sajat} nagy />
+              <p className="bev-egy-kod">1 kód / foglalás</p>
+            </div>
           ) : sajat.kod && ajanlat.foglalas?.mod === 'kod' && ajanlat.foglalas.url ? (
             // Egyedi online kod (pl. Playtomic): a kod nagyban, Masolas, foglalas gomb, magyarazat
             <div className="drop-online-kod">
-              <p className="bev-kod-cimke">Megvan! A kódod {hataridoNap(sajat.lejarat)}-ig érvényes.</p>
+              <p className="bev-kod-cimke">
+                {sajat.kod_foglalva ? 'Megvan! Itt a kódod.' : `Megvan! A kódod ${hataridoNap(sajat.lejarat)}-ig érvényes.`}
+              </p>
               <KodNagy kod={sajat.kod} partner={ajanlat.partner_slug} />
               <p className="bev-egy-kod">1 kód / foglalás</p>
               <FoglalasBlokk ajanlat={ajanlat} igenyles={sajat} />

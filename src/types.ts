@@ -134,6 +134,12 @@ export type Partner = {
    */
   dailyPick?: boolean
   /**
+   * Az ajanlat szunetel (pl. Magic Rooms, 2026-12-08): a hely kimarad a
+   * listakbol, a Mai Questbol es a partnerszambol, de a sajat oldala (/slug/)
+   * mukodik: a kartya ott kinyilik, az ajanlat helyen "Új ajánlat hamarosan."
+   */
+  ajanlatSzunetel?: boolean
+  /**
    * A kiemelt hely (Mai Quest) kepe: valodi foto a helyrol vagy a termekrol,
    * a /public mappabol, pl. "/venues/sugar-bowling.webp". Ha van -640-es
    * valtozata, azt is hasznaljuk.

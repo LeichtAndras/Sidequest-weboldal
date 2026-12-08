@@ -12,7 +12,7 @@ import Felirat from './components/Felirat'
  * A hatalyba lepes napja az elesites napja: ha kesobb megy elesbe, ird at.
  * (2026-12-03: Google sor, osztalyprogram torlesi cim; elesites napja.)
  */
-const HATALYOS = '2026. 12. 03.'
+const HATALYOS = '2026. 12. 08.'
 
 const EMAIL = 'sidequestbp@gmail.com'
 
@@ -153,6 +153,17 @@ export default function Adatkezeles() {
                     címről, a Google Gmail szolgáltatásával küldjük.
                   </p>
                 ) : null}
+                {uj ? (
+                  <p>
+                    <strong>Szolgáltatási levelek a droppal igényelt kódhoz:</strong> ha egy dropból kódot igényelsz,
+                    e-mailben visszaigazoljuk az igénylést (az ajánlattal, a foglalás menetével és azzal, meddig a tiéd a
+                    hely), emlékeztetünk, ha még nem fedted fel a kódot, és amikor felfeded, elküldjük a kódot a
+                    lejáratával, majd a lejárata előtt még egyszer emlékeztetünk. Ehhez a keresztnevedet, az
+                    e-mail-címedet, az ajánlatot és a kód adatait használjuk. Ezek a levelek a szolgáltatás részei, nem
+                    hírlevelek; a visszaadott, felhasznált vagy lejárt kódról már nem írunk. A leveleket a
+                    sidequestbp@gmail.com címről, a Google Gmail szolgáltatásával küldjük.
+                  </p>
+                ) : null}
                 <p>
                   Ezekből az adatokból <strong>összesített statisztikát</strong> is készítünk, például hogy egy hónapban
                   hány beváltás volt egy partnernél. Ezt a partnereinkkel is megoszthatjuk, de abban nincs név és
@@ -193,7 +204,7 @@ export default function Adatkezeles() {
                 <ul className="adat-lista">
                   <li>
                     {uj
-                      ? 'Nem küldünk kéretlen reklám e-mailt. A belépési kódon és a kódod lejárata előtti egy emlékeztetőn kívül csak akkor írunk, ha kérted a heti tippeket vagy az új dropok értesítőjét.'
+                      ? 'Nem küldünk kéretlen reklám e-mailt. A belépési kódon, a kódod lejárata előtti emlékeztetőn és a droppal igényelt kódod szolgáltatási levelein kívül csak akkor írunk, ha kérted a heti tippeket vagy az új dropok értesítőjét.'
                       : 'Nem küldünk reklám e-mailt. E-mailt csak a belépési kódhoz küldünk. Ha később hírlevelet indítunk, arra külön kérjük a hozzájárulásodat.'}
                   </li>
                   <li>Nem adjuk el az adataidat, és nem adjuk át őket reklámcélra senkinek.</li>

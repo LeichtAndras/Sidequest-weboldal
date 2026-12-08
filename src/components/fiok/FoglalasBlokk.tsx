@@ -7,6 +7,8 @@ import { megosztas } from '../../fiok/megosztas'
 import { partnerek } from './BevaltasFolyamat'
 import { dropSzazalek, fejenkentiAr } from './AjandekKartya'
 import { lejaratSzoveg } from './lejarat'
+import { kodHatraSzoveg } from '../../fiok/kodIdo'
+import { dropLepes } from '../../fiok/dropTolcser'
 
 /**
  * Egy igenyles lejart helye visszakerul-e a keretbe (a szerver
@@ -74,7 +76,12 @@ export default function FoglalasBlokk({
   // Lejarat: kozos kodnal (Pixity) a partner hatarideje, kulonben az igenyles lejarata
   const megnezve = Boolean(igenyles.kod && igenyles.felfedve)
   const kozos = igenyles.kod ? kozosKodSzoveg(ajanlat, megnezve) : null
-  const lejarat = kozos
+  // Drop foglalas felfedes utan (2026-12-08): "Még 5 napod van · Érvényes: dec. 15-ig", 48 oran belul kiemelve
+  const foglalasos = igenyles.kod_foglalva === true && megnezve
+  const hatra = foglalasos ? kodHatraSzoveg(igenyles.lejarat, Date.now()) : null
+  const lejarat = hatra
+    ? hatra.szoveg
+    : kozos
     ? kozos
     : `Érvényes: ${lejaratSzoveg(igenyles.lejarat)}-ig.${
         helyVisszakerul(ajanlat, megnezve) ? ' Ha nem használod fel, lejár, és a helyét más kapja.' : ' Utána lejár.'
@@ -87,6 +94,7 @@ export default function FoglalasBlokk({
 
   const kuld = async () => {
     const e = await megosztas(slug, nev, megosztasAjanlat(ajanlat, slug))
+    if ((e === 'megosztva' || e === 'masolva') && ajanlat?.tipus === 'drop') dropLepes('megosztas', ajanlat.id)
     setUzenet(e === 'masolva' ? 'Link kimásolva, küldd el neki.' : e === 'hiba' ? 'Nem sikerült, próbáld újra.' : null)
   }
 
@@ -98,7 +106,10 @@ export default function FoglalasBlokk({
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => kattintasNaplo(slug, 'foglalas')}
+          onClick={() => {
+            kattintasNaplo(slug, 'foglalas')
+            if (ajanlat?.tipus === 'drop') dropLepes('foglalj_most', ajanlat.id)
+          }}
         >
           <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">Foglalj most ↗</span>
         </a>
@@ -111,7 +122,7 @@ export default function FoglalasBlokk({
       ) : null}
       {url && partner?.bookingNote ? <p className="fb-sor">{partner.bookingNote}</p> : null}
       {kodLepes ? <p className="fb-sor">{kodLepes}</p> : null}
-      <p className="fb-sor fb-lejarat">{lejarat}</p>
+      <p className={`fb-sor fb-lejarat${hatra?.surgos ? ' fb-lejarat-surgos' : ''}`}>{lejarat}</p>
       {pultSor ? <p className="fb-sor">{pultSor}</p> : null}
       <p className="fb-kicsi">A foglalás a partnernél történik, az ő feltételeivel és áraival.</p>
       <button type="button" className="fk-gomb-masod fb-megosztas" onClick={() => void kuld()}>

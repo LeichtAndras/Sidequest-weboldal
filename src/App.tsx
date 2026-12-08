@@ -27,7 +27,13 @@ const mindenPartner = partnersData as Partner[]
  * elott) csak elonezetben (?uj=1 / tesztelo) kerul a listaba. A szuro
  * gombok es a partnerszam a nyilvanos listabol szamol.
  */
-const nyersPartnerek = mindenPartner.filter((p) => p.rejtett !== true)
+const nyersPartnerek = mindenPartner.filter((p) => p.rejtett !== true && p.ajanlatSzunetel !== true)
+/**
+ * Szunetelo ajanlatu partner (partners.json "ajanlatSzunetel", pl. Magic
+ * Rooms): a listakban nincs benne, csak a sajat cimen (/magic-rooms/) kerul
+ * a listaba, kinyitva.
+ */
+const szunetelok = mindenPartner.filter((p) => p.rejtett !== true && p.ajanlatSzunetel === true)
 
 /**
  * A fooldali lista sorrendje fix: a partners.json "sorrend" szama szerint
@@ -65,7 +71,7 @@ function partnerACimbol(utvonal?: string) {
   const ut = utvonal ?? (typeof window === 'undefined' ? null : window.location.pathname)
   if (ut === null) return null
   const slug = slugFromPath(ut)
-  return partners.find((partner) => partner.slug === slug) ?? null
+  return partners.find((partner) => partner.slug === slug) ?? szunetelok.find((partner) => partner.slug === slug) ?? null
 }
 
 type Props = {
@@ -76,9 +82,15 @@ type Props = {
 export default function App({ utvonal }: Props = {}) {
   const uj = useUjRendszer()
   const elonezet = useElonezet()
-  const lista = elonezet ? elonezetPartnerek : partners
   // A betolteskori cim: a cimsor effekt kozben atirhatja ("/"), ezert egyszer megjegyezzuk
   const [kezdoUt] = useState(() => (typeof window === 'undefined' ? '' : window.location.pathname))
+  // Szunetelo ajanlatu partner a sajat cimen: a kartyaja bekerul a listaba (sorrend szerint)
+  const szunetelo = szunetelok.find((p) => p.slug === slugFromPath(utvonal ?? kezdoUt)) ?? null
+  const alapLista = elonezet ? elonezetPartnerek : partners
+  const lista = useMemo(
+    () => (szunetelo && !alapLista.includes(szunetelo) ? [...alapLista, szunetelo].sort(sorrendSzerint) : alapLista),
+    [szunetelo, alapLista],
+  )
   const kategoriak = elonezet ? elonezetKategoriak : categories
   const [openPartner, setOpenPartner] = useState<string | null>(
     () => partnerACimbol(utvonal)?.name ?? null,

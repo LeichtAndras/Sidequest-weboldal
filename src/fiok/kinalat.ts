@@ -40,6 +40,11 @@ export type Ajanlat = {
   napi_limit: number | null
   napok: number[] | null
   ervenyes_nap: number
+  /**
+   * Drop foglalas (2026-12-08): a felfedes utani napok. Ha meg van adva, az
+   * igenyles csak foglal (ervenyes_nap napig), a kod felfedesig rejtve.
+   */
+  felfedes_nap?: number | null
   drop_kezdes: string | null
   drop_vege: string | null
   /**

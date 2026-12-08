@@ -279,6 +279,7 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
     .map((f) => f.trim())
     .filter(Boolean)
   const tipus = lepesTipus(partner, uj)
+  const szunetel = partner.ajanlatSzunetel === true
 
   return (
     <div className="tn-panel-belso">
@@ -317,8 +318,17 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
       ) : null}
 
       {/* 2. Kedvezmeny: a szam, mire es meddig, feltetel kisebben */}
+      {/* Szunetelo ajanlat (pl. Magic Rooms): csak "Új ajánlat hamarosan." es a foglalasi link */}
+      {szunetel ? (
+        <section className="pb-kedvezmeny pb-szunetel" aria-label="SideQuest kedvezmény">
+          <p className="pb-kedv-sor pb-hamarosan">Új ajánlat hamarosan.</p>
+          {partner.bookingUrl ? (
+            <KulsoGomb href={partner.bookingUrl} felirat={foglalasFelirata(partner)} partner={partner.slug} />
+          ) : null}
+        </section>
+      ) : null}
       {/* Ami nincs kitoltve (mire, meddig, feltetel), az nem jelenik meg; ures szakasz sem */}
-      {jelveny || kedvezmenySor || feltetel || dropFeltetelek.length > 0 ? (
+      {!szunetel && (jelveny || kedvezmenySor || feltetel || dropFeltetelek.length > 0) ? (
         <section className="pb-kedvezmeny" aria-label="SideQuest kedvezmény">
           {jelveny ? (
             <div className="pb-kedv-fej">
@@ -338,7 +348,8 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         </section>
       ) : null}
 
-      {/* 3. Hogyan: szamozott lepesek, a gomb a lepesben */}
+      {/* 3. Hogyan: szamozott lepesek, a gomb a lepesben (szunetelo ajanlatnal nincs) */}
+      {szunetel ? null : (
       <section className="pb-hogyan" aria-label="Így működik">
         <h3 className="pb-szekcio-cim">Így működik</h3>
         {partner.csakDrop && uj ? (
@@ -362,6 +373,7 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         </ol>
         )}
       </section>
+      )}
 
         </>
       )}

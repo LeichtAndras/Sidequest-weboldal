@@ -713,3 +713,165 @@ function baltaHetfoKuldes() {
     .forEach((t) => ScriptApp.deleteTrigger(t))
   balta3Kuldes_(true)
 }
+
+/* =====================================================================
+ * Drop kodok levelei (2026-12-08, supabase/padel_felfedes.sql): foglalas,
+ * aztan felfedes. Percenkent megnezi, mi esedekes
+ * (public.drop_levelek_kovetkezo), es elkuldi:
+ *   igenyles:       igenyles utan azonnal (kod nelkul)
+ *   nap2:           fel nem fedett, 2 nappal az igenyles utan
+ *   foglalas_lejar: fel nem fedett, 2 nappal a foglalas lejarta elott
+ *   felfedes:       felfedeskor, a koddal es a lejarattal
+ *   kod_lejar:      felfedett, 2 nappal a kod lejarta elott
+ * Mikor, kinek es egyszer: a Supabase donti el (emlekeztetok 8-22 kozott). A
+ * MOD / TESZT_EMAIL ugyanaz, mint az emlekeztetonel. Egyszer kell:
+ * dropLevelekTelepites().
+ * ===================================================================== */
+
+/** Egyszer kell futtatni: percenkenti ellenorzes (duplikalas nelkul) es egy futas. */
+function dropLevelekTelepites() {
+  ScriptApp.getProjectTriggers()
+    .filter((t) => t.getHandlerFunction() === 'dropLevelekFutas')
+    .forEach((t) => ScriptApp.deleteTrigger(t))
+  ScriptApp.newTrigger('dropLevelekFutas').timeBased().everyMinutes(1).create()
+  dropLevelekFutas()
+}
+
+function dropLevelekFutas() {
+  const zar = LockService.getScriptLock()
+  if (!zar.tryLock(20000)) return
+  try {
+    const tul = PropertiesService.getScriptProperties()
+    const mod = (tul.getProperty('MOD') || 'teszt').trim()
+    const tesztEmail = (tul.getProperty('TESZT_EMAIL') || '').trim().toLowerCase()
+    if (mod !== 'eles' && !tesztEmail) throw new Error('Teszt módban kell a TESZT_EMAIL.')
+    const keret = MailApp.getRemainingDailyQuota()
+    if (keret < 1) {
+      console.log('Ma már elfogyott a Gmail küldési keret.')
+      return
+    }
+    const valasz = rpc_('drop_levelek_kovetkezo', {
+      p_token: token_(),
+      p_teszt_email: mod === 'eles' ? null : tesztEmail,
+      p_max: Math.min(keret, 20),
+    })
+    if (valasz.hiba) throw new Error(`Supabase: ${valasz.hiba} (rossz vagy visszavont EMLEKEZTETO_TOKEN)`)
+    let kuldve = 0
+    for (const e of valasz.lista || []) {
+      if (mod !== 'eles' && String(e.email).toLowerCase() !== tesztEmail) {
+        rpc_('drop_level_sikertelen', { p_token: token_(), p_igenyles: e.igenyles, p_fajta: e.fajta })
+        continue
+      }
+      try {
+        const level = dropLevel_(e)
+        MailApp.sendEmail({ to: e.email, subject: level.targy, body: level.szoveg, htmlBody: level.html, name: 'SideQuest', replyTo: VALASZ_CIM })
+        kuldve++
+      } catch (hiba) {
+        console.error(`Nem sikerült elküldeni (${e.igenyles}, ${e.fajta}): ${hiba}`)
+        rpc_('drop_level_sikertelen', { p_token: token_(), p_igenyles: e.igenyles, p_fajta: e.fajta })
+      }
+    }
+    if ((valasz.lista || []).length > 0) console.log(`Drop levelek. Mód: ${mod}. Elküldve: ${kuldve} / ${valasz.lista.length}.`)
+  } finally {
+    zar.releaseLock()
+  }
+}
+
+/** Egy drop level (targy, sima szoveg, HTML), a fajta szerint. Gondolatjel nelkul. */
+function dropLevel_(e) {
+  const nev = e.keresztnev ? `Szia ${e.keresztnev}!` : 'Szia!'
+  const mikor = datumMondat_(e.lejarat_iso)
+  const felfedesNap = e.felfedes_nap || 8
+  let targy
+  let bekezdesek
+  if (e.fajta === 'igenyles') {
+    targy = `Megvan a helyed: ${e.partner}`
+    bekezdesek = [
+      `Lefoglaltuk neked: ${e.partner}, ${e.ajanlat}.`,
+      `Így működik: foglalj időpontot a partnernél, és ha megvan, a Fiókodban fedd fel a kódot, majd foglaláskor írd be. Felfedés után ${felfedesNap} napod van felhasználni.`,
+      `Ha addig nem fedted fel a kódot, a helyed ${mikor} felszabadul.`,
+    ]
+  } else if (e.fajta === 'nap2') {
+    targy = `Megvan már az időpont? ${e.partner}`
+    bekezdesek = [
+      `Két napja lefoglaltad a helyed: ${e.partner}, ${e.ajanlat}.`,
+      'Ha megvan az időpont, a Fiókodban fedd fel a kódot, és foglaláskor írd be.',
+      `Ha addig nem fedted fel a kódot, a helyed ${mikor} felszabadul.`,
+    ]
+  } else if (e.fajta === 'foglalas_lejar') {
+    targy = `Még 2 napig a tiéd a hely: ${e.partner}`
+    bekezdesek = [
+      `A helyed (${e.partner}, ${e.ajanlat}) ${mikor} felszabadul, ha addig nem fedted fel a kódot.`,
+      'Ha mégsem mész, a Fiókodban visszaadhatod, így más kaphatja meg.',
+    ]
+  } else if (e.fajta === 'felfedes') {
+    targy = `Itt a kódod: ${e.partner}`
+    bekezdesek = [
+      `A kódod: ${e.kod}`,
+      `Foglaláskor írd be. Foglalásonként egy kód, és ${mikor} lejár.`,
+      `Ajánlat: ${e.partner}, ${e.ajanlat}.`,
+    ]
+  } else {
+    targy = `Még 2 napod van felhasználni: ${e.partner}`
+    bekezdesek = [
+      `A kódod (${e.kod}) ${mikor} lejár.`,
+      'Ha már foglaltál vele, ezt nyugodtan hagyd figyelmen kívül.',
+    ]
+  }
+  const story = 'Ha voltál, jelölj meg minket a storydban (@side_quest.bp), és írd oda, hogy SideQuesttel mentél. Köszi szépen! 🙏'
+  const lablec = 'Ezt azért kapod, mert igényeltél egy kódot a sidequestbp.hu-n.'
+  const gombok = [
+    ...(e.foglalas_url ? [{ szoveg: 'Foglalj most', url: e.foglalas_url }] : []),
+    { szoveg: 'Megnézem a Fiókomban', url: e.link },
+  ]
+
+  const szoveg = [
+    nev, '', ...bekezdesek.flatMap((b) => [b, '']),
+    ...gombok.map((g) => `${g.szoveg}: ${g.url}`), '',
+    story, '', 'Andris', 'SideQuest', `Instagram: @side_quest.bp (${INSTAGRAM_URL})`, '', '--', lablec,
+  ].join('\n')
+
+  const p = 'margin:0 0 16px 0;'
+  const nemToro = (s) => esc_(s).replace(esc_(mikor), esc_(mikor).replace(/-/g, '‑'))
+  const gombHtml = gombok
+    .map((g) => `<a href="${esc_(g.url)}" style="display:inline-block;margin:0 8px 8px 0;padding:10px 18px;background-color:${MARKA_KEK};color:${SOTETKEK};border:2px solid ${SOTETKEK};border-radius:3px;font-size:14px;font-weight:bold;text-decoration:none;">${esc_(g.szoveg)}</a>`)
+    .join('')
+  const bekezdesHtml = bekezdesek
+    .map((b) => (e.kod && b === `A kódod: ${e.kod}`
+      ? `<p style="${p}">A kódod: <strong style="font-family:Consolas,Menlo,monospace;font-size:18px;letter-spacing:1px;">${esc_(e.kod)}</strong></p>`
+      : `<p style="${p}">${nemToro(b)}</p>`))
+    .join('\n')
+  const html = `<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${esc_(targy)}</title>
+</head>
+<body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;text-align:left;">
+<div style="max-width:560px;">
+<p style="margin:0 0 20px 0;"><img src="${LOGO_URL}" width="120" height="118" alt="SideQuest" style="display:block;width:120px;height:auto;border:0;"></p>
+<p style="${p}">${esc_(nev)}</p>
+${bekezdesHtml}
+<p style="margin:0 0 8px 0;">${gombHtml}</p>
+<p style="${p}">${esc_(story)}</p>
+<p style="margin:0 0 6px 0;">Andris<br>SideQuest</p>
+<p style="margin:0 0 28px 0;font-size:13px;"><a href="${INSTAGRAM_URL}" style="color:inherit;">@side_quest.bp</a></p>
+<p style="margin:0;font-size:12px;line-height:18px;color:#888888;">${esc_(lablec)}</p>
+</div>
+</body>
+</html>`
+  return { targy, szoveg, html }
+}
+
+/** Kezi elonezet (nem kuld): a ot fajta level szovege a naploba, proba adattal. */
+function dropLevelElonezet() {
+  const alap = { keresztnev: 'Andris', partner: 'Padel King Savoya', ajanlat: '4 fővel 2 500 Ft/főtől a 60 perces játék', kod: 'PROBA-KOD', felfedes_nap: 8,
+    lejarat_iso: new Date(Date.now() + 8 * 86400000).toISOString(), foglalas_url: 'https://playtomic.com/clubs/padel-king-savoya', link: 'https://sidequestbp.hu/fiokom/' }
+  for (const fajta of ['igenyles', 'nap2', 'foglalas_lejar', 'felfedes', 'kod_lejar']) {
+    const l = dropLevel_({ ...alap, fajta, kod: fajta === 'felfedes' || fajta === 'kod_lejar' ? alap.kod : null })
+    console.log(`=== ${fajta}: ${l.targy}\n${l.szoveg}`)
+  }
+}

@@ -387,3 +387,14 @@ Ha a küldés elindul (Grt. 6. §, Ektv. 14/A. §):
 - **Januárban:** Sugár Bowling `fizetoPartner: true` (januártól fizet).
 - `fizetettKampany: true`: a jelölés a drop oldalon és a Mai Quest helyen is.
   Most: Padel King Savoya.
+
+
+## Magic Rooms: az ajánlat szünetel (2026-12-08)
+
+Az ajánlat (−25%, hétköznap, kód az utalás közleményébe) le van véve; a partner
+oldala (/magic-rooms/) marad, "Új ajánlat hamarosan." felirattal, a foglalási
+linkkel. Adatbázis: `supabase/magic_rooms_szunet.sql` (offers 2 aktiv = false;
+vissza: aktiv = true). A partners.json régi mezői (discount, kozlemenyKod,
+redeem, kedvezmenyMikor, openDays, steps, bevaltasLepes) a `fc34f83` commitban
+vannak: `git show fc34f83:src/data/partners.json`. Visszahozáshoz ezek vissza,
+az `ajanlatSzunetel` és a `dailyPick: false` ki.

@@ -18,6 +18,8 @@ type Props = {
 
 /** A bevaltas modja: harom lehetoseg, mindig ugyanazokkal a szavakkal. */
 function bevaltasMod(partner: Partner, uj = false) {
+  // Szunetelo ajanlat (pl. Magic Rooms): nincs beváltás
+  if (partner.ajanlatSzunetel) return { szoveg: 'Új ajánlat hamarosan', Ikon: TagIcon }
   // Csak dropos hely (pl. Padel King): alap kedvezmeny nincs, a drop a lenyeg
   if (uj && partner.csakDrop) return { szoveg: 'Limitált drop', Ikon: TagIcon }
   // Kozlemenyes hely (Magic Rooms): a regi rendszerben a kod az utalas
