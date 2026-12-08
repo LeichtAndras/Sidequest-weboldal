@@ -1221,17 +1221,17 @@ insert into e select '9_levelek_c_nappal', (select json_agg(json_build_object('f
     from json_array_elements(public.drop_levelek_kovetkezo('proba-token-1208',
       (select 'proba-' || left(c::text, 8) || '@example.com' from t), 50,
       date_trunc('day', now() at time zone 'Europe/Budapest') at time zone 'Europe/Budapest' + interval '10 hours')->'lista') x);
-insert into e select '9_levelek_c_ujra', (select json_array_length(public.drop_levelek_kovetkezo('proba-token-1208',
+insert into e select '9_levelek_c_ujra', to_json((select json_array_length(public.drop_levelek_kovetkezo('proba-token-1208',
       (select 'proba-' || left(c::text, 8) || '@example.com' from t), 50,
-      date_trunc('day', now() at time zone 'Europe/Budapest') at time zone 'Europe/Budapest' + interval '10 hours')->'lista'));
+      date_trunc('day', now() at time zone 'Europe/Budapest') at time zone 'Europe/Budapest' + interval '10 hours')->'lista')));
 -- A: felfedve most -> "felfedes" level a koddal (ejjel is)
 insert into e select '9_levelek_a_ejjel', (select json_agg(json_build_object('fajta', x->>'fajta', 'kod_van', x->>'kod' is not null))
     from json_array_elements(public.drop_levelek_kovetkezo('proba-token-1208',
       (select 'proba-' || left(a::text, 8) || '@example.com' from t), 50, now())->'lista') x);
 insert into e select '9_levelek_rossz_token', public.drop_levelek_kovetkezo('rossz');
 -- Az altalanos emlekezteto a foglalasos igenylest kihagyja
-insert into e select '9_altalanos_emlekezteto_c', (select json_array_length(public.emlekezteto_kovetkezo('proba-token-1208',
-      (select 'proba-' || left(c::text, 8) || '@example.com' from t), 50, (date_trunc('day', now() at time zone 'Europe/Budapest') at time zone 'Europe/Budapest' + interval '10 hours') + interval '4 days')->'lista'));
+insert into e select '9_altalanos_emlekezteto_c', to_json((select json_array_length(public.emlekezteto_kovetkezo('proba-token-1208',
+      (select 'proba-' || left(c::text, 8) || '@example.com' from t), 50, (date_trunc('day', now() at time zone 'Europe/Budapest') at time zone 'Europe/Budapest' + interval '10 hours') + interval '4 days')->'lista')));
 
 -- kinalat es a tobbi ajanlat
 insert into e select '10_kinalat_padel', (select json_build_object('ervenyes_nap', a->>'ervenyes_nap', 'felfedes_nap', a->>'felfedes_nap', 'szabad', a->>'szabad')
