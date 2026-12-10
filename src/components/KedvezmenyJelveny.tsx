@@ -1,7 +1,7 @@
 import type { Partner } from '../types'
 import { ROBBANAS } from '../robbanas'
 import { useUjRendszer } from '../fiok/kapcsolo'
-import { alapAjanlat, useKinalat } from '../fiok/kinalat'
+import { alapAjanlat, partnerAjandek, useKinalat } from '../fiok/kinalat'
 import { useFomo } from '../fiok/fomo'
 
 function Robbanas({ szoveg }: { szoveg: string }) {
@@ -46,7 +46,9 @@ function UjJelveny({ partner }: { partner: Partner }) {
     alapAjanlat(kinalat, partner.slug)?.jelveny ??
     (partner.csakDrop && !partner.hideDropBadge
       ? kinalat.ajanlatok.find((a) => a.tipus === 'drop' && a.partner_slug === partner.slug)?.jelveny
-      : null)
+      : null) ??
+    // Csak regisztracios ajandek (Magic Rooms): az ajandek jelvenye
+    (partner.csakAjandek ? partnerAjandek(kinalat, partner.slug)?.jelveny : null)
   // FOMO: akcio alatt (Balta 25%) athuzva a sima kedvezmeny (−10%)
   const alap = alapAjanlat(kinalat, partner.slug)
   const athuzott = fomo && alap?.akcio_ig && partner.discount && matricaSzoveg(partner.discount) !== matricaSzoveg(szoveg ?? '')

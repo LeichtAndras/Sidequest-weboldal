@@ -9,7 +9,9 @@ import KedvezmenyMatrica from './fiok/KedvezmenyMatrica'
 import { useUjRendszer } from '../fiok/kapcsolo'
 import { useFiok } from '../fiok/fiok'
 import { kattintasNaplo } from '../fiok/kattintas'
-import { alapAjanlat, hataridoNap, useKinalat, useSzerverIdo, type Ajanlat } from '../fiok/kinalat'
+import { alapAjanlat, hataridoNap, partnerAjandek, useKinalat, useSzerverIdo, type Ajanlat } from '../fiok/kinalat'
+import { korlatMondat, vanKorlat } from '../fiok/napkorlat'
+import ajandekLepesek from '../data/ajandek-lepesek.json'
 import DropTetel from './fiok/DropTetel'
 import DropOldal, { dropOldalElem } from './fiok/DropOldal'
 import { fomoElemek, useFomo } from '../fiok/fomo'
@@ -279,7 +281,7 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
     .map((f) => f.trim())
     .filter(Boolean)
   const tipus = lepesTipus(partner, uj)
-  const szunetel = partner.ajanlatSzunetel === true
+  const szunetel = partner.ajanlatSzunetel === true || partner.csakAjandek === true
 
   return (
     <div className="tn-panel-belso">
@@ -317,9 +319,12 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         />
       ) : null}
 
+      {/* 2-3. Csak regisztracios ajandek (2026-12-11, Magic Rooms): az ajandek es a lepesei */}
+      {partner.csakAjandek ? <AjandekResz partner={partner} ajanlat={partnerAjandek(kinalat, partner.slug)} betoltve={kinalat !== null} /> : null}
+
       {/* 2. Kedvezmeny: a szam, mire es meddig, feltetel kisebben */}
       {/* Szunetelo ajanlat (pl. Magic Rooms): csak "Új ajánlat hamarosan." es a foglalasi link */}
-      {szunetel ? (
+      {szunetel && !partner.csakAjandek ? (
         <section className="pb-kedvezmeny pb-szunetel" aria-label="SideQuest kedvezmény">
           <p className="pb-kedv-sor pb-hamarosan">Új ajánlat hamarosan.</p>
           {partner.bookingUrl ? (
@@ -415,5 +420,52 @@ export default function ThumbDetails({ partner }: { partner: Partner }) {
         felirat={(szoveg) => <span>{szoveg}</span>}
       />
     </div>
+  )
+}
+
+type AjandekLepesek = Record<string, { lepesek?: string[] } | string>
+
+/**
+ * Csak regisztracios ajandek (Magic Rooms, 2026-12-11): jelveny, mit kapsz,
+ * mikor ervenyes (kiemelve), a szabad helyek (az osszes soha), a harom lepes,
+ * es a gomb az /ajandek/ oldalra. Elfogyva: "Elfogyott", a hely marad.
+ */
+function AjandekResz({ partner, ajanlat, betoltve }: { partner: Partner; ajanlat: Ajanlat | null; betoltve: boolean }) {
+  const adat = (ajandekLepesek as AjandekLepesek)[partner.slug]
+  const lepesek = typeof adat === 'object' ? (adat.lepesek ?? []) : []
+  const elfogyott = ajanlat !== null && ajanlat.szabad < 1
+  return (
+    <section className="pb-kedvezmeny pb-ajandek" aria-label="Regisztrációs ajándék">
+      <div className="pb-kedv-fej">
+        {ajanlat?.jelveny ? <KedvezmenyMatrica>{matricaSzoveg(ajanlat.jelveny)}</KedvezmenyMatrica> : null}
+        <span className="pb-kedv-szoveg">Regisztrációs ajándék</span>
+      </div>
+      {ajanlat ? (
+        <>
+          <p className="pb-kedv-sor">
+            {partner.name}: {ajanlat.szoveg}.
+          </p>
+          {vanKorlat(ajanlat) ? <p className="pb-ajandek-mikor">{korlatMondat(ajanlat)}</p> : null}
+          <p className="pb-ajandek-hely">{elfogyott ? 'Elfogyott' : `Még ${ajanlat.szabad} hely`}</p>
+        </>
+      ) : (
+        <p className="pb-kedv-sor">{betoltve ? 'Most nincs elérhető ajándék ennél a helynél.' : 'Betöltés...'}</p>
+      )}
+      {lepesek.length > 0 ? (
+        <>
+          <h3 className="pb-szekcio-cim">Így működik</h3>
+          <ol className="pb-ajandek-lepesek">
+            {lepesek.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+      {ajanlat && !elfogyott ? (
+        <a className="tn-kapszula mozi-gomb pb-ajandek-cta" href="/ajandek/">
+          <span className="tn-gomb-felirat tn-gomb-felirat-sotet">Megszerzem</span>
+        </a>
+      ) : null}
+    </section>
   )
 }

@@ -133,6 +133,9 @@ function RegAblak({ drop, azonnal = false, onBezar }: { drop: number | null; azo
   // Dropbol nyitva az a drop, ha van belole; kulonben a legjobb
   const valasztott = (drop !== null ? jeloltek.find((a) => a.id === drop) : undefined) ?? jeloltek[0] ?? null
   const szovegek = valasztott ? popupSzovegek(valasztott) : null
+  // 2026-12-11: ha a fo ajanlat ajandek (Magic Rooms), a futo drop kis masodik sorban
+  const masodik = valasztott?.tipus === 'welcome' ? (jeloltek.find((a) => a.tipus === 'drop') ?? null) : null
+  const masodikSzovegek = masodik ? popupSzovegek(masodik) : null
   const fotoFajl = valasztott ? partnerAdatok.get(valasztott.partner_slug)?.venue : undefined
   const foto = fotoFajl ? `/venues/${fotoFajl.replace(/(\.\w+)$/, '-640$1')}` : null
 
@@ -228,6 +231,8 @@ function RegAblak({ drop, azonnal = false, onBezar }: { drop: number | null; azo
                 </p>
               ) : null}
               <p className="pp-sor">{szovegek.sor}</p>
+              {/* Ajandeknal: mit kapsz (pl. "50% az egész csapatnak") */}
+              {valasztott.tipus === 'welcome' ? <p className="pp-alsor">Regisztrációs ajándék: {valasztott.szoveg}</p> : null}
             </>
           ) : (
             <>
@@ -240,6 +245,11 @@ function RegAblak({ drop, azonnal = false, onBezar }: { drop: number | null; azo
             </>
           )}
           <p className="pp-kicsi">Ingyenes regisztráció, csak e-mail cím kell. 16 éves kortól.</p>
+          {masodik && masodikSzovegek ? (
+            <a className="pp-masodik" href="/drop/" onClick={() => onBezar()}>
+              Most fut a {masodik.partner} drop is{masodikSzovegek.ar ? `: ${masodikSzovegek.ar}` : ''}{'\u00a0→'}
+            </a>
+          ) : null}
           <button type="button" className="tn-kapszula mozi-gomb ap-cta pp-cta" onClick={tovabb}>
             <span className="tn-gomb-felirat tn-gomb-felirat-sotet">
               {valasztott ? (fiokVolt ? 'Belépek és kérem' : 'Kérem a kedvezményt') : fiokVolt ? 'Belépek' : 'Regisztrálok'}

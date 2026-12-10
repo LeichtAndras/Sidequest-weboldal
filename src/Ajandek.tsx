@@ -1,3 +1,4 @@
+import { vanOnlineKod } from './fiok/kodIdo'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { kozosKodSzoveg } from './fiok/kozosKod'
 import { gorgetesZarolasa } from './fiok/gorgetesZar'
@@ -260,10 +261,10 @@ export default function Ajandek() {
                     </p>
                   ) : null}
                   {/* Pultos ajandek: Foglalj most, lejarat, Beváltom sor, megosztas (online kodnal a RejtettKod-ban) */}
-                  {!sajat.kod ? (
+                  {!vanOnlineKod(sajat) ? (
                     <FoglalasBlokk ajanlat={kinalat?.ajanlatok.find((a) => a.id === sajat.offer_id)} igenyles={sajat} pult />
                   ) : null}
-                  {sajat.kod ? (
+                  {vanOnlineKod(sajat) ? (
                     <>
                       {/* Online kod (Pixity): elrejtve, "Mutasd a kódom" (megerositessel) fedi fel;
                           utana a kod, a foglalasi link es a lejarat */}
@@ -500,14 +501,21 @@ export default function Ajandek() {
                     <>
                       <div className="ap-pirulak">
                         <span className="ap-cimke">
-                          {kerdes.mod === 'online_kod'
+                          {kerdes.mod === 'online_kod' && kerdes.felfedes_nap
+                            ? // Foglalasos ajandek (Magic Rooms): a hely a tiéd, a kodot kesobb fedi fel
+                              `${kerdes.ervenyes_nap} napig a tiéd`
+                            : kerdes.mod === 'online_kod'
                             ? 'Rögtön megkapod a kódot'
                             : kerdes.bevalthato_ig
                               ? `${hataridoNap(kerdes.bevalthato_ig)}-ig beváltható`
                               : `${kerdes.ervenyes_nap} napig beváltható`}
                         </span>
                         <span className="ap-cimke ap-cimke-halvany">
-                          {kerdes.mod === 'online_kod' ? 'Online foglalásnál' : 'Pultnál'}
+                          {kerdes.mod === 'online_kod' && kerdes.felfedes_nap
+                            ? 'Kód az utalás közleményébe'
+                            : kerdes.mod === 'online_kod'
+                              ? 'Online foglalásnál'
+                              : 'Pultnál'}
                         </span>
                       </div>
                       {/* Napkorlat nagyban, kotelezo pipaval (Baltadobalas: csak hetfotol csutortokig) */}
@@ -609,7 +617,10 @@ function SikerTartalom({ ajanlat, igenyles }: { ajanlat: Ajanlat; igenyles: Igen
       <p className="ap-cimke">Megvan!</p>
       <Cim szoveg="Megvan! 🎉" id="aj-lap-cim" />
       <p className="ap-szoveg">
-        {ajanlat.mod === 'online_kod'
+        {ajanlat.mod === 'online_kod' && ajanlat.felfedes_nap
+          ? // Foglalasos ajandek (Magic Rooms): a hely a tiéd, a kodot kesobb fedi fel
+            `A hely a tiéd ${hataridoNap(igenyles?.lejarat ?? new Date(Date.now() + ajanlat.ervenyes_nap * 86400e3).toISOString())}-ig. Fedd fel a kódot, ha megvan az időpont. ${vanKorlat(ajanlat) ? korlatMondat(ajanlat) : ''}`.trim()
+          : ajanlat.mod === 'online_kod'
           ? `Foglaláskor írd be a kódodat. A Fiókom oldalon is megtalálod.${ajanlat.feltetel ? ` ${ajanlat.feltetel}` : ''}`
           : vanKorlat(ajanlat)
             ? `${korlatMondat(ajanlat)} A pultnál váltod be.`
@@ -639,7 +650,7 @@ function SikerGombok({
   return (
     <>
       {!online && igenyles ? <FoglalasBlokk ajanlat={ajanlat} igenyles={igenyles} pult /> : null}
-      {online && igenyles?.kod ? <RejtettKod igenyles={igenyles} nagy /> : null}
+      {online && igenyles && vanOnlineKod(igenyles) ? <RejtettKod igenyles={igenyles} nagy /> : null}
       {/* Ha egy hely beváltás gombjarol jott: oda vissza, nyitott beváltással */}
       {vissza ? (
         <VisszaGomb slug={vissza} nev={visszaNev} />
@@ -690,6 +701,8 @@ function ajandekInfo(a: Ajanlat): string {
   const reszek: string[] = []
   if (vanKorlat(a)) reszek.push(korlatMondat(a))
   if (a.feltetel) reszek.push(a.feltetel)
+  // Foglalasos ajandek (Magic Rooms): a hely az igenylestol ennyi napig a tiéd
+  if (a.tipus === 'welcome' && a.felfedes_nap) reszek.push(`Az igényléstől ${a.ervenyes_nap} napod van felhasználni.`)
   // Kozos kodnal (Pixity): a hely 7 napig, a felfedett kod a partner hataridejeig
   const kozos = kozosKodSzoveg(a, false)
   if (kozos) reszek.push(kozos)

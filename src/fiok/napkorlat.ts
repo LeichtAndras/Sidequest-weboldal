@@ -54,16 +54,18 @@ function ablakResz(a: Pick<Ajanlat, 'bevalthato_tol' | 'bevalthato_ig'>): string
   return a.bevalthato_ig ? `${tol} és ${honapNap(Date.parse(a.bevalthato_ig))} között` : `${tol} után`
 }
 
-type Korlatos = Pick<Ajanlat, 'napok' | 'bevalthato_tol' | 'bevalthato_ig'> & { id?: number }
+type Korlatos = Pick<Ajanlat, 'napok' | 'bevalthato_tol' | 'bevalthato_ig'> & { id?: number; tipus?: string; partner_slug?: string }
 
 /**
  * Kezzel megadott "mikor valthato be" szoveg (src/data/ajanlat-mikor.json),
  * ha a szamolt nem pontos (pl. Baltadobálás 50%: dec. 3-ig es dec. 7-10.,
  * kozte hetvege nelkul). Null: a szamolt szoveg marad.
  */
-export function mikorFelulir(a: { id?: number } | null | undefined): string | null {
-  if (a?.id === undefined) return null
-  const t = (mikorAdat as Record<string, string>)[String(a.id)]
+export function mikorFelulir(a: { id?: number; tipus?: string; partner_slug?: string } | null | undefined): string | null {
+  if (!a) return null
+  const adat = mikorAdat as Record<string, string>
+  // Ajanlat id szerint, vagy (2026-12-11) tipus es partner szerint, pl. "welcome:magic-rooms"
+  const t = (a.id !== undefined ? adat[String(a.id)] : undefined) ?? (a.tipus && a.partner_slug ? adat[`${a.tipus}:${a.partner_slug}`] : undefined)
   return t?.trim() || null
 }
 

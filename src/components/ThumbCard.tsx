@@ -9,6 +9,8 @@ import { QrIcon, SpeechIcon, TagIcon } from './Icons'
 import { useFomo } from '../fiok/fomo'
 import { KartyaFomo } from './fiok/KartyaFomo'
 import FizetettCimke from './FizetettCimke'
+import { partnerAjandek, useKinalat } from '../fiok/kinalat'
+import { FomoPecset } from './fiok/Fomo'
 
 type Props = {
   partner: Partner
@@ -18,6 +20,8 @@ type Props = {
 
 /** A bevaltas modja: harom lehetoseg, mindig ugyanazokkal a szavakkal. */
 function bevaltasMod(partner: Partner, uj = false) {
+  // Csak regisztracios ajandek (2026-12-11, Magic Rooms): alap kedvezmeny nincs
+  if (partner.csakAjandek) return { szoveg: partner.ajandekCimke ?? 'Regisztrációs ajándék', Ikon: TagIcon }
   // Szunetelo ajanlat (pl. Magic Rooms): nincs beváltás
   if (partner.ajanlatSzunetel) return { szoveg: 'Új ajánlat hamarosan', Ikon: TagIcon }
   // Csak dropos hely (pl. Padel King): alap kedvezmeny nincs, a drop a lenyeg
@@ -117,12 +121,23 @@ function ThumbCard({ partner, open, onToggle }: Props) {
 
         {/* FOMO (elonezetben): LIMITÁLT, szalag a kep aljan, ELFOGYOTT pecset */}
         {fomo && uj ? <KartyaFomo partner={partner} /> : null}
+        {/* Ajandekos hely (Magic Rooms): elfogyott pecset, de a kartya marad */}
+        {partner.csakAjandek ? <AjandekPecset slug={partner.slug} /> : null}
 
         <div className="hk-also">
           <h3 className="hk-nev">{partner.name}</h3>
 
           <div className="hk-sor">
-            {uj && partner.perPersonNote?.trim() ? (
+            {partner.csakAjandek ? (
+              // Ajandekos hely: a cimke es a szabad helyek, az /ajandek/ oldalra visz
+              <a className="hk-chip-oszlop hk-ajandek-link" href="/ajandek/">
+                <span className="hk-chip">
+                  <bevaltas.Ikon className="hk-chip-ikon" />
+                  {bevaltas.szoveg}
+                </span>
+                <AjandekHelyek slug={partner.slug} />
+              </a>
+            ) : uj && partner.perPersonNote?.trim() ? (
               // A chip alatt a fejenkenti ar (pl. Padel King: "2 500 Ft/főtől")
               <span className="hk-chip-oszlop">
                 <span className="hk-chip">
@@ -184,6 +199,18 @@ function ThumbCard({ partner, open, onToggle }: Props) {
       ) : null}
     </article>
   )
+}
+
+/** "még 7 hely" / "Elfogyott" (csak a szabad darab, az osszes soha). */
+function AjandekHelyek({ slug }: { slug: string }) {
+  const a = partnerAjandek(useKinalat(), slug)
+  if (!a) return null
+  return <span className="hk-ar">{a.szabad > 0 ? `még ${a.szabad} hely` : 'Elfogyott'}</span>
+}
+
+function AjandekPecset({ slug }: { slug: string }) {
+  const a = partnerAjandek(useKinalat(), slug)
+  return a && a.szabad < 1 ? <FomoPecset fajta="elfogyott" /> : null
 }
 
 export default memo(ThumbCard)

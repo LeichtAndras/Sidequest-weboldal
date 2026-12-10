@@ -8,6 +8,13 @@ import { kozosKodSzoveg } from '../../fiok/kozosKod'
 import { lejaratSzoveg } from './lejarat'
 import FoglalasBlokk from './FoglalasBlokk'
 import { felfedesKerdes, foglalasHatraSzoveg } from '../../fiok/kodIdo'
+import ajandekLepesek from '../../data/ajandek-lepesek.json'
+
+/** A regisztracios ajandek beváltasi lepesei partnerenkent (Magic Rooms), ha vannak. */
+function partnerLepesek(slug: string): string[] {
+  const adat = (ajandekLepesek as Record<string, { lepesek?: string[] } | string>)[slug]
+  return typeof adat === 'object' ? (adat.lepesek ?? []) : []
+}
 
 export { lejaratSzoveg }
 
@@ -41,6 +48,8 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
   const kod = igenyles.kod
   // Drop foglalas (2026-12-08): a kod felfedesig nincs az igenylesben, csak le van foglalva
   const foglalas = igenyles.kod_foglalva === true
+  // 2026-12-11: foglalasos regisztracios ajandek (Magic Rooms): a lejarat az igenylestol szamit
+  const ajandekFoglalas = foglalas && igenyles.tipus === 'welcome'
   if (!kod && !foglalas) return null
   const slug = igenyles.partner_slug
   const lejarat = lejaratSzoveg(igenyles.lejarat)
@@ -50,7 +59,16 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
     return (
       <div className="rk rk-felfedve">
         {nagy ? <CouponCode code={kod} nagy onMasolas={masolas} /> : <KodMasolo kod={kod} onMasolas={masolas} />}
-        <p className="rk-sor">Foglaláskor írd be a kódot.</p>
+        {partnerLepesek(slug).length > 0 ? (
+          // Magic Rooms: foglalas, a kod az utalas kozlemenyebe, a recepcion ez a kepernyo
+          <ol className="rk-lepesek">
+            {partnerLepesek(slug).map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ol>
+        ) : (
+          <p className="rk-sor">Foglaláskor írd be a kódot.</p>
+        )}
         <FoglalasBlokk ajanlat={ajanlat} igenyles={igenyles} kompakt={!nagy} />
       </div>
     )
@@ -72,7 +90,9 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
     return (
       <div className="rk rk-kerdes" role="group" aria-label="A kód megnyitása">
         <p className="rk-kerdes-szoveg">
-          {foglalas
+          {ajandekFoglalas
+            ? `Ha felfeded a kódot, már nem tudod visszaadni. Érvényes: ${lejarat}-ig.`
+            : foglalas
             ? felfedesKerdes(ajanlat, Date.now())
             : `Ha megnézed a kódot, már nem tudod visszaadni. ${kozosKodSzoveg(ajanlat, false) ?? `Érvényes: ${lejarat}-ig.`}`}
         </p>
@@ -104,7 +124,7 @@ export default function RejtettKod({ igenyles, nagy = false }: { igenyles: Igeny
   return (
     <div className="rk">
       <button type="button" className="tn-kapszula bev-gomb rk-gomb" onClick={() => setKerdes(true)}>
-        <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">Mutasd a kódom</span>
+        <span className="tn-gomb-felirat tn-gomb-felirat-sotet bev-gomb-felirat">{ajandekFoglalas ? 'Kód felfedése' : 'Mutasd a kódom'}</span>
       </button>
       {foglalas ? (
         <p className="rk-sor rk-foglalas-hatra">{foglalasHatraSzoveg(igenyles.lejarat, Date.now())}</p>

@@ -140,6 +140,13 @@ export type Partner = {
    */
   ajanlatSzunetel?: boolean
   /**
+   * Csak regisztracios ajandek van a helyen, alap kedvezmeny nincs (2026-12-11,
+   * Magic Rooms): a kartyan az ajandek cimkeje es a szabad helyek, /ajandek/ linkkel.
+   */
+  csakAjandek?: boolean
+  /** A kartya cimkeje, pl. "50% regisztrációs ajándék" */
+  ajandekCimke?: string
+  /**
    * A kiemelt hely (Mai Quest) kepe: valodi foto a helyrol vagy a termekrol,
    * a /public mappabol, pl. "/venues/sugar-bowling.webp". Ha van -640-es
    * valtozata, azt is hasznaljuk.

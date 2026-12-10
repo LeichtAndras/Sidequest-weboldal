@@ -243,6 +243,11 @@ export function alapAjanlat(k: Kinalat | null, slug: string): Ajanlat | null {
   return k?.ajanlatok.find((a) => a.tipus === 'alap' && a.partner_slug === slug) ?? null
 }
 
+/** A partner welcome ajanlata (elfogyva is), pl. a Magic Rooms kartyajahoz. */
+export function partnerAjandek(k: Kinalat | null, slug: string): Ajanlat | null {
+  return k?.ajanlatok.find((a) => a.tipus === 'welcome' && a.partner_slug === slug) ?? null
+}
+
 /** A partner welcome ajanlata, ha van meg belole szabad darab. */
 export function welcomeAjanlat(k: Kinalat | null, slug: string): Ajanlat | null {
   return k?.ajanlatok.find((a) => a.tipus === 'welcome' && a.partner_slug === slug && a.szabad > 0) ?? null

@@ -59,7 +59,8 @@
     "steps": [],
     "conditions": "",
     "venue": "magic-rooms.webp",
-    "ajanlatSzunetel": true,
+    "csakAjandek": true,
+    "ajandekCimke": "50% regisztrációs ajándék",
     "dailyPick": false
   },
   {

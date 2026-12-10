@@ -1,0 +1,10 @@
+{
+  "_megjegyzes": "Regisztracios ajandek beváltasa partnerenkent (2026-12-11). 'foglalas': az elso lepes linkje (a partner bookingUrl-je). Ha van, a felfedett kod alatt ez all a 'Foglaláskor írd be a kódot.' helyett.",
+  "magic-rooms": {
+    "lepesek": [
+      "Foglalj a Magic Roomsnál",
+      "Írd a kódot az utalás közleményébe",
+      "A recepción mutasd meg ezt a képernyőt"
+    ]
+  }
+}

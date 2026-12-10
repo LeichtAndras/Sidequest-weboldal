@@ -1,3 +1,4 @@
+import { vanOnlineKod } from '../../fiok/kodIdo'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import BelepesAblak from './BelepesAblak'
@@ -336,7 +337,8 @@ function Ajandek({
     const ajanlat = kinalat?.ajanlatok.find((a) => a.id === c.offer_id) ?? null
     const korlat = ajanlat && vanKorlat(ajanlat) ? ajanlat : null
     // Napkorlat (Baltadobalas: csak hetfotol csutortokig): a gomb csak az ablakban aktiv
-    const ma = korlat && !c.kod ? bevalthatoMost(korlat, c.lejarat, Date.now()) : 'ok'
+    const online = vanOnlineKod(c)
+    const ma = korlat && !online ? bevalthatoMost(korlat, c.lejarat, Date.now()) : 'ok'
     const napok = hatraNap(c.lejarat)
     const hatra = napok <= 1 ? `Utolsó nap: ${hataridoNap(c.lejarat)}` : `Még ${napok} nap · ${hataridoNap(c.lejarat)}-ig`
     // FOMO: elo visszaszamlalas a lejaratig, az utolso 24 oraban felul sav
@@ -363,9 +365,11 @@ function Ajandek({
           ) : (
             <p className="kj-sor kj-sor-eros">{hatra}</p>
           )}
-          {fomo && korlat && !c.kod ? <NapkorlatFomo a={korlat} most={most} /> : null}
-          {c.kod ? (
+          {fomo && korlat && !online ? <NapkorlatFomo a={korlat} most={most} /> : null}
+          {online ? (
             <>
+              {/* Foglalasos ajandek (Magic Rooms): mikor ervenyes, kiemelve */}
+              {korlat ? <p className="kj-sor">{korlatMondat(korlat)}</p> : null}
               {/* Elrejtve, "Mutasd a kódom" (megerositessel); utana a kod, "Foglalj itt" es a lejarat */}
               <RejtettKod igenyles={c} />
               <p className="kj-sor">1 kód / foglalás.{ajanlat?.feltetel ? ` ${ajanlat.feltetel}` : ''}</p>

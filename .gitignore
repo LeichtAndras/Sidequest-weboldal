@@ -8,3 +8,5 @@ kepek-eredeti
 dist-ssr
 .env
 .env.local
+# Valodi kodok, titkos adatok: csak helyben
+supabase/*.local.sql
