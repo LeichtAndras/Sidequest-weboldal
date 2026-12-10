@@ -7,6 +7,7 @@ import Drop from './Drop'
 import Admin from './Admin'
 import Osztalyprogram from './Osztalyprogram'
 import Impresszum from './Impresszum'
+import Outfitverseny, { OutfitSzabalyzat } from './Outfitverseny'
 import JogiLablec from './components/JogiLablec'
 import { useUjRendszer } from './fiok/kapcsolo'
 import { beallitas } from './mozi/beallitas'
@@ -40,6 +41,9 @@ function Tartalom({ utvonal }: Props) {
   if (slug === 'adatkezeles') return <Adatkezeles />
   // Kulon zona (osztalyfonokoknek): sehonnan nem linkeljuk, sajat fejlec
   if (slug === 'osztalyprogram') return <Osztalyprogram />
+  // Esemeny oldal (2026-12-10): hirdetesbol erkezok, sajat fejlec
+  if (slug === 'outfitverseny') return <Outfitverseny />
+  if (slug === 'outfitverseny/szabalyzat') return <OutfitSzabalyzat />
   // Az uj oldalak csak az uj rendszerben leteznek; kulonben a fooldal jon
   if (slug === 'ajandek') return <CsakUj><Ajandek /></CsakUj>
   if (slug === 'drop') return <CsakUj><Drop /></CsakUj>

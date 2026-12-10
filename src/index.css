@@ -8998,3 +8998,383 @@ html:not([data-bg="feher"]) .kk.kk-lejart {
 @media (prefers-reduced-motion: reduce) {
   .drop-gomb-pulzal { animation: none; outline: 3px solid var(--color-accent, #29bcfd); outline-offset: 3px; }
 }
+
+/* A plakat a hero: teljes szelessegben, vagas nelkul, a sajat aranyaban */
+.ev-plakat {
+  margin: 0;
+  overflow: hidden;
+  border: 3px solid var(--sotetkek);
+  border-radius: 18px;
+  background-color: #d9d9d9;
+  box-shadow: 0 6px 0 var(--sotetkek);
+}
+.ev-plakat img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ev-cta {
+  width: 100%;
+  margin-top: 0.2rem;
+}
+.ev-cta-felirat {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.ev-szamlalo {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: center;
+}
+.ev-kicsi {
+  margin: 0.25rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: rgba(11, 27, 58, 0.72);
+  text-align: center;
+}
+.ev-most {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.2rem 0;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 14px;
+  background-color: #fff6d6;
+  font-size: 1rem;
+}
+.ev-most a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ev-vege {
+  margin: 0.3rem 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.ev-kesz {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.ev-ott-leszel {
+  margin: 0.2rem 0 0;
+  padding: 0.75rem 1rem;
+  border: 3px solid var(--sotetkek);
+  border-radius: 99px;
+  background-color: #c8f7c5;
+  font-size: 1.1rem;
+  font-weight: 900;
+  text-align: center;
+}
+.ev-kesz-gombok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.ev-kesz-gombok > * {
+  flex: 1 1 8rem;
+}
+.ev-naptar[open] {
+  flex-basis: 100%;
+  order: 2;
+}
+.ev-naptar summary {
+  width: 100%;
+  list-style: none;
+  cursor: pointer;
+}
+.ev-naptar summary::-webkit-details-marker {
+  display: none;
+}
+.ev-naptar-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+.ev-naptar-lista a {
+  font-weight: 700;
+  color: var(--sotetkek);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ev-uzenet {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.ev-lemond {
+  align-self: center;
+}
+.ev-belepes {
+  margin-top: 1rem;
+  scroll-margin-top: 1rem;
+}
+.ev-szakasz {
+  margin-top: 1rem;
+}
+.ev-ora {
+  display: flex;
+  justify-content: center;
+}
+.ev-alcim {
+  margin: 0.9rem 0 0.4rem;
+  font-family: var(--font-sans);
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--sotetkek);
+}
+.ev-alcim:first-child {
+  margin-top: 0;
+}
+.ev-szoveg {
+  margin: 0.3rem 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--sotetkek);
+}
+.ev-szoveg a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ev-lista {
+  margin: 0.2rem 0 0.4rem;
+  padding-left: 1.2rem;
+  list-style: disc;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--sotetkek);
+}
+.ev-lista-szam {
+  list-style: decimal;
+}
+.ev-terkep {
+  margin: 0.3rem 0 0.6rem;
+}
+.ev-belepo {
+  margin-top: 0.6rem;
+}
+
+.ev-lista a {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Az esemeny atveszi a fooldal tetejet (FooldalEsemeny.tsx, 2026-12-12) */
+.ev-atvetel-fej.hero {
+  padding-bottom: 0.9rem;
+}
+html.fs-van .ev-atvetel-fej.hero {
+  padding-top: calc(3.4rem + env(safe-area-inset-top));
+}
+.ev-kis-logo {
+  display: block;
+  width: 84px;
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgba(5, 32, 46, 0.22));
+}
+.ev-fooldal-keret {
+  position: relative;
+  z-index: 2;
+  margin: 0 0 2rem;
+}
+/* A lejart, de meg elorenderelt atvetel ne villanjon fel (a <head> szkriptje jeloli) */
+html.ev-lejart .ev-atvetel {
+  display: none;
+}
+.ev-tartalom {
+  color: var(--sotetkek);
+}
+.ev-jelentkezes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+}
+.ev-jelentkezes .ev-cta {
+  margin-top: 0;
+}
+.ev-ajandek {
+  align-self: center;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--sotetkek);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* "Mi lesz még?" sor a gomb alatt */
+.ev-mi-meg {
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.8rem;
+  border: 2px dashed rgba(11, 27, 58, 0.35);
+  border-radius: 14px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.ev-mi-meg strong {
+  font-weight: 900;
+}
+
+/* Nyeremenyek: a verseny (fokusz, sarga) es alatta a vasarloi sorsolas (kisebb, pink) */
+.ev-nyeremenyek {
+  margin-top: 1.6rem;
+}
+.ev-nyer-cim {
+  margin: 0 0 0.7rem;
+  font-family: var(--font-sans);
+  font-size: clamp(1.45rem, 6.6vw, 1.8rem);
+  font-weight: 900;
+  line-height: 1.12;
+  text-align: center;
+  color: var(--sotetkek);
+}
+.ev-verseny {
+  padding: 1rem 0.9rem 1.1rem;
+  border: 3px solid var(--sotetkek);
+  border-radius: 22px;
+  background: linear-gradient(160deg, #ffe45c 0%, #ffd23a 55%, #ffc21f 100%);
+  box-shadow: 0 6px 0 var(--sotetkek);
+}
+.ev-verseny-cim {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 6.4vw, 1.7rem);
+  line-height: 1.05;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--sotetkek);
+}
+.ev-verseny-al {
+  margin: 0.4rem 0 0.8rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: center;
+}
+.ev-nyer-lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-nyer-kartya {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 6.4rem;
+  padding: 0.7rem 0.55rem;
+  border: 2.5px solid var(--sotetkek);
+  border-radius: 16px;
+  background-color: #fffbf2;
+  box-shadow: 0 4px 0 var(--sotetkek);
+  text-align: center;
+}
+.ev-nyer-kepes {
+  justify-content: flex-start;
+  padding-top: 0;
+  overflow: hidden;
+}
+.ev-nyer-kep {
+  display: block;
+  width: calc(100% + 1.1rem);
+  aspect-ratio: 4 / 3;
+  margin: 0 -0.55rem 0.2rem;
+  border-bottom: 2.5px solid var(--sotetkek);
+  background-color: #ffffff;
+  object-fit: contain;
+}
+.ev-nyer-ikon {
+  font-size: 2rem;
+  line-height: 1;
+}
+.ev-nyer-nev {
+  text-wrap: balance;
+  font-size: 0.93rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.ev-sorsolas {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0.4rem 0;
+  padding: 0.8rem 0.9rem;
+  border: 2.5px solid var(--sotetkek);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--sotetkek);
+}
+.ev-sorsolas-vasarlo {
+  background-color: #ffe1ec;
+}
+.ev-sorsolas-nap {
+  margin-top: 0.75rem;
+  background-color: #d6f2ff;
+}
+.ev-sorsolas-kep {
+  width: 4rem;
+  height: 4rem;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.ev-sorsolas-cim {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--sotetkek);
+}
+.ev-sorsolas-szoveg {
+  margin: 0.3rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.38;
+}
+
+/* Tomor reszletek: hogyan, visszaszamlalo, helyszin, belepo, szabalyzat */
+.ev-info .ev-ora {
+  margin: 0.6rem 0 0.4rem;
+}
+.ev-hely {
+  margin-top: 0.6rem;
+}
+
+/* Outfit Battle szabalyzat (Outfitverseny.tsx OutfitSzabalyzat): mobilon jol olvashato */
+.sz-szoveg .adat-alcim {
+  margin: 1.3rem 0 0.35rem;
+  font-size: 1.05rem;
+}
+.sz-szoveg .adat-alcim:first-child {
+  margin-top: 0;
+}
+.sz-szoveg p {
+  margin: 0 0 0.6rem;
+  line-height: 1.55;
+}
+
+/* Admin: esemeny elojelentkezok (Admin.tsx EsemenyJelentkezok) */
+.ad-gombok {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.6rem 0;
+}
+.ad-halvany td {
+  opacity: 0.5;
+}

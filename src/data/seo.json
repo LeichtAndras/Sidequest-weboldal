@@ -79,5 +79,13 @@
   "padel-king-savoya": {
     "cim": "Padel King Savoya padel kedvezménnyel | SideQuest Budapest",
     "leiras": "Magyarország legnagyobb beltéri padelklubja a Savoya Parkban: 6 pálya, ütőbérlés, ingyen parkolás. Kedvezmény a SideQuest Budapesttel, fiataloknak."
+  },
+  "/outfitverseny/": {
+    "cim": "SideQuest Outfit Battle, dec. 19. | Budapest Vintage Store",
+    "leiras": "Outfit Battle a Budapest Vintage Store-ban december 19-én 11 és 18 óra között. A legjobb outfitek nyernek, a vásárlók között külön sorsolás. Több százezer forint értékű nyeremények. Jelentkezz előre egy koppintással."
+  },
+  "/outfitverseny/szabalyzat/": {
+    "cim": "Outfit Battle szabályzat | SideQuest Budapest",
+    "leiras": "A SideQuest Outfit Battle szabályzata: az outfitverseny, a vásárlói sorsolás és az esemény alatti sorsolások feltételei."
   }
 }

@@ -9,6 +9,7 @@ import AjandekKartya, { dropSzazalek, legnagyobbSzazalek, szazalek } from './Aja
 
 import MarkaLogo from './MarkaLogo'
 import { partnerSorrend } from '../../partner'
+import { useEsemenyAtvetel } from '../../fiok/esemeny'
 import { regisztraltJelolese, regisztraltMar, rovidNev, useFomo } from '../../fiok/fomo'
 import { popupJeloltek, popupSzovegek } from '../../fiok/popupAjanlat'
 import FizetettCimke from '../FizetettCimke'
@@ -21,7 +22,8 @@ const KULCS = 'sq-ajandek-popup'
 /** Bezaras utan ennyi ideig nem jon fel ujra: egy nap. */
 const SZUNET = 24 * 60 * 60 * 1000
 /** Ezeken az oldalakon soha nem jelenik meg. */
-const TILTOTT = ['fiokom', 'adatkezeles', 'ajandek']
+// Az esemeny oldalan maga az oldal a felhivas (2026-12-10)
+const TILTOTT = ['fiokom', 'adatkezeles', 'ajandek', 'outfitverseny', 'outfitverseny/szabalyzat']
 
 function nemregBezarta(): boolean {
   // Fejlesztoi szerveren (teszteles) nincs egynapos szunet: minden
@@ -53,6 +55,9 @@ export default function AjandekPopup() {
   const fiok = useFiok()
   const fomo = useFomo()
   const [szabad, setSzabad] = useState(false)
+  // Amig az esemeny atveszi a fooldal tetejet, ott nem jon fel magatol (a plakatot takarna)
+  const atvetel = useEsemenyAtvetel()
+  const [fooldalon, setFooldalon] = useState(false)
 
   // Aki mar volt belepve ebben a bongeszoben: megjeloljuk. 2026-12-07 ota neki
   // is feljon (a droppal, "Lépj be, és tiéd:", Belépek), lasd RegAblak.
@@ -63,6 +68,7 @@ export default function AjandekPopup() {
   // A tarolot csak a bongeszoben olvassuk, a hidratalas utan
   useEffect(() => {
     const ut = window.location.pathname.replace(/^\/+|\/+$/g, '')
+    setFooldalon(ut === '')
     if (!TILTOTT.includes(ut) && !nemregBezarta() && !(!fomo && regisztraltMar())) setSzabad(true)
   }, [])
 
@@ -72,7 +78,7 @@ export default function AjandekPopup() {
   if (kezi.nyitva) {
     return fomo ? <RegAblak drop={kezi.drop} azonnal onBezar={regPopupBezarasa} /> : <Ablak onBezar={regPopupBezarasa} />
   }
-  if (!szabad) return null
+  if (!szabad || (atvetel && fooldalon)) return null
   return fomo ? <RegAblak drop={null} onBezar={() => setSzabad(false)} /> : <Ablak onBezar={() => setSzabad(false)} />
 }
 

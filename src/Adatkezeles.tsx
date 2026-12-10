@@ -12,7 +12,7 @@ import Felirat from './components/Felirat'
  * A hatalyba lepes napja az elesites napja: ha kesobb megy elesbe, ird at.
  * (2026-12-03: Google sor, osztalyprogram torlesi cim; elesites napja.)
  */
-const HATALYOS = '2026. 12. 08.'
+const HATALYOS = '2026. 12. 10.'
 
 const EMAIL = 'sidequestbp@gmail.com'
 
@@ -200,6 +200,17 @@ export default function Adatkezeles() {
                   jogos érdek, vagyis az oldal biztonságos és megbízható működése (GDPR 6. cikk (1) f) pont).
                 </Jogalap>
 
+                {uj ? (
+                  <p>
+                    <strong>Előjelentkezés eseményre</strong> (pl. SideQuest Outfit Battle): ha egy eseményre
+                    előjelentkezel, a fiókodhoz tároljuk a jelentkezést, az idejét, az esetleges lemondást, és hogy honnan
+                    érkeztél az oldalra (a hirdetés UTM-paraméterei és a hivatkozó oldal címe, lekérdezés nélkül). Ebből
+                    látjuk, hány fő várható és melyik hirdetésünk működik; a helyszínen a keresztneved és az e-mail-címed
+                    alapján a beléptető listán pipálunk ki. A jelentkezést bármikor lemondhatod az esemény oldalán. A
+                    jelentkezési adatokat az esemény után legkésőbb 60 nappal töröljük vagy névtelenítjük; a statisztikában
+                    csak darabszám marad. Jogalap: a szolgáltatás nyújtása (GDPR 6. cikk (1) b) pont).
+                  </p>
+                ) : null}
                 <h3 className="adat-alcim">2.4. Amit nem csinálunk</h3>
                 <ul className="adat-lista">
                   <li>

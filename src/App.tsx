@@ -1,3 +1,5 @@
+import FooldalEsemeny, { EsemenyFejlec } from './components/FooldalEsemeny'
+import { useEsemenyAtvetel } from './fiok/esemeny'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import partnersData from './data/partners.json'
 import ThumbCard from './components/ThumbCard'
@@ -81,6 +83,8 @@ type Props = {
 
 export default function App({ utvonal }: Props = {}) {
   const uj = useUjRendszer()
+  // Amig az esemeny atveszi a fooldal tetejet (kapcsolo + dec. 19. 18:00-ig)
+  const atvetel = useEsemenyAtvetel()
   const elonezet = useElonezet()
   // A betolteskori cim: a cimsor effekt kozben atirhatja ("/"), ezert egyszer megjegyezzuk
   const [kezdoUt] = useState(() => (typeof window === 'undefined' ? '' : window.location.pathname))
@@ -231,8 +235,9 @@ export default function App({ utvonal }: Props = {}) {
     <div className="relative min-h-dvh">
       <div className="oldal-hatter" />
       {/* Drop es fiok sav a hero folott, rogzitve (csak az uj rendszerben) */}
-      {uj ? <FejlecSav /> : null}
-      <Header />
+      {/* A sav a kis logo helyet figyeli: valtaskor ujraindul */}
+      {uj ? <FejlecSav key={atvetel ? 'esemeny' : 'alap'} /> : null}
+      {atvetel ? <EsemenyFejlec /> : <Header />}
 
       {/* A kartyas resz. Nincs sajat z-index, hogy a hero csoppjei rala loghassanak. */}
       <div className="tartalom-szakasz">
@@ -243,6 +248,8 @@ export default function App({ utvonal }: Props = {}) {
 
           {/* Az uj rendszerben kiemelt hely (kiemelt drop, elo drop vagy Mai Quest extraval),
               a regiben a Mai Quest kartya */}
+          {/* Az esemeny atveszi a tetejet (kapcsolo: src/data/esemeny-outfitverseny.json fooldalBlokk) */}
+          {atvetel ? <FooldalEsemeny /> : null}
           {uj ? <KiemeltHely /> : <MaiAjanlat />}
 
           <nav aria-label="Kategóriák" className="relative z-20 mt-10">

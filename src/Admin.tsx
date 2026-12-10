@@ -1,3 +1,5 @@
+import ESEMENY from './data/esemeny-outfitverseny.json'
+import { esemenyJelentkezok, type EsemenyJelentkezok as EsemenyJelentkezokAdat } from './fiok/esemeny'
 import { useEffect, useState } from 'react'
 import { nevFormazas } from './fiok/nev'
 import partnersData from './data/partners.json'
@@ -397,6 +399,7 @@ export default function Admin() {
             </section>
           ) : null}
 
+          {ok ? <EsemenyJelentkezok /> : null}
           {ok ? <DropTolcser /> : null}
           {ok ? <Meres /> : null}
           {ok ? <HaviLista /> : null}
@@ -457,6 +460,107 @@ function DropTolcser() {
         </tbody>
       </table>
       <p className="fk-halvany-szoveg">Csak az élő oldalról, tesztelő fiók és automata böngésző nélkül.</p>
+    </section>
+  )
+}
+
+const ESEMENY_IDO = new Intl.DateTimeFormat('hu-HU', { timeZone: 'Europe/Budapest', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+const esemenyIdo = (iso: string | null) => (iso ? ESEMENY_IDO.format(new Date(iso)) : '')
+const csvMezo = (v: string | null | undefined) => {
+  const s = String(v ?? '')
+  return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
+
+/**
+ * Esemeny elojelentkezesek (2026-12-10, esemeny_jelentkezok): darabszam,
+ * lista (keresztnev, e-mail, ido, forras, lemondva), CSV, es nyomtathato
+ * belepteto lista pipalos oszloppal (csak az aktiv, nem tesztelo
+ * jelentkezok, ABC szerint).
+ */
+function EsemenyJelentkezok() {
+  const [adat, setAdat] = useState<EsemenyJelentkezokAdat | null>(null)
+  const [hiba, setHiba] = useState<string | null>(null)
+  useEffect(() => {
+    esemenyJelentkezok(ESEMENY.slug)
+      .then(setAdat)
+      .catch((e) => setHiba(e instanceof FiokHiba ? e.message : 'Nem sikerült betölteni.'))
+  }, [])
+  if (hiba) return <p className="fk-halvany-szoveg">Esemény: {hiba}</p>
+  if (!adat || adat.statusz !== 'ok') return null
+  const aktivak = adat.lista.filter((j) => !j.lemondva && !j.tesztelo)
+  const lemondott = adat.lista.filter((j) => j.lemondva).length
+  const tesztelo = adat.lista.filter((j) => j.tesztelo && !j.lemondva).length
+
+  const csv = () => {
+    const fej = ['Keresztnév', 'E-mail', 'Jelentkezett', 'Újra jelentkezett', 'Lemondva', 'Tesztelő', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'Hivatkozó']
+    const sorok = adat.lista.map((j) =>
+      [j.keresztnev, j.email, esemenyIdo(j.letrehozva), esemenyIdo(j.ujra), esemenyIdo(j.lemondva), j.tesztelo ? 'igen' : '',
+        j.utm_source, j.utm_medium, j.utm_campaign, j.utm_content, j.utm_term, j.hivatkozo].map(csvMezo).join(';'),
+    )
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + [fej.join(';'), ...sorok].join('\r\n')], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `sidequest-${ESEMENY.slug}-jelentkezok.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  // Belepteto lista: kulon ablakban, nyomtatasra (keresztnev ABC, e-mail, pipa)
+  const belepteto = () => {
+    const sorok = [...aktivak].sort((a, b) => (a.keresztnev ?? '').localeCompare(b.keresztnev ?? '', 'hu'))
+    const esc = (s: string | null) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+    const html = `<!doctype html><html lang="hu"><head><meta charset="utf-8"><title>Beléptető lista: ${esc(ESEMENY.nev)}</title>
+<style>body{font-family:Arial,sans-serif;margin:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px 8px;font-size:14px;text-align:left}td.p{width:32px}</style></head>
+<body><h1>${esc(ESEMENY.nev)}: beléptető lista (${sorok.length} fő)</h1><table><thead><tr><th></th><th>#</th><th>Keresztnév</th><th>E-mail</th></tr></thead><tbody>
+${sorok.map((j, i) => `<tr><td class="p">☐</td><td>${i + 1}</td><td>${esc(j.keresztnev)}</td><td>${esc(j.email)}</td></tr>`).join('')}
+</tbody></table><script>window.onload=()=>window.print()</script></body></html>`
+    const ablak = window.open('', '_blank')
+    if (!ablak) return
+    ablak.document.write(html)
+    ablak.document.close()
+  }
+
+  return (
+    <section className="fk-kartya" aria-labelledby="esemeny-cim">
+      <h2 id="esemeny-cim" className="fk-szakasz-cim">
+        {ESEMENY.rovidNev}: előjelentkezők
+      </h2>
+      <p className="fk-szoveg">
+        <strong>{aktivak.length}</strong> aktív jelentkező{lemondott ? `, ${lemondott} lemondta` : ''}
+        {tesztelo ? `, ${tesztelo} tesztelő (nem számít)` : ''}. A számláló küszöbe: {adat.esemeny?.szamlalo_kuszob ?? 30}.
+      </p>
+      <div className="ad-gombok">
+        <button type="button" className="fk-gomb-masod ad-csv" onClick={csv} disabled={adat.lista.length === 0}>
+          CSV letöltése
+        </button>
+        <button type="button" className="fk-gomb-masod" onClick={belepteto} disabled={aktivak.length === 0}>
+          Beléptető lista (nyomtatás)
+        </button>
+      </div>
+      <div className="ad-tabla-doboz">
+        <table className="ad-tabla">
+          <thead>
+            <tr>
+              <th>Keresztnév</th>
+              <th>E-mail</th>
+              <th>Jelentkezett</th>
+              <th>Forrás</th>
+              <th>Állapot</th>
+            </tr>
+          </thead>
+          <tbody>
+            {adat.lista.map((j) => (
+              <tr key={`${j.email}-${j.letrehozva}`} className={j.lemondva ? 'ad-halvany' : undefined}>
+                <td>{j.keresztnev}</td>
+                <td>{j.email}</td>
+                <td>{esemenyIdo(j.letrehozva)}</td>
+                <td>{[j.utm_source, j.utm_campaign].filter(Boolean).join(' / ') || j.hivatkozo || ''}</td>
+                <td>{j.lemondva ? 'lemondva' : j.tesztelo ? 'tesztelő' : 'aktív'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }

@@ -1,0 +1,79 @@
+{
+  "slug": "outfitverseny",
+  "nev": "SideQuest Outfit Battle",
+  "rovidNev": "Outfit Battle",
+  "kezdes": "2026-12-19T11:00:00+01:00",
+  "vege": "2026-12-19T18:00:00+01:00",
+  "datumSzoveg": "dec. 19., szombat",
+  "idoSzoveg": "11:00–18:00",
+  "helyszin": "Budapest Vintage Store",
+  "cim": "1053 Budapest, Kossuth Lajos utca 15.",
+  "terkepUrl": "https://www.google.com/maps/search/?api=1&query=Budapest%20Vintage%20Store%2C%201053%20Budapest%2C%20Kossuth%20Lajos%20utca%2015.",
+  "belepo": "ingyenes",
+  "nyeremenyCim": "Több százezer forint értékű nyeremények",
+  "fooldalBlokk": false,
+  "plakat": "/esemeny/outfitbattle-web.jpg",
+  "plakatSzel": 1122,
+  "plakatMag": 1402,
+  "plakatKicsi": "/esemeny/outfitbattle-800.jpg",
+  "plakatKicsiSzel": 800,
+  "plakatAlt": "Outfit Battle plakát: SideQuest x Budapest Vintage Store, nyereményjáték, több százezer forint értékű nyeremények, dec. 19. 11:00–18:00, Budapest Vintage Store.",
+  "ogKep": "/esemeny/outfitbattle-og.jpg",
+  "ogKepAlt": "SideQuest Outfit Battle a Budapest Vintage Store-ban, dec. 19.",
+  "miLeszMeg": [
+    "DJ & party hangulat",
+    "rengeteg új márkás ruha",
+    "kisebb nyeremények egész nap",
+    "karácsonyi thrift party"
+  ],
+  "hogyan": [
+    "Gyere el a legjobb outfitedben dec. 19-én 11 és 18 óra között a Budapest Vintage Store-ba.",
+    "Posztold ki storyba, és jelöld meg a @side_quest.bp-t és a @budapestvintagestore oldalát.",
+    "A nap végén kihirdetjük a nyerteseket."
+  ],
+  "nyeremenyek": [
+    {
+      "nev": "Ed Hardy pulcsi",
+      "ikon": "🧥",
+      "kep": null
+    },
+    {
+      "nev": "Ralph Lauren póló",
+      "ikon": "👕",
+      "kep": null
+    },
+    {
+      "nev": "2 órás padel 4 főre",
+      "ikon": "🎾",
+      "kep": null
+    },
+    {
+      "nev": "1 óra bowling a Sugár Bowlingban",
+      "ikon": "🎳",
+      "kep": null
+    },
+    {
+      "nev": "2 mozijegy a SideQuest jóvoltából",
+      "ikon": "🍿",
+      "kep": null
+    },
+    {
+      "nev": "Pixity 6 főre",
+      "ikon": "🕹️",
+      "kep": null
+    }
+  ],
+  "vasarloiSorsolas": {
+    "cim": "Külön sorsolás a vásárlók között",
+    "szoveg": "Az esemény napján a vásárlók között kisorsolunk egy vadonatúj ESSENTIALS pulcsit, az általad választott színben és méretben.",
+    "ikon": "🛍️",
+    "kep": null
+  },
+  "napiSorsolas": {
+    "cim": "Sorsolások egész nap",
+    "szoveg": "Az esemény alatt rengeteg kisebb nyereményt is kisorsolunk, érdemes ott lenni!",
+    "ikon": "🎟️",
+    "kep": null
+  },
+  "megosztasSzoveg": "Gyere velem a SideQuest Outfit Battle-re dec. 19-én!"
+}

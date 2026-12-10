@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SideQuest Budapest//Esemeny//HU
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:outfitverseny-20261219T100000Z@sidequestbp.hu
+DTSTAMP:20261219T100000Z
+DTSTART:20261219T100000Z
+DTEND:20261219T170000Z
+SUMMARY:SideQuest Outfit Battle
+LOCATION:Budapest Vintage Store\, 1053 Budapest\, Kossuth Lajos utca 15.
+DESCRIPTION:Részletek: https://sidequestbp.hu/outfitverseny/
+URL:https://sidequestbp.hu/outfitverseny/
+END:VEVENT
+END:VCALENDAR

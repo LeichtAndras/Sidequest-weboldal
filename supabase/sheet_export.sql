@@ -25,6 +25,8 @@
 -- supabase/egyszeri_kuldes.sql UTAN kell futtatni.
 -- 2026-12-02: Osszesito 20. sor: kozos kod lejarat figyelmeztetes; a
 -- supabase/pixity_lejarat.sql UTAN kell futtatni.
+-- 2026-12-10: uj kulcs esemeny_jelentkezok (ful: Web – Esemény jelentkezők) es
+-- Osszesito 30. sor; a supabase/esemenyek.sql UTAN kell futtatni.
 -- 2026-12-08: Osszesito 22-29. sor: drop tolcser; a supabase/padel_felfedes.sql
 -- UTAN kell futtatni.
 -- 2026-12-07: Osszesito 21. sor: Megosztás (kattintasok gomb = 'megosztas'); a
@@ -129,6 +131,10 @@ begin
     -- 2026-12-08: drop tolcser (supabase/padel_felfedes.sql)
     union all select (d.ido at time zone 'Europe/Budapest')::date, 'd_' || d.lepes
       from public.drop_tolcser d
+    -- 2026-12-10: esemeny elojelentkezesek (aktiv, tesztelo nelkul; supabase/esemenyek.sql)
+    union all select (j.letrehozva at time zone 'Europe/Budapest')::date, 'esem_jel'
+      from public.esemeny_jelentkezesek j join public.profiles p on p.id = j.user_id
+      where j.lemondva is null and not p.tesztelo
     -- A funnel "kesz" lepese: csak a funnel meres indulasa (az elso esemeny) utani
     -- regisztraciok, kulonben a szazalek tobb lehet 100-nal (a tabla ujraindult)
     union all select (p.created_at at time zone 'Europe/Budapest')::date, 'reg_funnel'
@@ -149,7 +155,8 @@ begin
                       'katt_foglalas','katt_masolas','f_popup_shown','f_registration_started','reg_funnel',
                       'katt_megosztas',
                       'd_kartya_latta','d_igenylem','d_belepes_indult','d_belepes_kesz',
-                      'd_igenyles_kesz','d_felfedve','d_foglalj_most','d_megosztas']) as s(m)
+                      'd_igenyles_kesz','d_felfedve','d_foglalj_most','d_megosztas',
+                      'esem_jel']) as s(m)
     left join idoszak i on i.m = s.m
   ),
   felirat (sorrend, m, nev) as (values
@@ -177,7 +184,9 @@ begin
     (26, 'd_igenyles_kesz', 'Drop: igénylés kész'),
     (27, 'd_felfedve', 'Drop: kód felfedve'),
     (28, 'd_foglalj_most', 'Drop: Foglalj most'),
-    (29, 'd_megosztas', 'Drop: megosztás')
+    (29, 'd_megosztas', 'Drop: megosztás'),
+    -- 2026-12-10: esemeny elojelentkezes (aktiv), a vegen
+    (30, 'esem_jel', 'Esemény előjelentkezés (aktív)')
   ),
   pct as (
     -- Konverzio szazalekban, idoszakonkent: a = szamlalo, b = nevezo
@@ -318,6 +327,24 @@ begin
         from kuldes k join public.claims cc on cc.id = k.igenyles_id
         group by k.nap
       ) x
+    ),
+
+    -- 2026-12-10: esemeny elojelentkezesek, nev es e-mail nelkul (a neves
+    -- belepteto lista csak az adminban), tesztelo fiokok nelkul, legujabb elol
+    'esemeny_jelentkezok', (
+      select coalesce(json_agg(json_build_array(
+        e.nev,
+        'U-' || upper(substr(md5(j.user_id::text), 1, 6)),
+        to_char(j.letrehozva at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI'),
+        case when j.lemondva is null then 'aktív' else 'lemondva' end,
+        coalesce(to_char(j.lemondva at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI'), ''),
+        coalesce(j.utm_source, ''), coalesce(j.utm_medium, ''), coalesce(j.utm_campaign, ''),
+        coalesce(j.utm_content, ''), coalesce(j.utm_term, ''), coalesce(j.hivatkozo, '')
+      ) order by j.letrehozva desc), '[]'::json)
+      from public.esemeny_jelentkezesek j
+      join public.esemenyek e on e.slug = j.esemeny_slug
+      join public.profiles p on p.id = j.user_id
+      where not p.tesztelo
     ),
 
     -- Osztalyprogram-keresek (/osztalyprogram/): minden mezo, legujabb elol

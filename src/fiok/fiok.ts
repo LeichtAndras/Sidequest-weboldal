@@ -156,7 +156,7 @@ let figyeloKesz = false
  * munkamenet vagy uj belepes), a kijelentkezest es a lejart munkamenetet
  * mindig eszrevesszuk, peldaul ha egy masik fulon lep ki.
  */
-async function sbKliens(): Promise<SupabaseClient> {
+export async function sbKliens(): Promise<SupabaseClient> {
   const sb = await kliens()
   if (!figyeloKesz) {
     figyeloKesz = true

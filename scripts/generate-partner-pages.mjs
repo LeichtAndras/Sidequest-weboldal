@@ -28,6 +28,8 @@ const kategoriaSzo = JSON.parse(readFileSync(join(gyoker, 'src/data/kategoriak.j
 const alap = readFileSync(join(dist, 'index.html'), 'utf8')
 // Cimek es leirasok (csak a <head>-be): src/data/seo.json
 const seo = JSON.parse(readFileSync(join(gyoker, 'src/data/seo.json'), 'utf8'))
+// Esemeny oldal adatai (2026-12-10)
+const esemeny = JSON.parse(readFileSync(join(gyoker, 'src/data/esemeny-outfitverseny.json'), 'utf8'))
 const OG_ALAP = { kep: `${SITE_URL}/og-image.png`, alt: 'SideQuest Budapest: programok és kedvezmények fiataloknak' }
 
 const eleje = alap.indexOf(KEZDET)
@@ -182,6 +184,12 @@ const WEBSITE_LD = JSON.stringify({
   publisher: { '@type': 'Organization', name: 'SideQuest Budapest', url: `${SITE_URL}/` },
 })
 const fooldal = seoAdat('/')
+// Esemeny (2026-12-12): amig atveszi a fooldal tetejet (kapcsolo be), a plakat
+// a fo kep (elotoltes), es a lejart elorenderelt atvetel nem villan fel: a
+// kis szkript meg a rajzolas elott elrejti (html.ev-lejart, index.css).
+const PLAKAT_ELORE = `<link rel="preload" as="image" href="${esemeny.plakatKicsi}" imagesrcset="${esemeny.plakatKicsi} ${esemeny.plakatKicsiSzel}w, ${esemeny.plakat} ${esemeny.plakatSzel}w" imagesizes="(max-width: 520px) calc(100vw - 2.5rem), 480px" fetchpriority="high" />`
+const ESEMENY_LEJART = `<script>if(Date.now()>=${Date.parse(esemeny.vege)})document.documentElement.classList.add('ev-lejart')</script>`
+const fooldalEsemeny = esemeny.fooldalBlokk === true && Date.now() < Date.parse(esemeny.vege)
 writeFileSync(
   join(dist, 'index.html'),
   oldal(
@@ -190,7 +198,7 @@ writeFileSync(
       utvonal: '/',
       ...fooldal,
       extra: [
-        LOGO_ELORE,
+        ...(fooldalEsemeny ? [ESEMENY_LEJART, PLAKAT_ELORE] : [LOGO_ELORE]),
         `<script type="application/ld+json">${WEBSITE_LD}</script>`,
       ],
     }),
@@ -224,13 +232,43 @@ const SAJAT_OLDALAK = [
   { utvonal: '/admin/', noindex: true },
   // Osztalyprogram (osztalyfonokoknek): indexelheto, de az oldalon sehonnan nem linkeljuk
   { utvonal: '/osztalyprogram/', noindex: false },
+  // Esemeny (2026-12-10): sajat megosztasi kep (src/data/esemeny-outfitverseny.json "ogKep", 1200x630)
+  { utvonal: `/${esemeny.slug}/`, noindex: false, kep: `${SITE_URL}${esemeny.ogKep}`, kepAlt: esemeny.ogKepAlt },
+  { utvonal: `/${esemeny.slug}/szabalyzat/`, noindex: false, kep: `${SITE_URL}${esemeny.ogKep}`, kepAlt: esemeny.ogKepAlt },
 ]
-for (const { utvonal, noindex } of SAJAT_OLDALAK) {
+for (const { utvonal, noindex, kep, kepAlt } of SAJAT_OLDALAK) {
   const { cim, leiras } = seoAdat(utvonal)
   mkdirSync(join(dist, utvonal), { recursive: true })
-  const extra = utvonal === '/drop/' ? [LOGO_ELORE] : []
-  writeFileSync(join(dist, utvonal, 'index.html'), oldal(utvonal, fejBlokk({ utvonal, cim, leiras, noindex, extra })))
+  const extra = utvonal === '/drop/' ? [LOGO_ELORE] : utvonal === `/${esemeny.slug}/` ? [PLAKAT_ELORE] : []
+  writeFileSync(join(dist, utvonal, 'index.html'), oldal(utvonal, fejBlokk({ utvonal, cim, leiras, noindex, extra, ...(kep ? { kep, kepAlt } : {}) })))
 }
+
+// Az esemeny naptarfajlja (.ics, Apple / Outlook), a JSON-bol; a public-ba is
+// (igy a fejlesztoi szerver is adja, es a repoban is latszik)
+const icsIdo = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+const icsSzoveg = (s) => String(s).replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => `\\${m}`)
+const icsHely = [esemeny.helyszin, esemeny.cim].filter((x) => x && !x.startsWith('[')).join(', ')
+const ics = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'PRODID:-//SideQuest Budapest//Esemeny//HU',
+  'CALSCALE:GREGORIAN',
+  'METHOD:PUBLISH',
+  'BEGIN:VEVENT',
+  `UID:${esemeny.slug}-${icsIdo(esemeny.kezdes)}@sidequestbp.hu`,
+  `DTSTAMP:${icsIdo(esemeny.kezdes)}`,
+  `DTSTART:${icsIdo(esemeny.kezdes)}`,
+  `DTEND:${icsIdo(esemeny.vege)}`,
+  `SUMMARY:${icsSzoveg(esemeny.nev)}`,
+  `LOCATION:${icsSzoveg(icsHely || esemeny.helyszin)}`,
+  `DESCRIPTION:${icsSzoveg(`Részletek: ${SITE_URL}/${esemeny.slug}/`)}`,
+  `URL:${SITE_URL}/${esemeny.slug}/`,
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n') + '\r\n'
+mkdirSync(join(dist, 'esemeny'), { recursive: true })
+writeFileSync(join(dist, 'esemeny', `${esemeny.slug}.ics`), ics)
+writeFileSync(join(gyoker, 'public', 'esemeny', `${esemeny.slug}.ics`), ics)
 
 // Ismeretlen cimre is a weboldal jojjon be, ne a GitHub hibaoldala.
 // (A GitHub Pages 404-es kodot ad hozza; a noindex biztos, ami biztos.)
@@ -245,6 +283,7 @@ const cimek = [
   `${SITE_URL}/`,
   `${SITE_URL}/drop/`,
   `${SITE_URL}/osztalyprogram/`,
+  `${SITE_URL}/${esemeny.slug}/`,
   `${SITE_URL}/impresszum/`,
   ...(moziAktiv ? [`${SITE_URL}/mozi/`] : []),
   ...partners.map((partner) => `${SITE_URL}/${partner.slug}/`),

@@ -11,6 +11,8 @@
  * Utana a telepites() fuggveny egyszeri futtatasa: beallitja az oranketi
  * frissitest, es azonnal frissit is.
  *
+ * 2026-12-10: uj ful (Web – Esemény jelentkezők): esemeny elojelentkezesek, nev
+ * es e-mail nelkul (supabase/esemenyek.sql).
  * 2026-11-29: uj ful (Web – Emlékeztetők), a Beváltások vegen ket uj oszlop
  * (Felfedve, Emlékeztető kiküldve), a fejlecek nem vagodnak le.
  *
@@ -55,6 +57,11 @@ const WEB_FULEK = [
     kulcs: 'emlekeztetok',
     nev: 'Web – Emlékeztetők',
     fejlec: ['Nap', 'Kiküldve', 'Utána beváltva vagy felfedve', 'Arány %'],
+  },
+  {
+    kulcs: 'esemeny_jelentkezok',
+    nev: 'Web – Esemény jelentkezők',
+    fejlec: ['Esemény', 'Azonosító', 'Jelentkezés ideje', 'Állapot', 'Lemondva', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'Honnan jött (hivatkozó)'],
   },
   {
     kulcs: 'osztalykeresek',

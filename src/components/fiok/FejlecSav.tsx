@@ -74,7 +74,8 @@ export default function FejlecSav() {
     return () => document.documentElement.classList.remove('fs-van')
   }, [])
   const heroLathato = useLathato('.hero')
-  const logoLathato = useLathato('.hero-logo')
+  // Esemeny alatt (EsemenyFejlec) a fejlec kis logoja all a nagy helyen
+  const logoLathato = useLathato('.hero-logo, .ev-kis-logo')
 
   return (
     <nav className={`fs-sav${heroLathato ? '' : ' fs-sav-teli'}`} aria-label="Drop és fiók">
