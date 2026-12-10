@@ -11,7 +11,7 @@
   "terkepUrl": "https://www.google.com/maps/search/?api=1&query=Budapest%20Vintage%20Store%2C%201053%20Budapest%2C%20Kossuth%20Lajos%20utca%2015.",
   "belepo": "ingyenes",
   "nyeremenyCim": "Több százezer forint értékű nyeremények",
-  "fooldalBlokk": false,
+  "fooldalBlokk": true,
   "plakat": "/esemeny/outfitbattle-web.jpg",
   "plakatSzel": 1122,
   "plakatMag": 1402,
