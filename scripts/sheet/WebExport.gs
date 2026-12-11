@@ -11,6 +11,8 @@
  * Utana a telepites() fuggveny egyszeri futtatasa: beallitja az oranketi
  * frissitest, es azonnal frissit is.
  *
+ * 2026-12-11: a Beváltások vegen uj oszlop (2. emlékeztető kiküldve, Magic Rooms
+ * 1 napos emlekezteto).
  * 2026-12-10: uj ful (Web – Esemény jelentkezők): esemeny elojelentkezesek, nev
  * es e-mail nelkul (supabase/esemenyek.sql).
  * 2026-11-29: uj ful (Web – Emlékeztetők), a Beváltások vegen ket uj oszlop
@@ -36,7 +38,7 @@ const WEB_FULEK = [
   {
     kulcs: 'bevaltasok',
     nev: 'Web – Beváltások',
-    fejlec: ['Igénylés ideje', 'Beváltás ideje', 'Partner', 'Típus', 'Mód', 'Rövid kód', 'Állapot', 'Lejárat', 'Létszám', 'Végösszeg (Ft)', 'Belépve', 'Felfedve', 'Emlékeztető kiküldve'],
+    fejlec: ['Igénylés ideje', 'Beváltás ideje', 'Partner', 'Típus', 'Mód', 'Rövid kód', 'Állapot', 'Lejárat', 'Létszám', 'Végösszeg (Ft)', 'Belépve', 'Felfedve', 'Emlékeztető kiküldve', '2. emlékeztető kiküldve'],
   },
   {
     kulcs: 'ajanlatok',

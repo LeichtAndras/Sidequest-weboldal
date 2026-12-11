@@ -25,6 +25,8 @@
 -- supabase/egyszeri_kuldes.sql UTAN kell futtatni.
 -- 2026-12-02: Osszesito 20. sor: kozos kod lejarat figyelmeztetes; a
 -- supabase/pixity_lejarat.sql UTAN kell futtatni.
+-- 2026-12-11: a Beváltások sor vegen uj oszlop: 2. emlékeztető kiküldve
+-- (emlekeztetok_masodik, supabase/magic_rooms_ajandek.sql). ELESBEN 2026-12-11 (rollbackes proba utan).
 -- 2026-12-10: uj kulcs esemeny_jelentkezok (ful: Web – Esemény jelentkezők) es
 -- Osszesito 30. sor; a supabase/esemenyek.sql UTAN kell futtatni.
 -- 2026-12-08: Osszesito 22-29. sor: drop tolcser; a supabase/padel_felfedes.sql
@@ -266,7 +268,10 @@ begin
         coalesce((select to_char(max(k.kuldve) at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI')
                   from (select em.kuldve from public.emlekeztetok em where em.igenyles_id = c.id and not em.teszt
                         union all
-                        select x.kuldve from public.egyszeri_kuldesek x where x.igenyles_id = c.id) k), '')
+                        select x.kuldve from public.egyszeri_kuldesek x where x.igenyles_id = c.id) k), ''),
+        -- 2026-12-11: masodik emlekezteto (Magic Rooms: 1 nappal a lejarat elott), a vegen
+        coalesce((select to_char(m.kuldve at time zone 'Europe/Budapest', 'YYYY-MM-DD HH24:MI')
+                  from public.emlekeztetok_masodik m where m.igenyles_id = c.id and not m.teszt), '')
       ) order by igenyelve desc), '[]'::json)
       from c
     ),
