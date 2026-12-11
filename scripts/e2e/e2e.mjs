@@ -287,6 +287,12 @@ const am = await ap.evaluate(() => { const g = document.querySelector('.ev-cta')
   return { gomb: g ? Math.round(g.bottom) : null, plakat: Math.round(document.querySelector('.ev-plakat')?.getBoundingClientRect().width ?? 0), arBetu: ar ? getComputedStyle(ar).fontFamily.split(',')[0] : null } })
 ok('7y. Asztali fooldal: az esemeny 480 px-es oszlop, a gomb 900 px-en belul; a fejlec ara Inter (nem "fötöl")', am.gomb === null || (am.plakat <= 480 && am.gomb <= 900), JSON.stringify(am))
 await actx.close()
+// 7z. /outfitverseny/ fejlec logo: a kis (webp) marka logo, nem a 629 KB-os regi PNG
+const lp2 = await ctx.newPage()
+await lp2.goto('https://sidequestbp.hu/outfitverseny/', { waitUntil: 'domcontentloaded' }); await lp2.waitForTimeout(2500)
+const logo = await lp2.evaluate(() => { const i = document.querySelector('.op-logo img'); return i ? { src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 } : null })
+ok('7z. /outfitverseny/ logo: sidequest-logo-uj-540.webp (nem a 629 KB-os PNG), betolt', logo?.src === '/sidequest-logo-uj-540.webp' && logo.ok, JSON.stringify(logo))
+await lp2.close()
 
 // ---------- 9. Localhostrol a kattintas nem naplozodik ----------
 await ctx.route('http://localhost:5173/**', (r) => r.continue())
