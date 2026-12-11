@@ -9433,3 +9433,27 @@ html.ev-lejart .ev-atvetel {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* A fejlec drop gomb ara (2026-12-11): a szoveg betujevel, mert a display betuben
+   az "ő" kis meretben "ö"-nek latszik ("FT/FÖTÖL"). Lasd .hk-ar. */
+.fs-fomo-ar {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+
+/* Az esemeny a fooldalon asztalin is keskeny oszlop (mint az /outfitverseny/):
+   a plakat nem no 1080 px-re, a gomb az elso kepernyon marad (2026-12-11) */
+.ev-fooldal-keret {
+  max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Asztalin a gomb (tn-kapszula, cqw meretek) az esemeny oszlopahoz igazodjon,
+   ne a 1120 px-es tartalomhoz (kulonben vastag az arnyeka). Mobilon valtozatlan. */
+@media (min-width: 768px) {
+  .ev-tartalom {
+    container-type: inline-size;
+  }
+}

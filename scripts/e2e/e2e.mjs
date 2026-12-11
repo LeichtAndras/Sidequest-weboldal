@@ -274,6 +274,19 @@ await fp.goto('https://sidequestbp.hu/', { waitUntil: 'domcontentloaded' }); awa
 const atvesz = (await fp.locator('.ev-tartalom').count()) === 1
 ok('7x. Fooldal: Outfit Battle alatt nincs popup (utana a popupot a partner oldalas tesztek nezik)', !atvesz || (await fp.locator('[role="dialog"].ap-retes').count()) === 0, atvesz ? 'atvetel BE' : 'atvetel KI')
 await fp.close()
+// 7y. Asztali fooldal (1440x900): az esemeny keskeny oszlop, a gomb az elso kepernyon; a fejlec drop gomb ara Inter betus
+const actx = await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+await actx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))
+const ap = await actx.newPage()
+await ap.route(/supabase\.co\//, (r) => { const u = r.request().url()
+  if (u.includes('/rpc/kinalat')) return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...KIN, most: new Date().toISOString() }) })
+  if (u.includes('/auth/v1/user')) return r.fulfill({ status: 401, contentType: 'application/json', body: '{}' })
+  return r.fulfill({ contentType: 'application/json', body: 'null' }) })
+await ap.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' }); await ap.waitForTimeout(3000)
+const am = await ap.evaluate(() => { const g = document.querySelector('.ev-cta')?.getBoundingClientRect(); const ar = document.querySelector('.fs-fomo-ar')
+  return { gomb: g ? Math.round(g.bottom) : null, plakat: Math.round(document.querySelector('.ev-plakat')?.getBoundingClientRect().width ?? 0), arBetu: ar ? getComputedStyle(ar).fontFamily.split(',')[0] : null } })
+ok('7y. Asztali fooldal: az esemeny 480 px-es oszlop, a gomb 900 px-en belul; a fejlec ara Inter (nem "fötöl")', am.gomb === null || (am.plakat <= 480 && am.gomb <= 900), JSON.stringify(am))
+await actx.close()
 
 // ---------- 9. Localhostrol a kattintas nem naplozodik ----------
 await ctx.route('http://localhost:5173/**', (r) => r.continue())

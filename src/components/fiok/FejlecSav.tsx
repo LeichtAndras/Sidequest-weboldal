@@ -196,6 +196,8 @@ function FomoDropGomb({ elem, most }: { elem: FomoElem; most: number }) {
     return () => window.clearInterval(ido)
   }, [])
   const szoveg = keves ? szovegek.slice(0, 2).join(' · ') : szovegek[i % szovegek.length]
+  // Az ar (pl. "2 500 Ft/főtől") a szoveg betujevel: a display betuben az "ő" kis meretben "ö"-nek latszik
+  const arResz = ar && szoveg.endsWith(` ${ar}`) ? ar : null
   return (
     <a
       href="/drop/"
@@ -217,7 +219,14 @@ function FomoDropGomb({ elem, most }: { elem: FomoElem; most: number }) {
     >
       <span className="fs-pont fs-pont-gyuru" aria-hidden="true" />
       <span className="fs-fomo-szoveg" key={keves ? 'all' : i} aria-hidden="true">
-        {szoveg}
+        {arResz ? (
+          <>
+            {szoveg.slice(0, -arResz.length)}
+            <span className="fs-fomo-ar">{arResz}</span>
+          </>
+        ) : (
+          szoveg
+        )}
       </span>
     </a>
   )
