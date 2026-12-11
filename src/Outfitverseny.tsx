@@ -15,8 +15,8 @@ export default function Outfitverseny() {
 
       <header className="op-fejlec">
         <a href="/" className="op-logo" aria-label="SideQuest főoldal">
-          {/* Az uj marka logo (mint a fooldalon), 94 KB; a regi atlatszo PNG 629 KB volt egy 61 px-es kepnek */}
-          <img src="/sidequest-logo-uj-540.webp" alt="SideQuest" width={540} height={530} />
+          {/* Az uj marka logo kis valtozata (24 KB); a regi atlatszo PNG 629 KB volt egy 61 px-es kepnek */}
+          <img src="/sidequest-logo-uj-260.webp" alt="SideQuest" width={260} height={255} />
         </a>
       </header>
 

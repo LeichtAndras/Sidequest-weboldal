@@ -9457,3 +9457,31 @@ html.ev-lejart .ev-atvetel {
     container-type: inline-size;
   }
 }
+
+/* Partner oldali esemeny csik (2026-12-11, EsemenyCsik): kep nelkul, a rogzitett
+   felso sav alatt; a hero ennyivel lejjebb kezdodik, hogy a logot ne takarja */
+.ev-csik {
+  position: fixed;
+  z-index: 39;
+  top: calc(3.35rem + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 1.5rem);
+  padding: 0.18rem 0.75rem;
+  border: 2px solid var(--sotetkek);
+  border-radius: 99px;
+  background-color: #fffbf2;
+  box-shadow: 0 2px 0 var(--sotetkek);
+  color: var(--sotetkek);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+body:has(.ev-csik) .hero {
+  padding-top: calc(5.6rem + env(safe-area-inset-top));
+}

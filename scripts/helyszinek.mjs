@@ -93,7 +93,9 @@ for (const [slug, be] of Object.entries(HELYSZINEK)) {
     // Enyhe elesites, mert a kicsinyites mindig lagyit egy keveset
     const elesites = be.elesites ?? 0.7
     if (elesites > 0) munka = munka.sharpen({ sigma: elesites })
-    const puffer = await munka.webp({ quality: be.minoseg ?? 82 }).toBuffer()
+    // 2026-12-11: q80, effort 6, smartSubsample: kb. 10%-kal kisebb, a merheto
+    // minoseg (PSNR) ugyanaz (korabban: quality 82, alap effort)
+    const puffer = await munka.webp({ quality: be.minoseg ?? 80, effort: 6, smartSubsample: true }).toBuffer()
     const fajl = szeles === MERETEK[0] ? `${slug}.webp` : `${slug}-${szeles}.webp`
     await writeFile(`${CEL}/${fajl}`, puffer)
     if (szeles === MERETEK[0]) nevek[slug] = fajl

@@ -37,6 +37,8 @@ const SORSOLASOK: [Sorsolas, string][] = [
 
 /** A plakat: telefonra a kisebb, nagyobb kepernyore a teljes valtozat (a <head> elotoltese ugyanezt kéri). */
 export const PLAKAT_SRCSET = `${E.plakatKicsi} ${E.plakatKicsiSzel}w, ${E.plakat} ${E.plakatSzel}w`
+/** 2026-12-11: webp (kb. fele akkora, lathato kulonbseg nelkul); a JPG a tartalek */
+export const PLAKAT_WEBP_SRCSET = `${E.plakatKicsiWebp} ${E.plakatKicsiSzel}w, ${E.plakatWebp} ${E.plakatSzel}w`
 export const PLAKAT_SIZES = '(max-width: 520px) calc(100vw - 2.5rem), 480px'
 
 /**
@@ -175,7 +177,9 @@ export default function EsemenyBlokk({ fooldal = false }: { fooldal?: boolean })
         {E.nev}, {E.datumSzoveg}, {E.idoSzoveg}, {E.helyszin}
       </Cim>
       <figure className="ev-plakat">
-        <img
+        <picture>
+          <source type="image/webp" srcSet={PLAKAT_WEBP_SRCSET} sizes={PLAKAT_SIZES} />
+          <img
           src={E.plakatKicsi}
           srcSet={PLAKAT_SRCSET}
           sizes={PLAKAT_SIZES}
@@ -184,7 +188,8 @@ export default function EsemenyBlokk({ fooldal = false }: { fooldal?: boolean })
           height={E.plakatMag}
           fetchPriority="high"
           decoding="async"
-        />
+          />
+        </picture>
       </figure>
 
       <section className="ev-jelentkezes" aria-label="Előjelentkezés">

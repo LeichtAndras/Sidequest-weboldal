@@ -128,7 +128,8 @@ function partnerBlokk(partner) {
     leiras,
     kep: partner.venue ? `${SITE_URL}/og/${partner.slug}.jpg` : OG_ALAP.kep,
     kepAlt: kepLeiras(partner),
-    extra: [LOGO_ELORE, ...(partner.venue ? [fotoElore(partner.venue)] : [])],
+    // 2026-12-11: a partner oldali esemeny csik is eltunjon a vege utan (ESEMENY_LEJART)
+    extra: [...(fooldalEsemeny ? [ESEMENY_LEJART] : []), LOGO_ELORE, ...(partner.venue ? [fotoElore(partner.venue)] : [])],
   })
 }
 
@@ -187,7 +188,8 @@ const fooldal = seoAdat('/')
 // Esemeny (2026-12-12): amig atveszi a fooldal tetejet (kapcsolo be), a plakat
 // a fo kep (elotoltes), es a lejart elorenderelt atvetel nem villan fel: a
 // kis szkript meg a rajzolas elott elrejti (html.ev-lejart, index.css).
-const PLAKAT_ELORE = `<link rel="preload" as="image" href="${esemeny.plakatKicsi}" imagesrcset="${esemeny.plakatKicsi} ${esemeny.plakatKicsiSzel}w, ${esemeny.plakat} ${esemeny.plakatSzel}w" imagesizes="(max-width: 520px) calc(100vw - 2.5rem), 480px" fetchpriority="high" />`
+// 2026-12-11: a plakat webp (a JPG a <picture> tartaleka)
+const PLAKAT_ELORE = `<link rel="preload" as="image" type="image/webp" href="${esemeny.plakatKicsiWebp}" imagesrcset="${esemeny.plakatKicsiWebp} ${esemeny.plakatKicsiSzel}w, ${esemeny.plakatWebp} ${esemeny.plakatSzel}w" imagesizes="(max-width: 520px) calc(100vw - 2.5rem), 480px" fetchpriority="high" />`
 const ESEMENY_LEJART = `<script>if(Date.now()>=${Date.parse(esemeny.vege)})document.documentElement.classList.add('ev-lejart')</script>`
 const fooldalEsemeny = esemeny.fooldalBlokk === true && Date.now() < Date.parse(esemeny.vege)
 writeFileSync(
@@ -274,7 +276,8 @@ writeFileSync(join(gyoker, 'public', 'esemeny', `${esemeny.slug}.ics`), ics)
 // (A GitHub Pages 404-es kodot ad hozza; a noindex biztos, ami biztos.)
 writeFileSync(
   join(dist, '404.html'),
-  oldal('/', fejBlokk({ utvonal: '/', ...fooldal, noindex: true })),
+  // 2026-12-11: '/404/' utvonallal: az esemeny tete (es a plakat) csak a valodi fooldalon
+  oldal('/404/', fejBlokk({ utvonal: '/', ...fooldal, noindex: true })),
 )
 
 // Sitemap: a fooldal es minden partner megoszthato cime.

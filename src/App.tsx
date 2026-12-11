@@ -1,4 +1,4 @@
-import FooldalEsemeny, { EsemenyFejlec } from './components/FooldalEsemeny'
+import FooldalEsemeny, { EsemenyCsik, EsemenyFejlec } from './components/FooldalEsemeny'
 import { useEsemenyAtvetel } from './fiok/esemeny'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import partnersData from './data/partners.json'
@@ -83,11 +83,16 @@ type Props = {
 
 export default function App({ utvonal }: Props = {}) {
   const uj = useUjRendszer()
-  // Amig az esemeny atveszi a fooldal tetejet (kapcsolo + dec. 19. 18:00-ig)
-  const atvetel = useEsemenyAtvetel()
+  const [kezdoUt] = useState(() => (typeof window === 'undefined' ? '' : window.location.pathname))
+  // Amig az esemeny atveszi a fooldal tetejet (kapcsolo + dec. 19. 18:00-ig).
+  // 2026-12-11: csak a fooldalon (/); partner oldalon csak a kep nelkuli csik,
+  // igy ott a plakat nem toltodik le.
+  const esemenyIdo = useEsemenyAtvetel()
+  const fooldalon = slugFromPath(utvonal ?? kezdoUt) === ''
+  const atvetel = esemenyIdo && fooldalon
+  const esemenyCsik = esemenyIdo && !fooldalon && partnerACimbol(utvonal) !== null
   const elonezet = useElonezet()
   // A betolteskori cim: a cimsor effekt kozben atirhatja ("/"), ezert egyszer megjegyezzuk
-  const [kezdoUt] = useState(() => (typeof window === 'undefined' ? '' : window.location.pathname))
   // Szunetelo ajanlatu partner a sajat cimen: a kartyaja bekerul a listaba (sorrend szerint)
   const szunetelo = szunetelok.find((p) => p.slug === slugFromPath(utvonal ?? kezdoUt)) ?? null
   const alapLista = elonezet ? elonezetPartnerek : partners
@@ -119,7 +124,9 @@ export default function App({ utvonal }: Props = {}) {
       const elem = document.getElementById(`partner-${partner.slug}`)
       if (!elem) return
       // Nem offsetTop: a beuszo animacio eltolasa miatt az a kartyara nezve nulla lenne.
-      const cel = elem.getBoundingClientRect().top + window.scrollY - 16
+      // A partner oldali esemeny csik (ha van, rogzitett) ne takarja a kartyat: alatta allunk meg
+      const csik = document.querySelector('.ev-csik')?.getBoundingClientRect().bottom ?? null
+      const cel = elem.getBoundingClientRect().top + window.scrollY - (csik !== null ? csik + 8 : 16)
       window.scrollTo({ top: Math.max(cel, 0) })
     }
 
@@ -238,6 +245,7 @@ export default function App({ utvonal }: Props = {}) {
       {/* A sav a kis logo helyet figyeli: valtaskor ujraindul */}
       {uj ? <FejlecSav key={atvetel ? 'esemeny' : 'alap'} /> : null}
       {atvetel ? <EsemenyFejlec /> : <Header />}
+      {esemenyCsik ? <EsemenyCsik /> : null}
 
       {/* A kartyas resz. Nincs sajat z-index, hogy a hero csoppjei rala loghassanak. */}
       <div className="tartalom-szakasz">

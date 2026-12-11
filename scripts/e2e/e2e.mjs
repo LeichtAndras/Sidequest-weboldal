@@ -291,8 +291,17 @@ await actx.close()
 const lp2 = await ctx.newPage()
 await lp2.goto('https://sidequestbp.hu/outfitverseny/', { waitUntil: 'domcontentloaded' }); await lp2.waitForTimeout(2500)
 const logo = await lp2.evaluate(() => { const i = document.querySelector('.op-logo img'); return i ? { src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 } : null })
-ok('7z. /outfitverseny/ logo: sidequest-logo-uj-540.webp (nem a 629 KB-os PNG), betolt', logo?.src === '/sidequest-logo-uj-540.webp' && logo.ok, JSON.stringify(logo))
+ok('7z. /outfitverseny/ logo: a kis sidequest-logo-uj-260.webp (24 KB), betolt', logo?.src === '/sidequest-logo-uj-260.webp' && logo.ok, JSON.stringify(logo))
 await lp2.close()
+// 7w. Partner oldal (/sugar-bowling/): a fooldali plakat nem toltodik le; kep nelkuli esemeny csik, ami nem takarja a kartyat
+const pp = await ctx.newPage(); const plakatKeres = []
+pp.on('request', (r) => { if (/outfitbattle/.test(r.url())) plakatKeres.push(r.url()) })
+await pp.goto('https://sidequestbp.hu/sugar-bowling/', { waitUntil: 'domcontentloaded' }); await pp.waitForTimeout(3500)
+const pz = pp.locator('[role="dialog"].ap-retes'); if (await pz.isVisible()) { await pp.keyboard.press('Escape'); await pp.waitForTimeout(400) }
+const ps = await pp.evaluate(() => { const c = document.querySelector('.ev-csik'); return { csik: c?.textContent ?? null, href: c?.getAttribute('href'), csikAlja: c ? Math.round(c.getBoundingClientRect().bottom) : null, kartya: Math.round(document.querySelector('#partner-sugar-bowling')?.getBoundingClientRect().top ?? -1), teto: !!document.querySelector('.ev-tartalom') } })
+const vanEsemeny = ps.csik !== null
+ok('7w. Partner oldal: nincs plakat letoltes, nincs esemeny tete; (amig tart) csik a fooldalra, a kartya alatta', plakatKeres.length === 0 && !ps.teto && (!vanEsemeny || (ps.csik === 'Outfit Battle · dec. 19. · Budapest Vintage Store →' && ps.href === '/' && ps.kartya >= ps.csikAlja)), JSON.stringify(ps) + ' plakat: ' + plakatKeres.length)
+await pp.close()
 
 // ---------- 9. Localhostrol a kattintas nem naplozodik ----------
 await ctx.route('http://localhost:5173/**', (r) => r.continue())
